@@ -14,6 +14,8 @@ const nextConfig = {
         // Explicit 301 (permanent: true would send 308; Google treats both the same, audit tools ask for 301)
         statusCode: 301,
       },
+      // Admin page was renamed (older notification emails link to the old path)
+      { source: '/admin/purchases', destination: '/admin/payment-requests', permanent: false },
     ];
   },
 

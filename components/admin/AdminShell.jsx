@@ -2,13 +2,17 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X } from "lucide-react";
+import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText } from "lucide-react";
 import AdminLogin from "./AdminLogin";
 import { SWRConfig } from "swr";
 import { Skeleton, lockPageScroll, fetcher } from "./ui";
+import { usePaymentRequests } from "./hooks";
+
+const REQUESTS_HREF = "/admin/payment-requests";
 
 const NAV_ITEMS = [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
+    { label: "Payment requests", href: REQUESTS_HREF, icon: ReceiptText },
     { label: "Blogs", href: "/admin", icon: FileText },
     { label: "Video Reviews", href: "/admin/video-reviews", icon: Video },
     { label: "Events", href: "/admin/events", icon: PartyPopper },
@@ -28,6 +32,27 @@ const Brand = ({ compact = false }) => (
     </div>
 );
 
+// Unread payment requests: a count pill next to the label, a dot on the icon-only md rail
+const UnreadBadge = ({ rail }) => {
+    const { data } = usePaymentRequests();
+    const unread = data?.unread || 0;
+    if (!unread) return null;
+    const text = unread > 99 ? "99+" : unread;
+    return (
+        <>
+            <span
+                className={`ml-auto min-w-5 h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] font-semibold leading-5 text-center tabular-nums ${
+                    rail ? "hidden lg:inline-block" : "inline-block"
+                }`}
+            >
+                {text}
+                <span className="sr-only"> unread</span>
+            </span>
+            {rail && <span aria-hidden="true" className="lg:hidden absolute top-1.5 right-1.5 size-2 rounded-full bg-blue-600 ring-2 ring-stone-50" />}
+        </>
+    );
+};
+
 // icon-only on the md rail, labelled on lg+ and inside the mobile drawer
 const NavLinks = ({ pathname, onNavigate, rail = false }) => (
     <nav className="flex flex-col gap-1" aria-label="Admin">
@@ -42,7 +67,7 @@ const NavLinks = ({ pathname, onNavigate, rail = false }) => (
                     title={label}
                     aria-label={label}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-2.5 h-10 md:h-9 px-2.5 rounded-md text-sm border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
+                    className={`relative flex items-center gap-2.5 h-10 md:h-9 px-2.5 rounded-md text-sm border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
                         rail ? "md:justify-center lg:justify-start" : ""
                     } ${
                         active
@@ -52,6 +77,7 @@ const NavLinks = ({ pathname, onNavigate, rail = false }) => (
                 >
                     <Icon size={16} className="shrink-0" />
                     <span className={rail ? "hidden lg:inline truncate" : "truncate"}>{label}</span>
+                    {href === REQUESTS_HREF && <UnreadBadge rail={rail} />}
                 </Link>
             );
         })}

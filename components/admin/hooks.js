@@ -8,6 +8,7 @@ export const KEYS = {
     palettes: "/api/palettes",
     blogs: "/api/blog",
     dashboard: "/api/admin/dashboard",
+    paymentRequests: "/api/admin/payment-requests",
 };
 
 // Updates one list inside the cached response ({ success, <field> }) without refetching
@@ -27,5 +28,8 @@ export const useEvents = () => useList(KEYS.events, "events");
 export const usePalettes = () => useList(KEYS.palettes, "palettes");
 // Whole dashboard payload; refetched on focus like the other admin lists
 export const useDashboard = () => useSWR(KEYS.dashboard);
+// Checkout requests ({ requests, total, unread }). Polled every minute so new ones show up
+// (and the sidebar unread badge stays current) without a reload.
+export const usePaymentRequests = () => useSWR(KEYS.paymentRequests, { refreshInterval: 60_000 });
 // Only fetched while the manage modal is open
 export const useBlogs = (enabled) => useList(enabled ? KEYS.blogs : null, "blogs");

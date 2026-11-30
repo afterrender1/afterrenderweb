@@ -5,13 +5,13 @@ import Link from "next/link";
 import { Check, Zap } from "lucide-react";
 import { Plus_Jakarta_Sans } from "@/app/lib/fonts";
 import { PLANS } from "./PricingHero";
+import { checkoutHref } from "@/app/lib/checkout";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const CALENDLY_URL = "https://calendly.com/afterrenderagency/new-meeting";
 const PLAN_IDS = PLANS.map((plan) => plan.id);
 const ALL = ["basic", "plus", "ultra"];
 
@@ -240,9 +240,7 @@ export default function PricingCompare() {
                   <td key={id} className={planCell(id, active, "py-4")}>
                     {/* Same look as the plan cards' "Get started": Plus solid indigo, others white, with the shine sweep */}
                     <Link
-                      href={CALENDLY_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={checkoutHref(id, "monthly")}
                       className={`relative overflow-hidden isolate flex items-center justify-center w-full max-w-[200px] h-10 rounded-[10px] text-[13px] font-semibold transition-all duration-200 active:scale-[0.98] ${
                         featured
                           ? "bg-[#5F6FD3] text-white hover:bg-[#5262C9] shadow-[0_1px_2px_rgba(16,24,40,0.1),0_6px_16px_-6px_rgba(95,111,211,0.6)]"

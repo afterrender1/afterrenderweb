@@ -13,6 +13,7 @@ import Link from "next/link";
 import OfferBadge from "./OfferBadge";
 import EventHeroBackdrop from "./EventHeroBackdrop";
 import { BILLING_PERIODS, withPricingDefaults } from "@/app/lib/pricingPlans";
+import { checkoutHref } from "@/app/lib/checkout";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -24,8 +25,6 @@ const playfair = Playfair_Display({
   style: ["italic", "normal"],
   weight: ["400", "600", "700"],
 });
-
-const CALENDLY_URL = "https://calendly.com/afterrenderagency/new-meeting";
 
 const INTRO = {
   lead: "Unlimited requests and revisions.",
@@ -374,9 +373,7 @@ function PlanCard({ plan, period, eventPromise, index }) {
               <CtaOfferBadge eventPromise={eventPromise} />
             </Suspense>
             <Link
-              href={CALENDLY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={checkoutHref(plan.id, period.id)}
               className={`relative overflow-hidden isolate flex items-center justify-center w-full h-12 sm:h-11 rounded-[10px] text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
                 plan.featured
                   ? "bg-[#5F6FD3] text-white hover:bg-[#5262C9] shadow-[0_1px_2px_rgba(16,24,40,0.1),0_6px_16px_-6px_rgba(95,111,211,0.6)]"

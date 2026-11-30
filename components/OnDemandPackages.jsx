@@ -5,6 +5,7 @@ import Link from "next/link";
 import { House, MonitorPlay, Smartphone } from "lucide-react";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
 import { ON_DEMAND_PACKAGES, withPricingDefaults } from "@/app/lib/pricingPlans";
+import { checkoutHref } from "@/app/lib/checkout";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -17,7 +18,6 @@ const playfair = Playfair_Display({
   weight: ["400", "600", "700"],
 });
 
-const CALENDLY_URL = "https://calendly.com/afterrenderagency/new-meeting";
 const ICONS = { short: Smartphone, realEstate: House, youtube: MonitorPlay };
 
 // "$1,000" (fixed locale so server and browser render the same text)
@@ -101,9 +101,7 @@ export default function OnDemandPackages({ eventPromise = null }) {
                 </div>
 
                 <Link
-                  href={CALENDLY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={checkoutHref(id)}
                   className={`mt-3 flex items-center justify-center h-10 rounded-[10px] text-sm font-semibold transition-colors active:scale-[0.98] ${
                     dark
                       ? "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] hover:brightness-105"
