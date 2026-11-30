@@ -526,7 +526,7 @@ export default function PaymentRequestsInbox() {
                                 )}
                             </div>
                         </div>
-                        <div role="tablist" aria-label="Filter payment requests" className="flex gap-4 overflow-x-auto px-3 mt-2 border-b border-stone-200 [scrollbar-width:none]">
+                        <div role="tablist" aria-label="Filter payment requests" className="flex flex-wrap gap-x-3.5 px-3 mt-2 border-b border-stone-200">
                             {FILTERS.map((f) => {
                                 const active = filter === f.id;
                                 return (
@@ -551,7 +551,7 @@ export default function PaymentRequestsInbox() {
                         ) : visible.length === 0 ? (
                             <p className="px-4 py-10 text-center text-sm text-stone-500">Nothing matches this filter.</p>
                         ) : (
-                            <ul className="divide-y divide-stone-100 lg:max-h-[calc(100dvh-300px)] lg:min-h-[320px] overflow-y-auto overscroll-contain">
+                            <ul className="divide-y divide-stone-100">
                                 {visible.map((r) => (
                                     <ListItem key={r._id} r={r} active={r._id === selectedId} onSelect={select} />
                                 ))}
