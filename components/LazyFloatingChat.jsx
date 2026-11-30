@@ -30,8 +30,8 @@ export default function LazyFloatingChat() {
     };
   }, []);
 
-  // Not mounted on /admin at all: the widget's auto-open timer would otherwise lock page scroll
-  // on mobile with nothing visible to close it. Unmounting also releases a lock carried over from the site.
-  if (pathname?.startsWith("/admin")) return null;
+  // Not mounted on /admin (the widget's auto-open timer would lock page scroll on mobile with nothing
+  // visible to close it) nor in the customer /dashboard. Unmounting also releases a lock carried over from the site.
+  if (pathname?.startsWith("/admin") || pathname === "/dashboard" || pathname?.startsWith("/dashboard/")) return null;
   return ready ? <FloatingChatWidget /> : null;
 }
