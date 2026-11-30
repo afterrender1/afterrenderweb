@@ -13,6 +13,17 @@ const LinkEmailSchema = new mongoose.Schema(
     { _id: false }
 );
 
+// Every "payment confirmed + login details" email (the password itself is never stored here)
+const AccessEmailSchema = new mongoose.Schema(
+    {
+        to: { type: String, required: true },
+        subject: { type: String, required: true },
+        accountCreated: { type: Boolean, default: false },
+        sentAt: { type: Date, default: Date.now },
+    },
+    { _id: false }
+);
+
 // A checkout request from /checkout. Prices are stored as they were when the customer checked out.
 const PaymentRequestSchema = new mongoose.Schema(
     {
@@ -43,11 +54,17 @@ const PaymentRequestSchema = new mongoose.Schema(
         paymentLink: { type: String, default: "" },
         linkEmails: { type: [LinkEmailSchema], default: [] },
         paidAt: { type: Date, default: null },
+
+        // Customer dashboard account (Better Auth user id) and every login email sent
+        userId: { type: String, default: null, index: true },
+        accessEmails: { type: [AccessEmailSchema], default: [] },
     },
     { timestamps: true, collection: "paymentrequests" }
 );
 
 PaymentRequestSchema.index({ createdAt: -1 });
+// Customer dashboard looks requests up by email
+PaymentRequestSchema.index({ email: 1 });
 
 // In dev, hot reload keeps the old compiled model, so schema edits would be ignored
 if (process.env.NODE_ENV !== "production") delete mongoose.models.PaymentRequest;

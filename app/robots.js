@@ -3,7 +3,7 @@ import { SITE_URL } from "@/app/lib/seo";
 
 // Private areas: the admin panel and the API (forms, admin actions). Everything else is public.
 // /_next/ is NOT blocked: Google needs the JS/CSS to render the pages.
-const PRIVATE = ["/admin", "/admin/", "/api/"];
+const PRIVATE = ["/admin", "/admin/", "/api/", "/dashboard"];
 
 // AI search / assistant crawlers, allowed explicitly so AfterRender can be cited and recommended
 // in ChatGPT, Claude, Perplexity, Gemini, Copilot and Apple answers (AIO / GEO).

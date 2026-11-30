@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
-import nodemailer from "nodemailer";
+import { sendMail } from "@/app/lib/mailer";
 import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
 import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
@@ -27,10 +27,6 @@ export async function POST(req, { params }) {
             return NextResponse.json({ success: false, error: "Please check the highlighted fields.", errors }, { status: 400 });
         }
 
-        if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-            return NextResponse.json({ success: false, error: "Email isn't configured on the server (EMAIL_USER / EMAIL_PASS)." }, { status: 500 });
-        }
-
         await dbConnect();
         const request = await PaymentRequest.findById(id).lean();
         if (!request) {
@@ -38,22 +34,8 @@ export async function POST(req, { params }) {
         }
 
         const { html, text } = buildPaymentLinkEmail(request, data);
-        const transporter = nodemailer.createTransport({
-            service: "gmail",
-            auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-        });
-        const replyTo = process.env.RECEIVER_EMAIL || process.env.EMAIL_USER;
-
         try {
-            await transporter.sendMail({
-                from: `"AfterRender" <${process.env.EMAIL_USER}>`,
-                to: data.to,
-                ...(data.cc.length ? { cc: data.cc } : {}),
-                replyTo,
-                subject: data.subject,
-                html,
-                text,
-            });
+            await sendMail({ to: data.to, cc: data.cc, subject: data.subject, html, text });
         } catch (err) {
             console.error("Send payment link: email failed:", err);
             return NextResponse.json(

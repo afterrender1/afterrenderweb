@@ -2,32 +2,12 @@
 import React, { useState } from "react";
 import { AlertCircle, ExternalLink, Link2, RotateCcw, Send, Loader2, History } from "lucide-react";
 import { Modal, ModalHeader, ModalBody, ModalFooter, modalPanel, primaryBtn, secondaryBtn, ghostBtn, api, friendlyError } from "./ui";
+import { HeaderBox, HeaderRow, FieldError, ComposeTabs, EmailPreview, bareInput, textareaClass } from "./composer";
 import { LINK_EMAIL_LIMITS, formatUsd, paymentLinkDefaults, requestBillingText, validatePaymentLinkEmail } from "@/app/lib/checkout";
 import { buildPaymentLinkEmail } from "@/app/lib/paymentLinkEmail";
 
 const formatWhen = (value) =>
     new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-
-// One line of the mail header box: inline label on the left, borderless input on the right
-const HeaderRow = ({ id, label, error, children }) => (
-    <div className={`flex items-center gap-3 px-3 min-h-11 ${error ? "bg-red-50/60" : ""}`}>
-        <label htmlFor={id} className="w-14 shrink-0 text-[13px] text-stone-500">
-            {label}
-        </label>
-        <div className="flex-1 min-w-0">{children}</div>
-    </div>
-);
-
-const bareInput =
-    "w-full h-11 bg-transparent text-base sm:text-sm text-stone-900 placeholder:text-stone-400 outline-none disabled:opacity-60";
-
-const FieldError = ({ id, children }) =>
-    children ? (
-        <p id={id} className="flex items-center gap-1.5 text-xs text-red-600">
-            <AlertCircle size={13} className="shrink-0" />
-            {children}
-        </p>
-    ) : null;
 
 export default function SendPaymentLinkModal({ request, onClose, onSent }) {
     const [values, setValues] = useState(() => paymentLinkDefaults(request));
@@ -94,25 +74,7 @@ export default function SendPaymentLinkModal({ request, onClose, onSent }) {
         <Modal onClose={close} className="sm:max-w-2xl">
             <form onSubmit={send} noValidate className={modalPanel}>
                 <ModalHeader title="Send payment link" onClose={close} disabled={sending}>
-                    <div role="tablist" aria-label="Compose or preview" className="hidden sm:flex p-0.5 rounded-md bg-stone-100 text-xs font-medium">
-                        {[
-                            { id: "write", label: "Write" },
-                            { id: "preview", label: "Preview" },
-                        ].map((t) => (
-                            <button
-                                key={t.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={tab === t.id}
-                                onClick={() => setTab(t.id)}
-                                className={`h-7 px-3 rounded cursor-pointer transition-colors ${
-                                    tab === t.id ? "bg-white text-stone-900 shadow-xs" : "text-stone-500 hover:text-stone-800"
-                                }`}
-                            >
-                                {t.label}
-                            </button>
-                        ))}
-                    </div>
+                    <ComposeTabs tab={tab} onChange={setTab} className="hidden sm:flex" />
                 </ModalHeader>
 
                 <ModalBody className="space-y-4">
@@ -141,27 +103,13 @@ export default function SendPaymentLinkModal({ request, onClose, onSent }) {
                         </p>
                     )}
 
-                    {/* Phones: tabs sit here instead of the header */}
-                    <div role="tablist" aria-label="Compose or preview" className="sm:hidden grid grid-cols-2 p-0.5 rounded-md bg-stone-100 text-sm font-medium">
-                        {["write", "preview"].map((id) => (
-                            <button
-                                key={id}
-                                type="button"
-                                role="tab"
-                                aria-selected={tab === id}
-                                onClick={() => setTab(id)}
-                                className={`h-9 rounded capitalize cursor-pointer ${tab === id ? "bg-white text-stone-900 shadow-xs" : "text-stone-500"}`}
-                            >
-                                {id}
-                            </button>
-                        ))}
-                    </div>
+                    <ComposeTabs tab={tab} onChange={setTab} size="lg" className="sm:hidden" />
 
                     {tab === "write" ? (
                         <>
                             {/* Mail header */}
                             <div className="space-y-1.5">
-                                <div className="rounded-md border border-stone-200 bg-white divide-y divide-stone-200 focus-within:border-stone-300">
+                                <HeaderBox>
                                     <HeaderRow id="pl-to" label="To" error={errorFor("to")}>
                                         <input
                                             id="pl-to"
@@ -203,7 +151,7 @@ export default function SendPaymentLinkModal({ request, onClose, onSent }) {
                                             {...aria("subject")}
                                         />
                                     </HeaderRow>
-                                </div>
+                                </HeaderBox>
                                 {headerErrors.map(({ k, msg }) => (
                                     <FieldError key={k} id={`pl-${k}-error`}>
                                         {msg}
@@ -266,12 +214,7 @@ export default function SendPaymentLinkModal({ request, onClose, onSent }) {
                                     <label htmlFor="pl-message" className="text-[13px] font-medium text-stone-700">
                                         Message
                                     </label>
-                                    <button
-                                        type="button"
-                                        onClick={resetMessage}
-                                        disabled={sending}
-                                        className={`${ghostBtn} h-7 sm:h-7 px-2 text-xs`}
-                                    >
+                                    <button type="button" onClick={resetMessage} disabled={sending} className={`${ghostBtn} h-7 sm:h-7 px-2 text-xs`}>
                                         <RotateCcw size={12} />
                                         Reset
                                     </button>
@@ -284,11 +227,7 @@ export default function SendPaymentLinkModal({ request, onClose, onSent }) {
                                     disabled={sending}
                                     rows={11}
                                     maxLength={LINK_EMAIL_LIMITS.message}
-                                    className={`w-full rounded-md border bg-white px-3 py-2.5 text-base sm:text-sm leading-relaxed text-stone-900 outline-none resize-y transition-colors focus:ring-2 disabled:opacity-60 ${
-                                        errorFor("message")
-                                            ? "border-red-300 focus:ring-red-500/10"
-                                            : "border-stone-200 hover:border-stone-300 focus:border-stone-400 focus:ring-stone-900/10"
-                                    }`}
+                                    className={textareaClass(errorFor("message"))}
                                     {...aria("message")}
                                 />
                                 <div className="flex items-start justify-between gap-3">
@@ -304,21 +243,7 @@ export default function SendPaymentLinkModal({ request, onClose, onSent }) {
                             </div>
                         </>
                     ) : (
-                        <div className="rounded-md border border-stone-200 overflow-hidden">
-                            <dl className="bg-stone-50 border-b border-stone-200 px-3 py-2 text-xs space-y-1">
-                                {[
-                                    ["From", "AfterRender"],
-                                    ["To", [data.to, ...data.cc].filter(Boolean).join(", ") || "—"],
-                                    ["Subject", data.subject || "—"],
-                                ].map(([k, v]) => (
-                                    <div key={k} className="flex gap-3">
-                                        <dt className="w-14 shrink-0 text-stone-500">{k}</dt>
-                                        <dd className="min-w-0 truncate text-stone-900">{v}</dd>
-                                    </div>
-                                ))}
-                            </dl>
-                            <iframe title="Email preview" srcDoc={preview} sandbox="" className="block w-full h-[460px] bg-[#f4f4f2]" />
-                        </div>
+                        <EmailPreview html={preview} to={[data.to, ...data.cc].filter(Boolean).join(", ")} subject={data.subject} />
                     )}
 
                     {error && (

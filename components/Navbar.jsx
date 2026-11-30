@@ -7,6 +7,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Urbanist } from "@/app/lib/fonts";
 import ServicesDropdown, { SERVICES, PRICING_LINKS } from "./ServicesDropdown";
+import NavAccountLink from "./NavAccountLink";
 
 const urbanist = Urbanist({
   subsets: ["latin"],
@@ -25,6 +26,7 @@ export default function Navbar({ hideHiring = false, logo = null } = {}) {
   const isPricing =
     pathname === "/pricing" ||
     pathname === "/pricing/on-demand" ||
+    pathname === "/checkout" ||
     pathname === "/our-work" ||
     pathname === "/about-us" ||
     pathname === "/real-estate" ||
@@ -167,11 +169,12 @@ export default function Navbar({ hideHiring = false, logo = null } = {}) {
             </Link>
           </div>
 
-          <div className="hidden lg:flex items-center space-x-4">
+          <div className="hidden lg:flex items-center gap-3">
+            <NavAccountLink light={isPricing} />
             <Link
               target="_blank"
               href="https://calendly.com/afterrenderagency/new-meeting"
-              className="cursor-pointer ml-3 text-xs lg:text-sm font-bold px-5 py-2.5 rounded-lg shadow-md hover:scale-105 hover:shadow-lg hover:brightness-105 transition-all duration-300 bg-linear-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]"
+              className="cursor-pointer text-xs lg:text-sm font-bold px-5 py-2.5 rounded-lg shadow-md hover:scale-105 hover:shadow-lg hover:brightness-105 transition-all duration-300 bg-linear-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]"
             >
               Book a Call
             </Link>
@@ -368,15 +371,18 @@ export default function Navbar({ hideHiring = false, logo = null } = {}) {
                     </div>
                   </div>
 
-                  <Link
-                    href="https://calendly.com/afterrenderagency/new-meeting"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={closeMobileMenu}
-                    className="block text-center font-bold text-base px-6 py-3.5 rounded-lg shadow-lg hover:brightness-105 active:scale-[0.98] transition-all duration-200 bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]"
-                  >
-                    Book a Call
-                  </Link>
+                  <div className="flex flex-col gap-3">
+                    <NavAccountLink variant="mobile" onNavigate={closeMobileMenu} />
+                    <Link
+                      href="https://calendly.com/afterrenderagency/new-meeting"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={closeMobileMenu}
+                      className="block text-center font-bold text-base px-6 py-3.5 rounded-lg shadow-lg hover:brightness-105 active:scale-[0.98] transition-all duration-200 bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]"
+                    >
+                      Book a Call
+                    </Link>
+                  </div>
                 </div>
               </div>
         </>

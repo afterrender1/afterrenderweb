@@ -18,6 +18,8 @@ import {
     CircleDollarSign,
     Link2,
     ExternalLink,
+    KeyRound,
+    UserCheck,
 } from "lucide-react";
 import {
     Card,
@@ -41,6 +43,7 @@ import {
 } from "./ui";
 import { usePaymentRequests } from "./hooks";
 import SendPaymentLinkModal from "./SendPaymentLinkModal";
+import SendAccessModal from "./SendAccessModal";
 import { REQUEST_STATUSES, formatUsd, requestBillingText } from "@/app/lib/checkout";
 
 /* ---------- Helpers ---------- */
@@ -121,6 +124,14 @@ const activityOf = (r) => {
         })),
     ];
     if (r.paidAt) items.push({ at: r.paidAt, tone: "emerald", title: "Marked as paid" });
+    for (const e of r.accessEmails || []) {
+        items.push({
+            at: e.sentAt,
+            tone: "emerald",
+            title: e.accountCreated ? "Dashboard account created & login sent" : "New login details sent",
+            text: e.to,
+        });
+    }
     return items.sort((a, b) => new Date(a.at) - new Date(b.at));
 };
 
@@ -225,11 +236,14 @@ const CopyButton = ({ onClick, label }) => (
     </button>
 );
 
-function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSendLink }) {
+function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSendLink, onSendAccess }) {
     const ig = r.instagram ? `https://www.instagram.com/${r.instagram}/` : "";
     const tel = r.phone.replace(/[^\d+]/g, "");
     const sends = r.linkEmails || [];
     const lastSend = sends[sends.length - 1];
+    const isPaid = r.status === "paid";
+    const accessSends = r.accessEmails || [];
+    const lastAccess = accessSends[accessSends.length - 1];
 
     return (
         <div className="flex flex-col min-h-0">
@@ -258,12 +272,39 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
                             {r.itemName} <span className="text-stone-400">· {requestBillingText(r)}</span>
                         </p>
                     </div>
-                    <button type="button" onClick={() => onSendLink(r)} disabled={busy} className={`${primaryBtn} w-full sm:w-auto`}>
-                        <Send size={15} />
-                        {sends.length ? "Send link again" : "Send payment link"}
-                    </button>
+                    {isPaid ? (
+                        <button type="button" onClick={() => onSendAccess(r)} disabled={busy} className={`${primaryBtn} w-full sm:w-auto`}>
+                            <KeyRound size={15} />
+                            {accessSends.length ? "Resend login details" : "Send login & confirmation"}
+                        </button>
+                    ) : (
+                        <button type="button" onClick={() => onSendLink(r)} disabled={busy} className={`${primaryBtn} w-full sm:w-auto`}>
+                            <Send size={15} />
+                            {sends.length ? "Send link again" : "Send payment link"}
+                        </button>
+                    )}
                 </div>
             </div>
+
+            {/* Dashboard access (paid requests) */}
+            {isPaid && (
+                <div
+                    className={`mt-3 flex items-center gap-3 rounded-lg border px-3 py-2.5 ${
+                        lastAccess ? "border-emerald-200 bg-emerald-50/50" : "border-dashed border-stone-300 bg-white"
+                    }`}
+                >
+                    <UserCheck size={16} className={`shrink-0 ${lastAccess ? "text-emerald-600" : "text-stone-400"}`} />
+                    <p className="flex-1 min-w-0 text-xs text-stone-600">
+                        {lastAccess ? (
+                            <>
+                                Dashboard login sent {formatShort(lastAccess.sentAt)} to <span className="text-stone-900">{lastAccess.to}</span>
+                            </>
+                        ) : (
+                            "Payment received. Send the customer their payment confirmation and dashboard login."
+                        )}
+                    </p>
+                </div>
+            )}
 
             {/* Latest payment link */}
             {lastSend && (
@@ -428,6 +469,7 @@ export default function PaymentRequestsInbox() {
     const [busyId, setBusyId] = useState(null);
     const [confirmDelete, setConfirmDelete] = useState(null);
     const [sendFor, setSendFor] = useState(null);
+    const [accessFor, setAccessFor] = useState(null);
     const [toast, setToast] = useState(null);
     const closeToast = useCallback(() => setToast(null), []);
 
@@ -513,6 +555,12 @@ export default function PaymentRequestsInbox() {
         setToast({ message: `Payment link sent to ${to}` });
     };
 
+    const onAccessSent = (updated, to, created) => {
+        replaceLocal(updated._id, updated);
+        setAccessFor(null);
+        setToast({ message: created ? `Account created and login sent to ${to}` : `New login details sent to ${to}` });
+    };
+
     const doDelete = async () => {
         const r = confirmDelete;
         if (!r) return;
@@ -548,6 +596,7 @@ export default function PaymentRequestsInbox() {
             onDelete={setConfirmDelete}
             onCopy={onCopy}
             onSendLink={setSendFor}
+            onSendAccess={setAccessFor}
         />
     );
 
@@ -688,6 +737,7 @@ export default function PaymentRequestsInbox() {
             )}
 
             {sendFor && <SendPaymentLinkModal request={sendFor} onClose={() => setSendFor(null)} onSent={onLinkSent} />}
+            {accessFor && <SendAccessModal request={accessFor} onClose={() => setAccessFor(null)} onSent={onAccessSent} />}
 
             {confirmDelete && (
                 <Modal onClose={() => busyId !== confirmDelete._id && setConfirmDelete(null)} className="sm:max-w-md">

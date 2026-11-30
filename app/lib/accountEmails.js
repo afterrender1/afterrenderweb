@@ -1,0 +1,124 @@
+// Customer account emails: "payment confirmed + login details" and "reset your password".
+// Pure (no Node or DB imports): the server sends them and the admin modal previews the same HTML.
+import { formatUsd, requestBillingText } from "@/app/lib/checkout";
+import { CONTACT, SITE_URL } from "@/app/lib/seo";
+
+const escapeHtml = (value) =>
+    String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
+const paragraphs = (text) =>
+    String(text || "")
+        .split(/\n{2,}/)
+        .map((block) => block.trim())
+        .filter(Boolean)
+        .map(
+            (block) =>
+                `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937">${escapeHtml(block).replace(/\n/g, "<br>")}</p>`
+        )
+        .join("");
+
+const button = (href, label) => `
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px">
+        <tr><td style="border-radius:8px;background:#111827">
+          <a href="${escapeHtml(href)}" target="_blank" rel="noopener" style="display:inline-block;padding:13px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a>
+        </td></tr>
+      </table>`;
+
+const layout = (title, body) => `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head>
+<body style="margin:0;padding:0;background:#f4f4f2">
+<div style="background:#f4f4f2;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto">
+    <tr><td style="padding:0 4px 14px;font-size:17px;font-weight:700;letter-spacing:-0.01em;color:#111827">AfterRender</td></tr>
+    <tr><td style="background:#ffffff;border:1px solid #e5e5e1;border-radius:10px;padding:28px 26px">${body}</td></tr>
+    <tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.6;color:#9ca3af">
+      AfterRender · ${escapeHtml(`${CONTACT.streetAddress}, ${CONTACT.addressLocality}, ${CONTACT.addressRegion} ${CONTACT.postalCode}`)}<br>
+      <a href="${SITE_URL}" style="color:#9ca3af">afterrender.com</a>
+    </td></tr>
+  </table>
+</div>
+</body>
+</html>`;
+
+const DASHBOARD_NOTE =
+    "You can now access your AfterRender dashboard to follow your projects and manage your account. For your security, we recommend setting your own password after you sign in. You can reset it anytime with “Forgot password?” on the login page.";
+
+// Payment confirmation + login details. `password` is only ever in this email, never stored in plain text.
+export function buildAccessEmail(request, { message, email, password, loginUrl }) {
+    const row = (k, v, mono) => `<tr>
+          <td style="padding:7px 0;font-size:13px;color:#6b7280;width:110px">${k}</td>
+          <td style="padding:7px 0;font-size:14px;color:#111827;${mono ? "font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em" : ""}">${escapeHtml(v)}</td>
+        </tr>`;
+
+    const body = `
+      ${paragraphs(message)}
+      <div style="margin:18px 0 0;border:1px solid #e5e5e1;border-radius:8px;background:#fafaf9;padding:8px 16px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          ${row("Login email", email)}
+          ${row("Password", password, true)}
+          ${row("Login page", loginUrl)}
+        </table>
+      </div>
+      ${button(loginUrl, "Log in to your dashboard &rarr;")}
+      <p style="margin:12px 0 22px;font-size:13px;line-height:1.6;color:#4b5563">${escapeHtml(DASHBOARD_NOTE)}</p>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #ececea">
+        <tr>
+          <td style="padding:12px 0 4px;font-size:13px;color:#6b7280">Plan</td>
+          <td style="padding:12px 0 4px;font-size:13px;color:#111827;text-align:right">${escapeHtml(request.itemName)}</td>
+        </tr>
+        <tr>
+          <td style="padding:4px 0;font-size:13px;color:#6b7280">Billing</td>
+          <td style="padding:4px 0;font-size:13px;color:#111827;text-align:right">${escapeHtml(requestBillingText(request))}</td>
+        </tr>
+        <tr>
+          <td style="padding:4px 0;font-size:13px;color:#6b7280">Amount paid</td>
+          <td style="padding:4px 0;font-size:14px;font-weight:700;color:#111827;text-align:right">${escapeHtml(formatUsd(request.total))}</td>
+        </tr>
+      </table>
+      <p style="margin:22px 0 0;font-size:15px;line-height:1.6;color:#1f2937">Welcome aboard,<br>The AfterRender Team</p>`;
+
+    const text = [
+        message,
+        "",
+        "YOUR LOGIN DETAILS",
+        `Login email: ${email}`,
+        `Password: ${password}`,
+        `Login page: ${loginUrl}`,
+        "",
+        DASHBOARD_NOTE.replace(/[“”]/g, '"'),
+        "",
+        `Plan: ${request.itemName}`,
+        `Billing: ${requestBillingText(request)}`,
+        `Amount paid: ${formatUsd(request.total)}`,
+        "",
+        "Welcome aboard,",
+        "The AfterRender Team",
+    ].join("\n");
+
+    return { html: layout("Payment confirmed", body), text };
+}
+
+export function buildResetPasswordEmail({ name, url }) {
+    const first = String(name || "").split(" ")[0] || "there";
+    const body = `
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937">Hi ${escapeHtml(first)},</p>
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937">We received a request to reset the password for your AfterRender dashboard. Click the button below to choose a new one. The link expires in 1 hour.</p>
+      ${button(url, "Reset password &rarr;")}
+      <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#4b5563">If you didn't ask for this, you can ignore this email. Your password won't change.</p>`;
+    const text = [
+        `Hi ${first},`,
+        "",
+        "We received a request to reset the password for your AfterRender dashboard. Open this link to choose a new one (it expires in 1 hour):",
+        url,
+        "",
+        "If you didn't ask for this, you can ignore this email.",
+    ].join("\n");
+    return { html: layout("Reset your password", body), text };
+}
