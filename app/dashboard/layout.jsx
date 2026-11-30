@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import SidebarUser, { SidebarUserSkeleton } from "@/components/dashboard/SidebarUser";
+import OnboardingDot from "@/components/dashboard/OnboardingDot";
 import { Plus_Jakarta_Sans } from "@/app/lib/fonts";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
@@ -20,6 +21,11 @@ export default function DashboardLayout({ children }) {
                 userSlot={
                     <Suspense fallback={<SidebarUserSkeleton />}>
                         <SidebarUser />
+                    </Suspense>
+                }
+                editsIndicator={
+                    <Suspense fallback={null}>
+                        <OnboardingDot />
                     </Suspense>
                 }
             >

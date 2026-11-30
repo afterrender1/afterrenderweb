@@ -9,6 +9,7 @@ export const KEYS = {
     blogs: "/api/blog",
     dashboard: "/api/admin/dashboard",
     paymentRequests: "/api/admin/payment-requests",
+    users: "/api/admin/users",
 };
 
 // Updates one list inside the cached response ({ success, <field> }) without refetching
@@ -31,5 +32,7 @@ export const useDashboard = () => useSWR(KEYS.dashboard);
 // Checkout requests ({ requests, total, unread }). Polled every minute so new ones show up
 // (and the sidebar unread badge stays current) without a reload.
 export const usePaymentRequests = () => useSWR(KEYS.paymentRequests, { refreshInterval: 60_000 });
+// Customer dashboard accounts with their plan and onboarding answers
+export const useUsers = () => useSWR(KEYS.users);
 // Only fetched while the manage modal is open
 export const useBlogs = (enabled) => useList(enabled ? KEYS.blogs : null, "blogs");

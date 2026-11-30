@@ -30,7 +30,7 @@ const isActive = (pathname, href) => (href === "/dashboard" ? pathname === href 
 
 const Brand = () => <Image src="/logos/logoxar.png" alt="AfterRender" width={40} height={40} priority className="h-10 w-10" />;
 
-function SidebarContent({ pathname, userSlot, onNavigate }) {
+function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
     return (
         <div className="flex h-full flex-col">
             <div className="px-5 h-16 flex items-center shrink-0">
@@ -58,6 +58,7 @@ function SidebarContent({ pathname, userSlot, onNavigate }) {
                                         >
                                             <Icon size={17} className="shrink-0" aria-hidden="true" />
                                             {label}
+                                            {href === "/dashboard/edits" && editsIndicator}
                                         </Link>
                                     </li>
                                 );
@@ -76,8 +77,9 @@ function SidebarContent({ pathname, userSlot, onNavigate }) {
 }
 
 // Customer dashboard frame: blue sidebar on desktop, top bar + drawer on phones.
-// `userSlot` is a server component (the signed-in user), streamed in behind its own Suspense.
-export default function DashboardShell({ userSlot, children }) {
+// `userSlot` (the signed-in user) and `editsIndicator` (onboarding light) are server components,
+// each streamed in behind its own Suspense.
+export default function DashboardShell({ userSlot, editsIndicator, children }) {
     const pathname = usePathname();
     // The drawer remembers the path it was opened on, so it closes itself on navigation
     const [drawerPath, setDrawerPath] = useState(null);
@@ -98,7 +100,7 @@ export default function DashboardShell({ userSlot, children }) {
     return (
         <div className="min-h-dvh bg-[#F6F7F9] text-gray-950 lg:flex">
             <aside className="hidden lg:block w-64 shrink-0 h-dvh sticky top-0 bg-gradient-to-b from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]">
-                <SidebarContent pathname={pathname} userSlot={userSlot} />
+                <SidebarContent pathname={pathname} userSlot={userSlot} editsIndicator={editsIndicator} />
             </aside>
 
             {/* Phones / tablets */}
@@ -130,7 +132,7 @@ export default function DashboardShell({ userSlot, children }) {
                         >
                             <X size={20} />
                         </button>
-                        <SidebarContent pathname={pathname} userSlot={userSlot} onNavigate={() => setDrawerPath(null)} />
+                        <SidebarContent pathname={pathname} userSlot={userSlot} editsIndicator={editsIndicator} onNavigate={() => setDrawerPath(null)} />
                     </div>
                 </div>
             )}

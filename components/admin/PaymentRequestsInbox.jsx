@@ -1,6 +1,6 @@
 "use client";
-import React, { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { AlertCircle, Copy, KeyRound, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
+import React, { useCallback, useMemo, useState } from "react";
+import { AlertCircle, KeyRound, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
 import {
     Card,
     PageHeader,
@@ -21,60 +21,15 @@ import {
     friendlyError,
 } from "./ui";
 import { usePaymentRequests } from "./hooks";
+import { formatFull, formatShort, formatRelative, useIsDesktop } from "./shared";
+import { STATUS_LABEL, RequestStatus, Section, Rows, CopyValue, Stat, FilterTabs, ListSkeleton } from "./detail";
 import SendPaymentLinkModal from "./SendPaymentLinkModal";
 import SendAccessModal from "./SendAccessModal";
 import { REQUEST_STATUSES, formatUsd, requestBillingText } from "@/app/lib/checkout";
 
 /* ---------- Helpers ---------- */
 
-const STATUS_DOT = {
-    new: "bg-blue-500",
-    link_sent: "bg-amber-500",
-    paid: "bg-emerald-500",
-    cancelled: "bg-stone-400",
-};
-const STATUS_LABEL = Object.fromEntries(REQUEST_STATUSES.map((s) => [s.id, s.label]));
-
-const Status = ({ status }) => (
-    <span className="inline-flex items-center gap-1.5 text-xs text-stone-600 whitespace-nowrap">
-        <span aria-hidden="true" className={`size-1.5 rounded-full ${STATUS_DOT[status] || STATUS_DOT.new}`} />
-        {STATUS_LABEL[status] || "New"}
-    </span>
-);
-
 const fullName = (r) => `${r.firstName} ${r.lastName}`.trim();
-
-const formatFull = (value) =>
-    new Date(value).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-
-const formatShort = (value) => new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-
-// "Just now", "12m", "3h", "Yesterday", "Nov 28", "Nov 28, 2025"
-const formatRelative = (value) => {
-    const date = new Date(value);
-    const min = Math.floor((Date.now() - date.getTime()) / 60000);
-    if (min < 1) return "Just now";
-    if (min < 60) return `${min}m ago`;
-    const hours = Math.floor(min / 60);
-    if (hours < 24) return `${hours}h ago`;
-    if (hours < 48) return "Yesterday";
-    const sameYear = date.getFullYear() === new Date().getFullYear();
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) });
-};
-
-// lg+ shows the detail next to the list; smaller screens open it in a bottom sheet
-const LG_QUERY = "(min-width: 1024px)";
-const subscribeLg = (cb) => {
-    const mq = window.matchMedia(LG_QUERY);
-    mq.addEventListener("change", cb);
-    return () => mq.removeEventListener("change", cb);
-};
-const useIsDesktop = () =>
-    useSyncExternalStore(
-        subscribeLg,
-        () => window.matchMedia(LG_QUERY).matches,
-        () => false
-    );
 
 // Everything that happened to a request, oldest first
 const activityOf = (r) => {
@@ -134,50 +89,10 @@ const ListItem = ({ r, active, onSelect }) => (
                 <span className="shrink-0 text-xs font-medium text-stone-900 tabular-nums">{formatUsd(r.total)}</span>
             </span>
             <span className="mt-1 pl-3.5 block">
-                <Status status={r.status} />
+                <RequestStatus status={r.status} />
             </span>
         </button>
     </li>
-);
-
-const Section = ({ title, children }) => (
-    <section className="pt-4 mt-4 border-t border-stone-200">
-        <h3 className="text-xs font-medium text-stone-500 mb-2">{title}</h3>
-        {children}
-    </section>
-);
-
-// Label / value rows
-const Rows = ({ rows }) => (
-    <dl className="grid grid-cols-[110px_minmax(0,1fr)] sm:grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-        {rows.filter(Boolean).map(([label, value]) => (
-            <React.Fragment key={label}>
-                <dt className="text-stone-500">{label}</dt>
-                <dd className="text-stone-900 min-w-0">{value}</dd>
-            </React.Fragment>
-        ))}
-    </dl>
-);
-
-const CopyValue = ({ value, label, onCopy, href, mono }) => (
-    <span className="group flex items-center gap-1 min-w-0">
-        {href ? (
-            <a href={href} className={`truncate hover:underline ${mono ? "font-mono text-[12.5px]" : ""}`} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">
-                {value}
-            </a>
-        ) : (
-            <span className="truncate">{value}</span>
-        )}
-        <button
-            type="button"
-            onClick={() => onCopy(value, label)}
-            className="shrink-0 p-1 rounded text-stone-400 hover:text-stone-900 hover:bg-stone-100 cursor-pointer"
-            title={`Copy ${label.toLowerCase()}`}
-            aria-label={`Copy ${label.toLowerCase()}`}
-        >
-            <Copy size={13} />
-        </button>
-    </span>
 );
 
 function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSendLink, onSendAccess }) {
@@ -291,26 +206,6 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
         </div>
     );
 }
-
-const ListSkeleton = () => (
-    <ul className="divide-y divide-stone-100" aria-hidden="true">
-        {Array.from({ length: 6 }, (_, i) => (
-            <li key={i} className="px-4 py-3 space-y-2">
-                <Skeleton className="h-3.5 w-1/2" />
-                <Skeleton className="h-3 w-3/4" />
-                <Skeleton className="h-3 w-20" />
-            </li>
-        ))}
-    </ul>
-);
-
-const Stat = ({ label, value, hint, className = "" }) => (
-    <div className={`px-4 py-3 min-w-0 border-stone-200 ${className}`}>
-        <p className="text-xs text-stone-500 truncate">{label}</p>
-        <p className="mt-1 text-xl font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</p>
-        {hint && <p className="text-[11px] text-stone-400 truncate">{hint}</p>}
-    </div>
-);
 
 /* ---------- Page ---------- */
 
@@ -526,25 +421,7 @@ export default function PaymentRequestsInbox() {
                                 )}
                             </div>
                         </div>
-                        <div role="tablist" aria-label="Filter payment requests" className="flex flex-wrap gap-x-3.5 px-3 mt-2 border-b border-stone-200">
-                            {FILTERS.map((f) => {
-                                const active = filter === f.id;
-                                return (
-                                    <button
-                                        key={f.id}
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={active}
-                                        onClick={() => setFilter(f.id)}
-                                        className={`shrink-0 -mb-px py-2.5 text-xs border-b-2 transition-colors cursor-pointer ${
-                                            active ? "border-stone-900 text-stone-900 font-semibold" : "border-transparent text-stone-500 hover:text-stone-800"
-                                        }`}
-                                    >
-                                        {f.label} <span className="tabular-nums text-stone-400">{counts[f.id] ?? 0}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        <FilterTabs filters={FILTERS} active={filter} counts={counts} onChange={setFilter} label="Filter payment requests" />
 
                         {isLoading ? (
                             <ListSkeleton />

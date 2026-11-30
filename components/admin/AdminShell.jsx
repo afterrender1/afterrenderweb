@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText } from "lucide-react";
+import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText, Users } from "lucide-react";
 import AdminLogin from "./AdminLogin";
 import { SWRConfig } from "swr";
 import { Skeleton, lockPageScroll, fetcher } from "./ui";
@@ -13,6 +13,7 @@ const REQUESTS_HREF = "/admin/payment-requests";
 const NAV_ITEMS = [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     { label: "Payment requests", href: REQUESTS_HREF, icon: ReceiptText },
+    { label: "Users", href: "/admin/users", icon: Users },
     { label: "Blogs", href: "/admin", icon: FileText },
     { label: "Video Reviews", href: "/admin/video-reviews", icon: Video },
     { label: "Events", href: "/admin/events", icon: PartyPopper },
