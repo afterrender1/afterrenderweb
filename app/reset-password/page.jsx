@@ -18,7 +18,7 @@ export default async function ResetPasswordPage({ searchParams }) {
         <AuthShell
             title="Choose a new password"
             subtitle="You'll be signed out of other devices after the change."
-            footer={<Link href="/login" className="font-medium text-gray-900 hover:underline">Back to log in</Link>}
+            footer={<Link href="/login" className="font-medium text-[#1747A6] hover:underline">Back to log in</Link>}
         >
             <ResetPasswordForm token={valid ? token : ""} />
         </AuthShell>

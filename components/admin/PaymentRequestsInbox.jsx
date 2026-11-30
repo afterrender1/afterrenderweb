@@ -1,26 +1,6 @@
 "use client";
 import React, { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import {
-    AlertCircle,
-    AtSign,
-    Copy,
-    Inbox,
-    Mail,
-    MailOpen,
-    Phone,
-    RefreshCw,
-    Search,
-    ReceiptText,
-    Trash2,
-    X,
-    Send,
-    Clock,
-    CircleDollarSign,
-    Link2,
-    ExternalLink,
-    KeyRound,
-    UserCheck,
-} from "lucide-react";
+import { AlertCircle, Copy, KeyRound, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
 import {
     Card,
     PageHeader,
@@ -36,8 +16,7 @@ import {
     selectClass,
     primaryBtn,
     secondaryBtn,
-    dangerBtn,
-    iconBtn,
+    ghostBtn,
     api,
     friendlyError,
 } from "./ui";
@@ -48,41 +27,29 @@ import { REQUEST_STATUSES, formatUsd, requestBillingText } from "@/app/lib/check
 
 /* ---------- Helpers ---------- */
 
-const STATUS_STYLE = {
-    new: "bg-blue-50 text-blue-700 border-blue-200",
-    link_sent: "bg-amber-50 text-amber-700 border-amber-200",
-    paid: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    cancelled: "bg-stone-100 text-stone-500 border-stone-200",
+const STATUS_DOT = {
+    new: "bg-blue-500",
+    link_sent: "bg-amber-500",
+    paid: "bg-emerald-500",
+    cancelled: "bg-stone-400",
 };
 const STATUS_LABEL = Object.fromEntries(REQUEST_STATUSES.map((s) => [s.id, s.label]));
 
-const StatusBadge = ({ status }) => (
-    <span
-        className={`inline-flex items-center h-5 px-2 rounded-md border text-[11px] font-medium whitespace-nowrap ${
-            STATUS_STYLE[status] || STATUS_STYLE.new
-        }`}
-    >
+const Status = ({ status }) => (
+    <span className="inline-flex items-center gap-1.5 text-xs text-stone-600 whitespace-nowrap">
+        <span aria-hidden="true" className={`size-1.5 rounded-full ${STATUS_DOT[status] || STATUS_DOT.new}`} />
         {STATUS_LABEL[status] || "New"}
     </span>
 );
 
 const fullName = (r) => `${r.firstName} ${r.lastName}`.trim();
-const initials = (r) => `${r.firstName?.[0] || ""}${r.lastName?.[0] || ""}`.toUpperCase() || "?";
 
 const formatFull = (value) =>
-    new Date(value).toLocaleString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-    });
+    new Date(value).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 
-const formatShort = (value) =>
-    new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const formatShort = (value) => new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-// "Just now", "12m ago", "3h ago", "Yesterday", "Nov 28", "Nov 28, 2025"
+// "Just now", "12m", "3h", "Yesterday", "Nov 28", "Nov 28, 2025"
 const formatRelative = (value) => {
     const date = new Date(value);
     const min = Math.floor((Date.now() - date.getTime()) / 60000);
@@ -112,53 +79,34 @@ const useIsDesktop = () =>
 // Everything that happened to a request, oldest first
 const activityOf = (r) => {
     const items = [
-        { at: r.createdAt, tone: "stone", title: "Checkout submitted", text: `${r.itemName} · ${formatUsd(r.total)}` },
-        r.emailSent
-            ? { at: r.createdAt, tone: "stone", title: "Notification emailed to you" }
-            : { at: r.createdAt, tone: "amber", title: "Notification email failed", text: "Saved here only" },
-        ...(r.linkEmails || []).map((e) => ({
+        { at: r.createdAt, text: `Checkout submitted (${r.itemName}, ${formatUsd(r.total)})` },
+        { at: r.createdAt, text: r.emailSent ? "Notification emailed to you" : "Notification email failed (saved here only)", warn: !r.emailSent },
+        ...(r.linkEmails || []).map((e) => ({ at: e.sentAt, text: `Payment link sent to ${[e.to, ...(e.cc || [])].join(", ")}` })),
+        ...(r.accessEmails || []).map((e) => ({
             at: e.sentAt,
-            tone: "amber",
-            title: "Payment link sent",
-            text: [e.to, ...(e.cc || [])].join(", "),
+            text: `${e.accountCreated ? "Dashboard account created, login sent" : "New login details sent"} to ${e.to}`,
         })),
     ];
-    if (r.paidAt) items.push({ at: r.paidAt, tone: "emerald", title: "Marked as paid" });
-    for (const e of r.accessEmails || []) {
-        items.push({
-            at: e.sentAt,
-            tone: "emerald",
-            title: e.accountCreated ? "Dashboard account created & login sent" : "New login details sent",
-            text: e.to,
-        });
-    }
+    if (r.paidAt) items.push({ at: r.paidAt, text: "Marked as paid" });
     return items.sort((a, b) => new Date(a.at) - new Date(b.at));
 };
 
-const DOT = { stone: "bg-stone-400", amber: "bg-amber-500", emerald: "bg-emerald-500" };
+// The one thing to do next for a request
+const nextStep = (r) => {
+    const access = r.accessEmails || [];
+    const links = r.linkEmails || [];
+    if (r.status === "cancelled") return { text: "This request was cancelled." };
+    if (r.status === "paid") {
+        return access.length
+            ? { text: `Login sent ${formatShort(access[access.length - 1].sentAt)}.`, action: "access", label: "Resend login" }
+            : { text: "Payment received. Send the customer their login.", action: "access", label: "Send login & confirmation" };
+    }
+    return links.length
+        ? { text: `Payment link sent ${formatShort(links[links.length - 1].sentAt)}. Waiting for payment.`, action: "link", label: "Send link again" }
+        : { text: "Send the customer a payment link.", action: "link", label: "Send payment link" };
+};
 
 /* ---------- Pieces ---------- */
-
-const StatTile = ({ icon: Icon, label, value, hint, tone = "stone" }) => {
-    const tones = {
-        stone: "bg-stone-100 text-stone-600",
-        blue: "bg-blue-50 text-blue-600",
-        amber: "bg-amber-50 text-amber-600",
-        emerald: "bg-emerald-50 text-emerald-600",
-    };
-    return (
-        <Card className="p-3.5 sm:p-4 min-w-0">
-            <div className="flex items-center gap-2.5">
-                <span className={`size-8 shrink-0 rounded-md grid place-items-center ${tones[tone]}`}>
-                    <Icon size={16} />
-                </span>
-                <p className="text-xs text-stone-500 truncate">{label}</p>
-            </div>
-            <p className="mt-2.5 text-xl sm:text-2xl font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</p>
-            {hint && <p className="text-[11px] text-stone-400 mt-0.5 truncate">{hint}</p>}
-        </Card>
-    );
-};
 
 const ListItem = ({ r, active, onSelect }) => (
     <li>
@@ -166,270 +114,176 @@ const ListItem = ({ r, active, onSelect }) => (
             type="button"
             onClick={() => onSelect(r._id)}
             aria-current={active ? "true" : undefined}
-            className={`w-full text-left flex gap-3 px-3.5 py-3 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-stone-100 ${
-                active ? "bg-stone-100" : "hover:bg-stone-50"
+            className={`w-full text-left pl-3 pr-4 py-3 border-l-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-stone-100 ${
+                active ? "bg-stone-100 border-stone-900" : "border-transparent hover:bg-stone-50"
             }`}
         >
-            <span className="relative shrink-0">
-                <span
-                    className={`size-9 rounded-full grid place-items-center text-xs font-semibold ${
-                        r.read ? "bg-stone-100 text-stone-500" : "bg-stone-900 text-stone-50"
-                    }`}
-                >
-                    {initials(r)}
-                </span>
-                {!r.read && (
-                    <>
-                        <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-blue-600 ring-2 ring-white" />
-                        <span className="sr-only">Unread: </span>
-                    </>
-                )}
+            <span className="flex items-center gap-2">
+                <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${r.read ? "bg-transparent" : "bg-blue-600"}`} />
+                {!r.read && <span className="sr-only">Unread: </span>}
+                <span className={`flex-1 min-w-0 truncate text-sm ${r.read ? "text-stone-700" : "font-semibold text-stone-900"}`}>{fullName(r)}</span>
+                <time dateTime={r.createdAt} title={formatFull(r.createdAt)} className="shrink-0 text-xs text-stone-400 tabular-nums">
+                    {formatRelative(r.createdAt)}
+                </time>
             </span>
-            <span className="flex-1 min-w-0">
-                <span className="flex items-baseline justify-between gap-2">
-                    <span className={`truncate text-sm ${r.read ? "text-stone-700" : "font-semibold text-stone-900"}`}>{fullName(r)}</span>
-                    <time dateTime={r.createdAt} title={formatFull(r.createdAt)} className="shrink-0 text-[11px] text-stone-400 tabular-nums">
-                        {formatRelative(r.createdAt)}
-                    </time>
+            <span className="mt-1 pl-3.5 flex items-center justify-between gap-3">
+                <span className="truncate text-xs text-stone-500">
+                    {r.itemName}
+                    {r.itemType === "subscription" ? ` · ${r.periodLabel}` : ""}
                 </span>
-                <span className="block truncate text-xs text-stone-500 mt-0.5">{r.email}</span>
-                <span className="mt-1.5 flex items-center justify-between gap-2">
-                    <span className={`truncate text-xs ${r.read ? "text-stone-600" : "font-medium text-stone-800"}`}>
-                        {r.itemName}
-                        {r.itemType === "subscription" && <span className="text-stone-400"> · {r.periodLabel}</span>}
-                    </span>
-                    <span className="shrink-0 flex items-center gap-1.5">
-                        <span className="text-xs font-semibold text-stone-900 tabular-nums">{formatUsd(r.total)}</span>
-                        <StatusBadge status={r.status} />
-                    </span>
-                </span>
+                <span className="shrink-0 text-xs font-medium text-stone-900 tabular-nums">{formatUsd(r.total)}</span>
+            </span>
+            <span className="mt-1 pl-3.5 block">
+                <Status status={r.status} />
             </span>
         </button>
     </li>
 );
 
-const SectionTitle = ({ children }) => <h3 className="text-[11px] font-medium uppercase tracking-wider text-stone-400">{children}</h3>;
-
-const DetailRow = ({ icon: Icon, label, children, action }) => (
-    <div className="flex items-center gap-3 py-2.5">
-        <span className="size-8 shrink-0 rounded-md bg-stone-100 text-stone-500 grid place-items-center">
-            <Icon size={15} />
-        </span>
-        <div className="flex-1 min-w-0">
-            <p className="text-[11px] text-stone-400">{label}</p>
-            <div className="text-sm text-stone-900 truncate">{children}</div>
-        </div>
-        {action}
-    </div>
+const Section = ({ title, children }) => (
+    <section className="pt-4 mt-4 border-t border-stone-200">
+        <h3 className="text-xs font-medium text-stone-500 mb-2">{title}</h3>
+        {children}
+    </section>
 );
 
-const OrderRow = ({ label, children, strong }) => (
-    <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-        <span className="text-stone-500">{label}</span>
-        <span className={`text-right tabular-nums ${strong ? "font-semibold text-stone-900" : "text-stone-800"}`}>{children}</span>
-    </div>
+// Label / value rows
+const Rows = ({ rows }) => (
+    <dl className="grid grid-cols-[110px_minmax(0,1fr)] sm:grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+        {rows.filter(Boolean).map(([label, value]) => (
+            <React.Fragment key={label}>
+                <dt className="text-stone-500">{label}</dt>
+                <dd className="text-stone-900 min-w-0">{value}</dd>
+            </React.Fragment>
+        ))}
+    </dl>
 );
 
-const CopyButton = ({ onClick, label }) => (
-    <button type="button" onClick={onClick} className={iconBtn} title={`Copy ${label}`} aria-label={`Copy ${label}`}>
-        <Copy size={15} />
-    </button>
+const CopyValue = ({ value, label, onCopy, href, mono }) => (
+    <span className="group flex items-center gap-1 min-w-0">
+        {href ? (
+            <a href={href} className={`truncate hover:underline ${mono ? "font-mono text-[12.5px]" : ""}`} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">
+                {value}
+            </a>
+        ) : (
+            <span className="truncate">{value}</span>
+        )}
+        <button
+            type="button"
+            onClick={() => onCopy(value, label)}
+            className="shrink-0 p-1 rounded text-stone-400 hover:text-stone-900 hover:bg-stone-100 cursor-pointer"
+            title={`Copy ${label.toLowerCase()}`}
+            aria-label={`Copy ${label.toLowerCase()}`}
+        >
+            <Copy size={13} />
+        </button>
+    </span>
 );
 
 function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSendLink, onSendAccess }) {
-    const ig = r.instagram ? `https://www.instagram.com/${r.instagram}/` : "";
+    const step = nextStep(r);
+    const link = r.paymentLink || r.linkEmails?.[r.linkEmails.length - 1]?.paymentUrl;
     const tel = r.phone.replace(/[^\d+]/g, "");
-    const sends = r.linkEmails || [];
-    const lastSend = sends[sends.length - 1];
-    const isPaid = r.status === "paid";
-    const accessSends = r.accessEmails || [];
-    const lastAccess = accessSends[accessSends.length - 1];
 
     return (
-        <div className="flex flex-col min-h-0">
+        <div>
             {/* Header */}
-            <div className="flex items-start gap-3">
-                <span className="size-11 shrink-0 rounded-full bg-stone-900 text-stone-50 grid place-items-center text-sm font-semibold">
-                    {initials(r)}
-                </span>
-                <div className="flex-1 min-w-0">
-                    <h2 className="text-base sm:text-lg font-semibold text-stone-900 truncate">{fullName(r)}</h2>
-                    <p className="text-xs text-stone-500 flex items-center gap-1 mt-0.5">
-                        <Clock size={12} className="shrink-0" />
-                        <time dateTime={r.createdAt}>{formatFull(r.createdAt)}</time>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                    <h2 className="text-lg font-semibold text-stone-900 truncate">{fullName(r)}</h2>
+                    <p className="text-xs text-stone-500 mt-0.5">
+                        Requested <time dateTime={r.createdAt}>{formatFull(r.createdAt)}</time>
                     </p>
                 </div>
-                <StatusBadge status={r.status} />
-            </div>
-
-            {/* Amount + main action */}
-            <div className="mt-4 rounded-lg border border-stone-200 bg-stone-50/60 px-4 py-3.5">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div className="min-w-0">
-                        <p className="text-xs text-stone-500">Amount due</p>
-                        <p className="text-2xl font-semibold tracking-tight text-stone-900 tabular-nums">{formatUsd(r.total)}</p>
-                        <p className="text-sm text-stone-700 mt-0.5 truncate">
-                            {r.itemName} <span className="text-stone-400">· {requestBillingText(r)}</span>
-                        </p>
-                    </div>
-                    {isPaid ? (
-                        <button type="button" onClick={() => onSendAccess(r)} disabled={busy} className={`${primaryBtn} w-full sm:w-auto`}>
-                            <KeyRound size={15} />
-                            {accessSends.length ? "Resend login details" : "Send login & confirmation"}
-                        </button>
-                    ) : (
-                        <button type="button" onClick={() => onSendLink(r)} disabled={busy} className={`${primaryBtn} w-full sm:w-auto`}>
-                            <Send size={15} />
-                            {sends.length ? "Send link again" : "Send payment link"}
-                        </button>
-                    )}
+                <div className="sm:w-48 shrink-0">
+                    <label htmlFor={`status-${r._id}`} className="sr-only">
+                        Status
+                    </label>
+                    <select id={`status-${r._id}`} value={r.status} disabled={busy} onChange={(e) => onStatus(r, e.target.value)} className={selectClass}>
+                        {REQUEST_STATUSES.map((s) => (
+                            <option key={s.id} value={s.id}>
+                                {s.label}
+                            </option>
+                        ))}
+                    </select>
                 </div>
             </div>
 
-            {/* Dashboard access (paid requests) */}
-            {isPaid && (
-                <div
-                    className={`mt-3 flex items-center gap-3 rounded-lg border px-3 py-2.5 ${
-                        lastAccess ? "border-emerald-200 bg-emerald-50/50" : "border-dashed border-stone-300 bg-white"
-                    }`}
-                >
-                    <UserCheck size={16} className={`shrink-0 ${lastAccess ? "text-emerald-600" : "text-stone-400"}`} />
-                    <p className="flex-1 min-w-0 text-xs text-stone-600">
-                        {lastAccess ? (
-                            <>
-                                Dashboard login sent {formatShort(lastAccess.sentAt)} to <span className="text-stone-900">{lastAccess.to}</span>
-                            </>
-                        ) : (
-                            "Payment received. Send the customer their payment confirmation and dashboard login."
-                        )}
+            {/* Next step */}
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-md border border-stone-200 bg-stone-50 px-3.5 py-3">
+                <div className="min-w-0">
+                    <p className="text-sm font-semibold text-stone-900 tabular-nums">
+                        {formatUsd(r.total)} <span className="font-normal text-stone-500">· {r.itemName}</span>
                     </p>
+                    <p className="text-xs text-stone-600 mt-0.5">{step.text}</p>
                 </div>
-            )}
-
-            {/* Latest payment link */}
-            {lastSend && (
-                <div className="mt-3 flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50/50 px-3 py-2.5">
-                    <Link2 size={16} className="shrink-0 text-amber-600" />
-                    <div className="flex-1 min-w-0">
-                        <p className="text-xs text-stone-500">
-                            Link sent {formatShort(lastSend.sentAt)} to {lastSend.to}
-                        </p>
-                        <a
-                            href={r.paymentLink || lastSend.paymentUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block truncate font-mono text-[12.5px] text-stone-800 hover:underline"
-                        >
-                            {r.paymentLink || lastSend.paymentUrl}
-                        </a>
-                    </div>
-                    <CopyButton onClick={() => onCopy(r.paymentLink || lastSend.paymentUrl, "Payment link")} label="payment link" />
-                    <a href={r.paymentLink || lastSend.paymentUrl} target="_blank" rel="noopener noreferrer" className={iconBtn} title="Open link" aria-label="Open link">
-                        <ExternalLink size={15} />
-                    </a>
-                </div>
-            )}
-
-            {/* Status */}
-            <div className="mt-4">
-                <label htmlFor={`status-${r._id}`} className="block text-[13px] font-medium text-stone-700 mb-1.5">
-                    Status
-                </label>
-                <select id={`status-${r._id}`} value={r.status} disabled={busy} onChange={(e) => onStatus(r, e.target.value)} className={selectClass}>
-                    {REQUEST_STATUSES.map((s) => (
-                        <option key={s.id} value={s.id}>
-                            {s.label}
-                        </option>
-                    ))}
-                </select>
+                {step.action && (
+                    <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => (step.action === "access" ? onSendAccess(r) : onSendLink(r))}
+                        className={`${primaryBtn} w-full sm:w-auto`}
+                    >
+                        {step.action === "access" ? <KeyRound size={15} /> : <Send size={15} />}
+                        {step.label}
+                    </button>
+                )}
             </div>
 
-            {/* Customer */}
-            <div className="mt-5">
-                <SectionTitle>Customer</SectionTitle>
-                <div className="mt-1 divide-y divide-stone-100">
-                    <DetailRow icon={Mail} label="Email" action={<CopyButton onClick={() => onCopy(r.email, "Email")} label="email" />}>
-                        <a href={`mailto:${r.email}`} className="hover:underline">
-                            {r.email}
-                        </a>
-                    </DetailRow>
-                    <DetailRow icon={Phone} label="Phone" action={<CopyButton onClick={() => onCopy(r.phone, "Phone number")} label="phone" />}>
-                        <a href={`tel:${tel}`} className="hover:underline">
-                            {r.phone}
-                        </a>
-                    </DetailRow>
-                    <DetailRow icon={AtSign} label="Instagram">
-                        {r.instagram ? (
-                            <a href={ig} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                                @{r.instagram}
-                            </a>
-                        ) : (
-                            <span className="text-stone-400">Not provided</span>
-                        )}
-                    </DetailRow>
-                </div>
-            </div>
+            <Section title="Customer">
+                <Rows
+                    rows={[
+                        ["Email", <CopyValue key="e" value={r.email} label="Email" href={`mailto:${r.email}`} onCopy={onCopy} />],
+                        ["Phone", <CopyValue key="p" value={r.phone} label="Phone" href={`tel:${tel}`} onCopy={onCopy} />],
+                        [
+                            "Instagram",
+                            r.instagram ? (
+                                <a key="i" href={`https://www.instagram.com/${r.instagram}/`} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                                    @{r.instagram}
+                                </a>
+                            ) : (
+                                <span key="i" className="text-stone-400">
+                                    Not provided
+                                </span>
+                            ),
+                        ],
+                    ]}
+                />
+            </Section>
 
-            {/* Order */}
-            <div className="mt-4">
-                <SectionTitle>Order</SectionTitle>
-                <div className="mt-1.5 rounded-lg border border-stone-200 px-3.5 py-1.5">
-                    <OrderRow label="Plan">{r.itemName}</OrderRow>
-                    <OrderRow label="Type">{r.itemType === "subscription" ? "Subscription" : "On Demand package"}</OrderRow>
-                    <OrderRow label="Billing">{requestBillingText(r)}</OrderRow>
-                    {r.itemType === "subscription" && (
-                        <>
-                            {r.discountPercent > 0 && (
-                                <OrderRow label="Regular price">
-                                    <span className="line-through text-stone-400">{formatUsd(r.basePrice)}/mo</span>
-                                </OrderRow>
-                            )}
-                            {r.discountPercent > 0 && <OrderRow label="Discount">{r.discountPercent}% off</OrderRow>}
-                            <OrderRow label="Monthly price">{formatUsd(r.unitPrice)}/mo</OrderRow>
-                            {r.months > 1 && (
-                                <OrderRow label="Calculation">
-                                    {formatUsd(r.unitPrice)} × {r.months} months
-                                </OrderRow>
-                            )}
-                        </>
-                    )}
-                    <div className="border-t border-stone-100 mt-1">
-                        <OrderRow label="Total" strong>
-                            {formatUsd(r.total)}
-                        </OrderRow>
-                    </div>
-                </div>
-            </div>
+            <Section title="Order">
+                <Rows
+                    rows={[
+                        ["Plan", r.itemName],
+                        ["Type", r.itemType === "subscription" ? "Subscription" : "On Demand package"],
+                        ["Billing", requestBillingText(r)],
+                        r.itemType === "subscription" && r.discountPercent > 0 && ["Regular price", `${formatUsd(r.basePrice)}/mo (${r.discountPercent}% off)`],
+                        r.itemType === "subscription" && ["Monthly price", `${formatUsd(r.unitPrice)}/mo`],
+                        r.itemType === "subscription" && r.months > 1 && ["Calculation", `${formatUsd(r.unitPrice)} × ${r.months} months`],
+                        ["Total", <span key="t" className="font-semibold tabular-nums">{formatUsd(r.total)}</span>],
+                        link && ["Payment link", <CopyValue key="l" value={link} label="Payment link" href={link} onCopy={onCopy} mono />],
+                    ]}
+                />
+            </Section>
 
-            {/* Activity */}
-            <div className="mt-5">
-                <SectionTitle>Activity</SectionTitle>
-                <ol className="mt-2.5 relative">
-                    {activityOf(r).map((a, i, all) => (
-                        <li key={`${a.title}-${i}`} className="relative flex gap-3 pb-3 last:pb-0">
-                            {i < all.length - 1 && <span aria-hidden="true" className="absolute left-[4.5px] top-3 bottom-0 w-px bg-stone-200" />}
-                            <span aria-hidden="true" className={`relative mt-1.5 size-2.5 shrink-0 rounded-full ring-4 ring-white ${DOT[a.tone]}`} />
-                            <div className="flex-1 min-w-0 flex flex-wrap items-baseline justify-between gap-x-3">
-                                <div className="min-w-0">
-                                    <p className="text-sm text-stone-800">{a.title}</p>
-                                    {a.text && <p className="text-xs text-stone-500 truncate">{a.text}</p>}
-                                </div>
-                                <time dateTime={a.at} className="text-xs text-stone-400 tabular-nums whitespace-nowrap">
-                                    {formatShort(a.at)}
-                                </time>
-                            </div>
+            <Section title="Activity">
+                <ol className="space-y-1.5 text-sm">
+                    {activityOf(r).map((a, i) => (
+                        <li key={`${a.at}-${i}`} className="grid grid-cols-[110px_minmax(0,1fr)] sm:grid-cols-[130px_minmax(0,1fr)] gap-x-3">
+                            <time dateTime={a.at} className="text-stone-400 tabular-nums">
+                                {formatShort(a.at)}
+                            </time>
+                            <span className={a.warn ? "text-amber-700" : "text-stone-700"}>{a.text}</span>
                         </li>
                     ))}
                 </ol>
-            </div>
+            </Section>
 
-            {/* Secondary actions */}
-            <div className="mt-5 pt-4 border-t border-stone-200 flex flex-col sm:flex-row gap-2">
-                <button type="button" disabled={busy} onClick={() => onToggleRead(r)} className={secondaryBtn}>
-                    {r.read ? <Mail size={15} /> : <MailOpen size={15} />}
-                    {r.read ? "Mark unread" : "Mark read"}
+            <div className="pt-4 mt-5 border-t border-stone-200 flex items-center justify-between gap-2">
+                <button type="button" disabled={busy} onClick={() => onToggleRead(r)} className={ghostBtn}>
+                    {r.read ? "Mark as unread" : "Mark as read"}
                 </button>
-                <button type="button" disabled={busy} onClick={() => onDelete(r)} className={`${dangerBtn} sm:ml-auto`}>
+                <button type="button" disabled={busy} onClick={() => onDelete(r)} className={dangerGhostBtn}>
                     <Trash2 size={15} />
                     Delete
                 </button>
@@ -441,21 +295,27 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
 const ListSkeleton = () => (
     <ul className="divide-y divide-stone-100" aria-hidden="true">
         {Array.from({ length: 6 }, (_, i) => (
-            <li key={i} className="flex gap-3 px-3.5 py-3">
-                <Skeleton className="size-9 rounded-full shrink-0" />
-                <div className="flex-1 space-y-2">
-                    <Skeleton className="h-3.5 w-2/3" />
-                    <Skeleton className="h-3 w-1/2" />
-                    <Skeleton className="h-3 w-full" />
-                </div>
+            <li key={i} className="px-4 py-3 space-y-2">
+                <Skeleton className="h-3.5 w-1/2" />
+                <Skeleton className="h-3 w-3/4" />
+                <Skeleton className="h-3 w-20" />
             </li>
         ))}
     </ul>
 );
 
+const Stat = ({ label, value, hint, className = "" }) => (
+    <div className={`px-4 py-3 min-w-0 border-stone-200 ${className}`}>
+        <p className="text-xs text-stone-500 truncate">{label}</p>
+        <p className="mt-1 text-xl font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</p>
+        {hint && <p className="text-[11px] text-stone-400 truncate">{hint}</p>}
+    </div>
+);
+
 /* ---------- Page ---------- */
 
-const FILTERS = [{ id: "all", label: "All" }, { id: "unread", label: "Unread" }, ...REQUEST_STATUSES];
+const FILTERS = [{ id: "all", label: "All" }, { id: "unread", label: "Unread" }, ...REQUEST_STATUSES.map((s) => ({ ...s, label: s.id === "link_sent" ? "Link sent" : s.label }))];
+const dangerGhostBtn = ghostBtn.replace("text-stone-700 hover:bg-stone-100", "text-red-600 hover:bg-red-50");
 const dangerSolidBtn = primaryBtn.replace("bg-stone-900 text-stone-50 hover:bg-stone-800", "bg-red-600 text-white hover:bg-red-700");
 
 export default function PaymentRequestsInbox() {
@@ -604,7 +464,7 @@ export default function PaymentRequestsInbox() {
         <div>
             <PageHeader
                 title="Payment requests"
-                description="Orders from the checkout page. Open one and send the customer their payment link."
+                description="Orders from the checkout page. Send the payment link, mark it paid, then send the customer's login."
                 actions={
                     <button type="button" onClick={() => mutate()} disabled={isValidating} className={secondaryBtn}>
                         <RefreshCw size={15} className={isValidating ? "animate-spin" : ""} />
@@ -613,19 +473,17 @@ export default function PaymentRequestsInbox() {
                 }
             />
 
-            {/* Stats */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-                {isLoading ? (
-                    Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[92px] sm:h-[100px] rounded-lg" />)
-                ) : (
-                    <>
-                        <StatTile icon={ReceiptText} label="Total requests" value={data?.total ?? requests.length} />
-                        <StatTile icon={Inbox} label="Unread" value={data?.unread ?? counts.unread} tone="blue" />
-                        <StatTile icon={Send} label="Awaiting payment link" value={counts.new} tone="amber" />
-                        <StatTile icon={CircleDollarSign} label="Paid" value={counts.paid} hint={`${formatUsd(paidRevenue)} collected`} tone="emerald" />
-                    </>
-                )}
-            </div>
+            {/* Totals */}
+            {isLoading ? (
+                <Skeleton className="h-[74px] mb-5 rounded-lg" />
+            ) : (
+                <Card className="mb-5 grid grid-cols-2 sm:grid-cols-4 overflow-hidden">
+                    <Stat label="Total requests" value={data?.total ?? requests.length} />
+                    <Stat label="Unread" value={data?.unread ?? counts.unread} className="border-l" />
+                    <Stat label="Waiting for payment link" value={counts.new} className="border-t sm:border-t-0 sm:border-l" />
+                    <Stat label="Paid" value={counts.paid} hint={`${formatUsd(paidRevenue)} collected`} className="border-t border-l sm:border-t-0" />
+                </Card>
+            )}
 
             {error && !data ? (
                 <EmptyState
@@ -640,23 +498,19 @@ export default function PaymentRequestsInbox() {
                     }
                 />
             ) : !isLoading && requests.length === 0 ? (
-                <EmptyState
-                    icon={ReceiptText}
-                    title="No payment requests yet"
-                    description="When a customer completes the checkout form, their request shows up here and in your email."
-                />
+                <EmptyState title="No payment requests yet" description="When a customer completes the checkout form, the request shows up here and in your email." />
             ) : (
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] items-start">
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] items-start">
                     {/* List */}
                     <Card className="overflow-hidden min-w-0">
-                        <div className="p-3 border-b border-stone-200 space-y-2.5">
+                        <div className="p-3 pb-0">
                             <div className="relative">
                                 <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
                                 <input
                                     type="search"
                                     value={query}
                                     onChange={(e) => setQuery(e.target.value)}
-                                    placeholder="Search name, email, plan…"
+                                    placeholder="Search name, email, plan"
                                     aria-label="Search payment requests"
                                     className={`${inputClass} pl-9 pr-9`}
                                 />
@@ -671,37 +525,33 @@ export default function PaymentRequestsInbox() {
                                     </button>
                                 )}
                             </div>
-                            <div role="tablist" aria-label="Filter payment requests" className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-0.5 [scrollbar-width:none]">
-                                {FILTERS.map((f) => {
-                                    const active = filter === f.id;
-                                    return (
-                                        <button
-                                            key={f.id}
-                                            type="button"
-                                            role="tab"
-                                            aria-selected={active}
-                                            onClick={() => setFilter(f.id)}
-                                            className={`shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
-                                                active ? "bg-stone-900 border-stone-900 text-stone-50" : "bg-white border-stone-200 text-stone-600 hover:bg-stone-50"
-                                            }`}
-                                        >
-                                            {f.label}
-                                            <span className={`tabular-nums ${active ? "text-stone-300" : "text-stone-400"}`}>{counts[f.id] ?? 0}</span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                        </div>
+                        <div role="tablist" aria-label="Filter payment requests" className="flex gap-4 overflow-x-auto px-3 mt-2 border-b border-stone-200 [scrollbar-width:none]">
+                            {FILTERS.map((f) => {
+                                const active = filter === f.id;
+                                return (
+                                    <button
+                                        key={f.id}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={active}
+                                        onClick={() => setFilter(f.id)}
+                                        className={`shrink-0 -mb-px py-2.5 text-xs border-b-2 transition-colors cursor-pointer ${
+                                            active ? "border-stone-900 text-stone-900 font-semibold" : "border-transparent text-stone-500 hover:text-stone-800"
+                                        }`}
+                                    >
+                                        {f.label} <span className="tabular-nums text-stone-400">{counts[f.id] ?? 0}</span>
+                                    </button>
+                                );
+                            })}
                         </div>
 
                         {isLoading ? (
                             <ListSkeleton />
                         ) : visible.length === 0 ? (
-                            <div className="px-4 py-12 text-center">
-                                <p className="text-sm font-medium text-stone-700">No matching requests</p>
-                                <p className="text-xs text-stone-500 mt-1">Try another filter or search term.</p>
-                            </div>
+                            <p className="px-4 py-10 text-center text-sm text-stone-500">Nothing matches this filter.</p>
                         ) : (
-                            <ul className="divide-y divide-stone-100 lg:max-h-[calc(100dvh-330px)] lg:min-h-[320px] overflow-y-auto overscroll-contain">
+                            <ul className="divide-y divide-stone-100 lg:max-h-[calc(100dvh-300px)] lg:min-h-[320px] overflow-y-auto overscroll-contain">
                                 {visible.map((r) => (
                                     <ListItem key={r._id} r={r} active={r._id === selectedId} onSelect={select} />
                                 ))}
@@ -712,15 +562,7 @@ export default function PaymentRequestsInbox() {
                     {/* Detail (desktop) */}
                     {isDesktop && (
                         <Card className="p-5 min-w-0 lg:sticky lg:top-6">
-                            {detail || (
-                                <div className="flex flex-col items-center justify-center text-center py-16">
-                                    <div className="size-11 rounded-lg bg-stone-100 text-stone-500 grid place-items-center mb-3">
-                                        <MailOpen size={20} />
-                                    </div>
-                                    <p className="text-sm font-semibold text-stone-900">Select a request</p>
-                                    <p className="text-sm text-stone-500 mt-1 max-w-xs">Customer details, the order and the payment link appear here.</p>
-                                </div>
-                            )}
+                            {detail || <p className="py-16 text-center text-sm text-stone-500">Select a request to see the customer, the order and what to do next.</p>}
                         </Card>
                     )}
                 </div>
@@ -746,8 +588,8 @@ export default function PaymentRequestsInbox() {
                         <ModalBody>
                             <p className="text-sm text-stone-600">
                                 The request from <span className="font-medium text-stone-900">{fullName(confirmDelete)}</span> for{" "}
-                                <span className="font-medium text-stone-900">{confirmDelete.itemName}</span> will be removed permanently. Emails already
-                                sent are not affected.
+                                <span className="font-medium text-stone-900">{confirmDelete.itemName}</span> will be removed permanently. Emails already sent and
+                                the customer&apos;s dashboard account are not affected.
                             </p>
                         </ModalBody>
                         <ModalFooter>

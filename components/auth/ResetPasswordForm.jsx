@@ -20,7 +20,7 @@ export default function ResetPasswordForm({ token }) {
                 <Notice>This reset link is invalid or has expired.</Notice>
                 <Link
                     href="/forgot-password"
-                    className="flex items-center justify-center w-full h-11 rounded-[10px] bg-gray-950 text-white text-[14px] font-semibold hover:bg-black transition-colors"
+                    className="flex items-center justify-center w-full h-10 rounded-lg bg-[#1747A6] text-white text-[14px] font-semibold hover:bg-[#123C8F] transition-colors"
                 >
                     Request a new link
                 </Link>

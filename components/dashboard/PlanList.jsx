@@ -32,7 +32,7 @@ export default async function PlanList({ userId, email }) {
     } catch (err) {
         console.error("Dashboard: failed to load plans:", err);
         return (
-            <div className="rounded-2xl bg-white border border-gray-200/80 p-6 text-[14px] text-gray-600">
+            <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
                 We couldn&apos;t load your plans right now. Please refresh the page in a moment.
             </div>
         );
@@ -40,10 +40,10 @@ export default async function PlanList({ userId, email }) {
 
     if (!plans.length) {
         return (
-            <div className="rounded-2xl bg-white border border-dashed border-gray-300 p-8 text-center">
+            <div className="rounded-xl bg-white border border-dashed border-gray-300 p-8 text-center">
                 <p className="text-[15px] font-semibold">No plans yet</p>
                 <p className="mt-1 text-[13.5px] text-gray-500">When you start a plan, it shows up here.</p>
-                <Link href="/pricing" className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-gray-950 hover:underline">
+                <Link href="/pricing" className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1747A6] hover:underline">
                     See plans
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
@@ -57,7 +57,7 @@ export default async function PlanList({ userId, email }) {
                 const status = STATUS[p.status] || STATUS.new;
                 const Icon = status.icon;
                 return (
-                    <li key={p._id} className="rounded-2xl bg-white border border-gray-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-4 sm:p-5">
+                    <li key={p._id} className="rounded-xl bg-white border border-gray-200 p-4 sm:p-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
                                 <p className="text-[16px] font-semibold tracking-tight">{p.itemName}</p>
@@ -91,7 +91,7 @@ export default async function PlanList({ userId, email }) {
                                 href={p.paymentLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-4 inline-flex items-center gap-1.5 h-10 px-4 rounded-[10px] bg-gray-950 text-white text-[13px] font-semibold hover:bg-black transition-colors"
+                                className="mt-4 inline-flex items-center gap-1.5 h-10 px-4 rounded-[10px] bg-[#1747A6] text-white text-[13px] font-semibold hover:bg-[#123C8F] transition-colors"
                             >
                                 Complete payment
                                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -108,7 +108,7 @@ export function PlanListSkeleton() {
     return (
         <ul className="space-y-3" aria-busy="true" aria-label="Loading your plans">
             {[0, 1].map((i) => (
-                <li key={i} className="rounded-2xl bg-white border border-gray-200/80 p-4 sm:p-5">
+                <li key={i} className="rounded-xl bg-white border border-gray-200 p-4 sm:p-5">
                     <div className="flex justify-between gap-3">
                         <div className="space-y-2">
                             <div className="h-4 w-36 rounded bg-gray-200/70 animate-pulse" />

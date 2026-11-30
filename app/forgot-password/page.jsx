@@ -15,7 +15,7 @@ export default function ForgotPasswordPage() {
         <AuthShell
             title="Reset your password"
             subtitle="Enter your account email and we'll send you a link to choose a new password."
-            footer={<>Remembered it? <Link href="/login" className="font-medium text-gray-900 hover:underline">Log in</Link></>}
+            footer={<>Remembered it? <Link href="/login" className="font-medium text-[#1747A6] hover:underline">Log in</Link></>}
         >
             <ForgotPasswordForm />
         </AuthShell>

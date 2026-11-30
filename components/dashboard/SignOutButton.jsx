@@ -23,10 +23,10 @@ export default function SignOutButton() {
             type="button"
             onClick={signOut}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-950 transition-colors disabled:opacity-60 cursor-pointer"
+            className="flex w-full items-center gap-3 h-9 px-3 rounded-md text-[14px] text-blue-50/85 hover:bg-white/10 hover:text-white transition-colors disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
         >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <LogOut className="w-4 h-4" aria-hidden="true" />}
-            Sign out
+            {loading ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <LogOut size={17} aria-hidden="true" />}
+            {loading ? "Signing out…" : "Sign out"}
         </button>
     );
 }

@@ -473,3 +473,17 @@ html {
     animation: none;
   }
 }
+
+/* Checkout success dialog backdrop */
+@keyframes checkoutFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.checkout-fade {
+  animation: checkoutFade 0.2s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkout-fade {
+    animation: none;
+  }
+}
