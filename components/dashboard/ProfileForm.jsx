@@ -1,19 +1,19 @@
 "use client";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2, Pencil } from "lucide-react";
 import { authClient } from "@/app/lib/authClient";
-import { Field, TextInput, SubmitButton, Notice } from "@/components/auth/fields";
+import { Field, TextInput, Notice } from "@/components/auth/fields";
 import { useToast } from "./Toaster";
+import { Collapse, DetailRow, Empty, SectionCard, primaryBtn, quietBtn } from "./profileUi";
 
-const ReadOnly = ({ id, label, value, hint }) => (
-    <Field id={id} label={label} hint={hint}>
-        <TextInput id={id} value={value || "—"} readOnly disabled />
-    </Field>
-);
-
+// Personal details: shown as rows; "Edit" opens the name field with a smooth animation.
+// Email, phone and Instagram come from the account / order and are shown read-only.
 export default function ProfileForm({ name, email, phone, instagram, memberSince }) {
     const router = useRouter();
     const toast = useToast();
+    const inputRef = useRef(null);
+    const [editing, setEditing] = useState(false);
     const [value, setValue] = useState(name);
     const [saved, setSaved] = useState(name);
     const [fieldError, setFieldError] = useState("");
@@ -22,6 +22,18 @@ export default function ProfileForm({ name, email, phone, instagram, memberSince
 
     const trimmed = value.replace(/\s+/g, " ").trim();
     const changed = trimmed !== saved;
+
+    const open = () => {
+        setEditing(true);
+        // Focus once the panel has started opening
+        setTimeout(() => inputRef.current?.focus(), 120);
+    };
+    const cancel = () => {
+        setEditing(false);
+        setValue(saved);
+        setFieldError("");
+        setNotice(null);
+    };
 
     const onSubmit = async (e) => {
         e.preventDefault();
@@ -38,9 +50,9 @@ export default function ProfileForm({ name, email, phone, instagram, memberSince
             } else {
                 setSaved(trimmed);
                 setValue(trimmed);
-                setNotice({ type: "success", text: "Your name was updated." });
+                setEditing(false);
                 toast.success("Profile saved");
-                // Updates the name in the sidebar
+                // Updates the name in the sidebar and the header
                 router.refresh();
             }
         } catch {
@@ -51,40 +63,67 @@ export default function ProfileForm({ name, email, phone, instagram, memberSince
     };
 
     return (
-        <form onSubmit={onSubmit} noValidate className="p-5">
-            {notice && (
-                <div className="mb-4">
-                    <Notice type={notice.type}>{notice.text}</Notice>
-                </div>
-            )}
-            <div className="grid gap-4 sm:grid-cols-2">
-                <Field id="name" label="Full name" error={fieldError}>
-                    <TextInput
-                        id="name"
-                        autoComplete="name"
-                        value={value}
-                        maxLength={80}
-                        onChange={(e) => {
-                            setValue(e.target.value);
-                            if (fieldError) setFieldError("");
-                        }}
-                        disabled={loading}
-                        error={fieldError}
-                    />
-                </Field>
-                <ReadOnly id="email" label="Email" value={email} hint="This is your login. To change it, message our team." />
-                <ReadOnly id="phone" label="Phone" value={phone} hint="From your order." />
-                <ReadOnly id="instagram" label="Instagram" value={instagram ? `@${instagram}` : ""} hint="From your order." />
-            </div>
+        <SectionCard
+            title="Personal details"
+            action={
+                !editing && (
+                    <button type="button" onClick={open} className={quietBtn}>
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        Edit
+                    </button>
+                )
+            }
+        >
+            <dl>
+                <DetailRow label="Full name">
+                    <span className={editing ? "text-gray-400" : ""}>{saved || <Empty />}</span>
+                </DetailRow>
+            </dl>
 
-            <div className="mt-5 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[13px] text-gray-500">Member since {memberSince}</p>
-                <div className={changed ? "" : "opacity-50 pointer-events-none"}>
-                    <SubmitButton loading={loading} loadingText="Saving…" className="w-auto">
-                        Save changes
-                    </SubmitButton>
-                </div>
-            </div>
-        </form>
+            {/* Edit panel */}
+            <Collapse open={editing}>
+                <form onSubmit={onSubmit} noValidate className="px-4 sm:px-5 py-4 bg-gray-50/70 border-y border-gray-100">
+                    {notice && (
+                        <div className="mb-3">
+                            <Notice type={notice.type}>{notice.text}</Notice>
+                        </div>
+                    )}
+                    <Field id="name" label="Full name" error={fieldError} hint="How we address you in emails and on your projects.">
+                        <TextInput
+                            ref={inputRef}
+                            id="name"
+                            autoComplete="name"
+                            value={value}
+                            maxLength={80}
+                            onChange={(e) => {
+                                setValue(e.target.value);
+                                if (fieldError) setFieldError("");
+                            }}
+                            disabled={loading}
+                            error={fieldError}
+                        />
+                    </Field>
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <button type="submit" disabled={!changed || loading} className={primaryBtn}>
+                            {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                            {loading ? "Saving…" : "Save changes"}
+                        </button>
+                        <button type="button" onClick={cancel} disabled={loading} className={quietBtn}>
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </Collapse>
+
+            <dl>
+                <DetailRow label="Email">
+                    {email}
+                    <span className="block text-[12.5px] text-gray-500 mt-0.5">This is your login. To change it, message our team.</span>
+                </DetailRow>
+                <DetailRow label="Phone number">{phone || <Empty />}</DetailRow>
+                <DetailRow label="Instagram">{instagram ? `@${instagram}` : <Empty />}</DetailRow>
+                <DetailRow label="Member since">{memberSince}</DetailRow>
+            </dl>
+        </SectionCard>
     );
 }

@@ -1,15 +1,20 @@
 "use client";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
+import { KeyRound, Loader2 } from "lucide-react";
 import { authClient } from "@/app/lib/authClient";
 import { PASSWORD_MIN, passwordProblem } from "@/app/lib/account";
-import { Field, PasswordInput, SubmitButton, Notice } from "@/components/auth/fields";
+import { Field, PasswordInput, Notice } from "@/components/auth/fields";
 import { useToast } from "./Toaster";
+import { Collapse, DetailRow, SectionCard, primaryBtn, quietBtn } from "./profileUi";
 
 const EMPTY = { current: "", next: "", confirm: "" };
 
+// Security settings: "Change password" opens the form with a smooth animation
 export default function PasswordForm() {
     const toast = useToast();
+    const firstRef = useRef(null);
+    const [open, setOpen] = useState(false);
     const [values, setValues] = useState(EMPTY);
     const [errors, setErrors] = useState({});
     const [notice, setNotice] = useState(null);
@@ -18,6 +23,17 @@ export default function PasswordForm() {
     const set = (name) => (e) => {
         setValues((v) => ({ ...v, [name]: e.target.value }));
         if (errors[name]) setErrors((x) => ({ ...x, [name]: undefined }));
+    };
+
+    const show = () => {
+        setOpen(true);
+        setTimeout(() => firstRef.current?.focus(), 120);
+    };
+    const close = () => {
+        setOpen(false);
+        setValues(EMPTY);
+        setErrors({});
+        setNotice(null);
     };
 
     const onSubmit = async (e) => {
@@ -45,9 +61,8 @@ export default function PasswordForm() {
                 else if (error.status === 429) setNotice({ type: "error", text: "Too many attempts. Please wait a minute and try again." });
                 else setNotice({ type: "error", text: "We couldn't change your password. Please try again." });
             } else {
-                setValues(EMPTY);
-                setNotice({ type: "success", text: "Password updated. You've been signed out on your other devices." });
-                toast.success("Password updated");
+                close();
+                toast.success("Password updated. You've been signed out on your other devices.");
             }
         } catch {
             setNotice({ type: "error", text: "We couldn't reach the server. Check your connection and try again." });
@@ -57,37 +72,64 @@ export default function PasswordForm() {
     };
 
     return (
-        <form onSubmit={onSubmit} noValidate className="p-5">
-            {notice && (
-                <div className="mb-4">
-                    <Notice type={notice.type}>{notice.text}</Notice>
-                </div>
-            )}
-            <div className="grid gap-4 sm:grid-cols-3">
-                <Field
-                    id="current"
-                    label="Current password"
-                    error={errors.current}
-                    action={
-                        <Link href="/forgot-password" className="text-[12px] text-[#1747A6] hover:underline">
-                            Forgot?
-                        </Link>
-                    }
-                >
-                    <PasswordInput id="current" autoComplete="current-password" value={values.current} onChange={set("current")} disabled={loading} error={errors.current} />
-                </Field>
-                <Field id="next" label="New password" error={errors.next} hint={`At least ${PASSWORD_MIN} characters`}>
-                    <PasswordInput id="next" autoComplete="new-password" value={values.next} onChange={set("next")} disabled={loading} error={errors.next} />
-                </Field>
-                <Field id="confirm" label="Confirm new password" error={errors.confirm}>
-                    <PasswordInput id="confirm" autoComplete="new-password" value={values.confirm} onChange={set("confirm")} disabled={loading} error={errors.confirm} />
-                </Field>
-            </div>
-            <div className="mt-5 pt-4 border-t border-gray-100 flex justify-end">
-                <SubmitButton loading={loading} loadingText="Updating…" className="w-auto">
-                    Update password
-                </SubmitButton>
-            </div>
-        </form>
+        <SectionCard
+            title="Security settings"
+            action={
+                !open && (
+                    <button type="button" onClick={show} className={quietBtn}>
+                        <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
+                        Change password
+                    </button>
+                )
+            }
+        >
+            <dl>
+                <DetailRow label="Password">
+                    <span className="tracking-[0.2em] text-gray-700" aria-label="Hidden">
+                        ••••••••••
+                    </span>
+                    <span className="block text-[12.5px] text-gray-500 mt-0.5">Changing it signs you out on your other devices.</span>
+                </DetailRow>
+            </dl>
+
+            <Collapse open={open}>
+                <form onSubmit={onSubmit} noValidate className="px-4 sm:px-5 py-4 bg-gray-50/70 border-t border-gray-100">
+                    {notice && (
+                        <div className="mb-3">
+                            <Notice type={notice.type}>{notice.text}</Notice>
+                        </div>
+                    )}
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <Field
+                            id="current"
+                            label="Current password"
+                            error={errors.current}
+                            action={
+                                <Link href="/forgot-password" className="text-[12px] text-[#1747A6] hover:underline">
+                                    Forgot?
+                                </Link>
+                            }
+                        >
+                            <PasswordInput ref={firstRef} id="current" autoComplete="current-password" value={values.current} onChange={set("current")} disabled={loading} error={errors.current} />
+                        </Field>
+                        <Field id="next" label="New password" error={errors.next} hint={`At least ${PASSWORD_MIN} characters`}>
+                            <PasswordInput id="next" autoComplete="new-password" value={values.next} onChange={set("next")} disabled={loading} error={errors.next} />
+                        </Field>
+                        <Field id="confirm" label="Confirm new password" error={errors.confirm}>
+                            <PasswordInput id="confirm" autoComplete="new-password" value={values.confirm} onChange={set("confirm")} disabled={loading} error={errors.confirm} />
+                        </Field>
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <button type="submit" disabled={loading} className={primaryBtn}>
+                            {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                            {loading ? "Updating…" : "Update password"}
+                        </button>
+                        <button type="button" onClick={close} disabled={loading} className={quietBtn}>
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </Collapse>
+        </SectionCard>
     );
 }
