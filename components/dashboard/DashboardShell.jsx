@@ -33,10 +33,10 @@ const Brand = () => <Image src="/logos/arlogo.png" alt="AfterRender" width={170}
 
 // Dark glass backdrop: deep teal-green with soft blurred light patches
 const SidebarBackdrop = () => (
-    <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#0A1B1F] pointer-events-none">
-        <div className="absolute -left-24 top-[30%] h-80 w-80 rounded-full bg-[#1E5A54]/55 blur-3xl" />
-        <div className="absolute -right-16 top-[8%] h-64 w-64 rounded-full bg-[#143B4A]/60 blur-3xl" />
-        <div className="absolute left-4 bottom-[-4rem] h-72 w-72 rounded-full bg-[#1F6B4E]/40 blur-3xl" />
+    <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#0B0D10] pointer-events-none">
+        <div className="absolute -left-24 top-[30%] h-80 w-80 rounded-full bg-[#2A3140]/55 blur-3xl" />
+        <div className="absolute -right-16 top-[8%] h-64 w-64 rounded-full bg-[#1C2230]/60 blur-3xl" />
+        <div className="absolute left-4 bottom-[-4rem] h-72 w-72 rounded-full bg-[#262B36]/45 blur-3xl" />
         <div className="absolute inset-0 bg-gradient-to-b from-white/[0.05] via-transparent to-black/25" />
     </div>
 );
