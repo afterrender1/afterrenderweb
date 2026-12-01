@@ -29,21 +29,31 @@ const SECTIONS = [
 // /dashboard only matches exactly; the other pages also match their sub-pages
 const isActive = (pathname, href) => (href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
 
-const Brand = () => <Image src="/logos/logoxar.png" alt="AfterRender" width={40} height={40} priority className="h-10 w-10" />;
+const Brand = () => <Image src="/logos/arlogo.png" alt="AfterRender" width={170} height={43} priority className="h-auto w-[150px]" />;
+
+// Dark glass backdrop: deep teal-green with soft blurred light patches
+const SidebarBackdrop = () => (
+    <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#0A1B1F] pointer-events-none">
+        <div className="absolute -left-24 top-[30%] h-80 w-80 rounded-full bg-[#1E5A54]/55 blur-3xl" />
+        <div className="absolute -right-16 top-[8%] h-64 w-64 rounded-full bg-[#143B4A]/60 blur-3xl" />
+        <div className="absolute left-4 bottom-[-4rem] h-72 w-72 rounded-full bg-[#1F6B4E]/40 blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/[0.05] via-transparent to-black/25" />
+    </div>
+);
 
 function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
     return (
-        <div className="flex h-full flex-col">
-            <div className="px-5 h-16 flex items-center shrink-0">
+        <div className="relative flex h-full flex-col">
+            <div className="px-6 h-[72px] flex items-center shrink-0">
                 <Link href="/dashboard" onClick={onNavigate} aria-label="AfterRender dashboard">
                     <Brand />
                 </Link>
             </div>
 
-            <nav aria-label="Dashboard" className="flex-1 overflow-y-auto px-3 pb-4 space-y-5">
+            <nav aria-label="Dashboard" className="flex-1 overflow-y-auto px-3 pb-4">
                 {SECTIONS.map((section) => (
-                    <div key={section.title}>
-                        <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0A2540]/60">{section.title}</p>
+                    <div key={section.title} className="[&:not(:first-child)]:mt-4 [&:not(:first-child)]:pt-4 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-white/10">
+                        <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.1em] text-white/45">{section.title}</p>
                         <ul className="space-y-0.5">
                             {section.links.map(({ label, href, icon: Icon }) => {
                                 const active = isActive(pathname, href);
@@ -53,11 +63,11 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
                                             href={href}
                                             onClick={onNavigate}
                                             aria-current={active ? "page" : undefined}
-                                            className={`flex items-center gap-3 h-9 px-3 rounded-md text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A2540]/40 ${
-                                                active ? "bg-white text-[#0A2540] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.12)]" : "text-[#0A2540]/80 hover:bg-white/40 hover:text-[#0A2540]"
+                                            className={`flex items-center gap-3 h-10 px-3 rounded-xl text-[14.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                                                active ? "bg-white/[0.14] text-white font-medium ring-1 ring-inset ring-white/10 backdrop-blur-sm" : "text-white/70 hover:bg-white/[0.07] hover:text-white"
                                             }`}
                                         >
-                                            <Icon size={17} className="shrink-0" aria-hidden="true" />
+                                            <Icon size={18} className="shrink-0" aria-hidden="true" />
                                             {label}
                                             {href === "/dashboard/edits" && editsIndicator}
                                         </Link>
@@ -69,7 +79,7 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
                 ))}
             </nav>
 
-            <div className="shrink-0 border-t border-[#0A2540]/10 p-3 space-y-2">
+            <div className="shrink-0 border-t border-white/10 p-3 space-y-1.5">
                 {userSlot}
                 <SignOutButton />
             </div>
@@ -77,7 +87,7 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
     );
 }
 
-// Customer dashboard frame: blue sidebar on desktop, top bar + drawer on phones.
+// Customer dashboard frame: dark glass sidebar on desktop (the content panel curves over its edge), top bar + drawer on phones.
 // `userSlot` (the signed-in user) and `editsIndicator` (onboarding light) are server components,
 // each streamed in behind its own Suspense.
 export default function DashboardShell({ userSlot, editsIndicator, alertSlot, children }) {
@@ -101,19 +111,23 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
     return (
         <ToastProvider>
         <div className="min-h-dvh bg-[#F6F7F9] text-gray-950 lg:flex">
-            <aside className="hidden lg:block w-64 shrink-0 h-dvh sticky top-0 bg-gradient-to-b from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]">
-                <SidebarContent pathname={pathname} userSlot={userSlot} editsIndicator={editsIndicator} />
+            <aside className="hidden lg:block relative w-[17.5rem] shrink-0 h-dvh sticky top-0 text-white">
+                <SidebarBackdrop />
+                <div className="relative h-full pr-8">
+                    <SidebarContent pathname={pathname} userSlot={userSlot} editsIndicator={editsIndicator} />
+                </div>
             </aside>
 
             {/* Phones / tablets */}
-            <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between bg-gradient-to-b from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]">
-                <Link href="/dashboard" aria-label="AfterRender dashboard">
+            <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between text-white overflow-hidden">
+                <SidebarBackdrop />
+                <Link href="/dashboard" aria-label="AfterRender dashboard" className="relative">
                     <Brand />
                 </Link>
                 <button
                     type="button"
                     onClick={() => setDrawerPath(pathname)}
-                    className="grid place-items-center w-10 h-10 -mr-2 rounded-md hover:bg-white/40 cursor-pointer"
+                    className="relative grid place-items-center w-10 h-10 -mr-2 rounded-md hover:bg-white/10 cursor-pointer"
                     aria-label="Open menu"
                     aria-expanded={drawerOpen}
                 >
@@ -124,12 +138,13 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
             {drawerOpen && (
                 <div className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
                     <div className="absolute inset-0 bg-gray-950/40" onClick={() => setDrawerPath(null)} />
-                    <div className="relative h-full w-72 max-w-[85vw] bg-gradient-to-b from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] shadow-xl">
+                    <div className="relative h-full w-72 max-w-[85vw] overflow-hidden text-white shadow-xl">
+                        <SidebarBackdrop />
                         <button
                             type="button"
                             autoFocus
                             onClick={() => setDrawerPath(null)}
-                            className="absolute right-2 top-3 z-10 grid place-items-center w-10 h-10 rounded-md text-blue-100 hover:bg-white/40 cursor-pointer"
+                            className="absolute right-2 top-3.5 z-10 grid place-items-center w-10 h-10 rounded-md text-white/80 hover:bg-white/10 cursor-pointer"
                             aria-label="Close menu"
                         >
                             <X size={20} />
@@ -139,7 +154,7 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
                 </div>
             )}
 
-            <main className="flex-1 min-w-0">
+            <main className="relative flex-1 min-w-0 bg-[#F6F7F9] lg:-ml-8 lg:rounded-l-[32px] lg:shadow-[-12px_0_32px_-16px_rgba(0,0,0,0.35)]">
                 <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-10 py-6 sm:py-9">
                     {alertSlot}
                     {children}
