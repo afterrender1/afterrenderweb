@@ -5,7 +5,7 @@ import PortfolioItem from "@/app/models/PortfolioItem";
 import VideoReview from "@/app/models/VideoReview";
 import HeroEvent from "@/app/models/HeroEvent";
 import ColorPalette from "@/app/models/ColorPalette";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { isYouTubeUrl } from "@/app/lib/video";
 
 // Always computed from the live database, never cached
@@ -35,7 +35,7 @@ const countByMonth = async (Model, since) => {
 };
 
 export async function GET(req) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) {
+    if (!(await isAdminRequest(req))) {
         return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 

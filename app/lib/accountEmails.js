@@ -156,5 +156,40 @@ export function buildOrderConfirmationEmail(request, loginUrl) {
     };
 }
 
+// Sent to the admin on every admin sign-in
+export function buildAdminLoginAlertEmail({ name, at, ip, userAgent, resetUrl }) {
+    const when = new Date(at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" });
+    const rows = [
+        ["Time", `${when} ET`],
+        ["IP address", ip || "Unknown"],
+        ["Device", userAgent ? String(userAgent).slice(0, 160) : "Unknown"],
+    ];
+    const body = `
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937">Hi ${escapeHtml(String(name || "").split(" ")[0] || "there")},</p>
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937">Someone just signed in to the AfterRender admin panel with your account.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 18px;border-top:1px solid #ececea">
+        ${rows
+            .map(
+                ([k, v]) => `<tr>
+          <td style="padding:8px 0 0;font-size:13px;color:#6b7280;width:110px;vertical-align:top">${escapeHtml(k)}</td>
+          <td style="padding:8px 0 0;font-size:13px;color:#111827">${escapeHtml(v)}</td>
+        </tr>`
+            )
+            .join("")}
+      </table>
+      <p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:#1f2937">Was this you? Then there's nothing to do.</p>
+      <p style="margin:0;font-size:14px;line-height:1.6;color:#1f2937">If it wasn't, reset your password right away. That signs out every other session.</p>
+      ${button(resetUrl, "Reset password")}`;
+    const text = [
+        "Someone just signed in to the AfterRender admin panel with your account.",
+        "",
+        ...rows.map(([k, v]) => `${k}: ${v}`),
+        "",
+        "Was this you? Then there's nothing to do.",
+        `If it wasn't, reset your password right away: ${resetUrl}`,
+    ].join("\n");
+    return { subject: "New sign-in to your AfterRender admin", html: layout("New admin sign-in", body), text };
+}
+
 // Shared with the subscription emails so every customer email looks the same
 export { escapeHtml, paragraphs as emailParagraphs, button as emailButton, layout as emailLayout };

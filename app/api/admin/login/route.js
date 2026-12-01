@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE, adminCookieOptions, checkCredentials, createSessionToken, isAdminConfigured } from "@/app/lib/adminAuth";
+import { auth, isAdminUser } from "@/app/lib/auth";
 import { clearFailedAttempts, clientIp, lockedForSeconds, recordFailedAttempt } from "@/app/lib/adminLoginLimit";
 
 export const dynamic = "force-dynamic";
+
+const denied = () => NextResponse.json({ success: false, error: "Access denied" }, { status: 401 });
 
 const lockedResponse = (seconds) =>
     NextResponse.json(
@@ -10,13 +12,16 @@ const lockedResponse = (seconds) =>
         { status: 429, headers: { "Retry-After": String(seconds) } }
     );
 
-// Admin sign-in. Only touches the admin cookie, never the customer (Better Auth) cookies.
-export async function POST(req) {
-    if (!isAdminConfigured()) {
-        console.error("Admin login: ADMIN_EMAIL / ADMIN_PASSWORD are not set");
-        return NextResponse.json({ success: false, error: "Access denied" }, { status: 401 });
-    }
+// Copies Better Auth's Set-Cookie headers onto our response
+const withCookies = (from, to) => {
+    for (const cookie of from.headers.getSetCookie()) to.headers.append("Set-Cookie", cookie);
+    return to;
+};
 
+// Admin sign-in (Better Auth account with role "admin"). Same form as before; the account and password
+// now live in the database, and the password can be reset by email.
+// 5 failed attempts from one IP → 15-minute lockout (stored in MongoDB).
+export async function POST(req) {
     const ip = clientIp(req);
     try {
         const wait = await lockedForSeconds(ip);
@@ -28,25 +33,46 @@ export async function POST(req) {
     }
 
     const { email, password } = await req.json().catch(() => ({}));
-    if (!email || !password || !checkCredentials(email, password)) {
+    const fail = async () => {
         try {
             const lockedNow = await recordFailedAttempt(ip);
             if (lockedNow) return lockedResponse(lockedNow);
         } catch (err) {
             console.error("Admin login: failed to record attempt:", err);
         }
-        return NextResponse.json({ success: false, error: "Access denied" }, { status: 401 });
+        return denied();
+    };
+    if (!email || !password) return fail();
+
+    let result;
+    try {
+        result = await auth.api.signInEmail({ body: { email: String(email), password: String(password) }, headers: req.headers, asResponse: true });
+    } catch (err) {
+        console.error("Admin login: sign-in failed:", err);
+        return fail();
+    }
+    if (!result.ok) return fail();
+
+    const data = await result.json().catch(() => null);
+    if (!isAdminUser(data?.user)) {
+        // A customer account used the admin form: end the session that was just created, keep no cookie
+        if (data?.token) {
+            const ctx = await auth.$context;
+            await ctx.internalAdapter.deleteSession(data.token).catch(() => {});
+        }
+        return fail();
     }
 
     await clearFailedAttempts(ip).catch((err) => console.error("Admin login: failed to clear attempts:", err));
-    const res = NextResponse.json({ success: true });
-    res.cookies.set(ADMIN_COOKIE, createSessionToken(), adminCookieOptions());
-    return res;
+    return withCookies(result, NextResponse.json({ success: true }));
 }
 
-// Admin sign-out: clears only the admin cookie
-export async function DELETE() {
-    const res = NextResponse.json({ success: true });
-    res.cookies.set(ADMIN_COOKIE, "", adminCookieOptions(0));
-    return res;
+// Admin sign-out: ends the Better Auth session and clears its cookie
+export async function DELETE(req) {
+    try {
+        const result = await auth.api.signOut({ headers: req.headers, asResponse: true });
+        return withCookies(result, NextResponse.json({ success: true }));
+    } catch {
+        return NextResponse.json({ success: true });
+    }
 }

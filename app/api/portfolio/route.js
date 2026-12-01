@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import dbConnect from "@/app/lib/db";
 import PortfolioItem from "@/app/models/PortfolioItem";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { parsePortfolioInput } from "@/app/lib/portfolio";
 
 export async function POST(req) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) {
+    if (!(await isAdminRequest(req))) {
         return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 

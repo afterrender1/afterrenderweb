@@ -3,14 +3,14 @@ import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import dbConnect from "@/app/lib/db";
 import PortfolioItem from "@/app/models/PortfolioItem";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { parsePortfolioInput } from "@/app/lib/portfolio";
 
 const unauthorized = () => NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
 const notFound = () => NextResponse.json({ success: false, error: "Portfolio item not found" }, { status: 404 });
 
 export async function PUT(req, { params }) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) return unauthorized();
+    if (!(await isAdminRequest(req))) return unauthorized();
 
     try {
         const { id } = await params;
@@ -32,7 +32,7 @@ export async function PUT(req, { params }) {
 }
 
 export async function DELETE(req, { params }) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) return unauthorized();
+    if (!(await isAdminRequest(req))) return unauthorized();
 
     try {
         const { id } = await params;

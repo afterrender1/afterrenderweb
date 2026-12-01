@@ -3,7 +3,7 @@ import { createRenewalRequest } from "@/app/lib/billing";
 
 // Creates (or returns the open) renewal invoice for a subscription; the admin then emails it
 export async function POST(req, { params }) {
-    if (!isAdmin(req)) return fail(401, "Unauthorized");
+    if (!(await isAdmin(req))) return fail(401, "Unauthorized");
     try {
         const { id } = await params;
         if (!validId(id)) return fail(404, "Subscription not found");

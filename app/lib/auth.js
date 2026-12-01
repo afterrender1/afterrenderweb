@@ -1,19 +1,31 @@
-// Customer authentication (Better Auth, email + password). Server only.
-// Accounts are created by the team from admin → Payment requests; nobody can sign up on their own.
+// Authentication for customers and the admin (Better Auth, email + password). Server only.
+// Customer accounts are created by the team from admin → Payment requests; nobody can sign up on their own.
+// The admin is a user with role "admin" (created once). Customers can never give themselves that role.
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { nextCookies } from "better-auth/next-js";
 import { MongoClient, ObjectId } from "mongodb";
 import { APIError } from "better-auth/api";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/app/lib/account";
-import { buildResetPasswordEmail } from "@/app/lib/accountEmails";
+import { buildAdminLoginAlertEmail, buildResetPasswordEmail } from "@/app/lib/accountEmails";
 import { sendMail } from "@/app/lib/mailer";
 import { SITE_URL } from "@/app/lib/seo";
+import { appOrigin } from "@/app/lib/appUrl";
 
 if (!process.env.MONGO_URI) throw new Error("Please define MONGO_URI in .env.local");
 
 // One client per server process (dev hot reload would otherwise open a new pool each time)
 const mongo = (globalThis.__authMongoClient ??= new MongoClient(process.env.MONGO_URI));
+
+export const ADMIN_SESSION_SECONDS = 60 * 60 * 24; // 24 hours
+
+const findUserDoc = (userId, projection) => {
+    const id = String(userId);
+    return mongo
+        .db()
+        .collection("user")
+        .findOne({ _id: ObjectId.isValid(id) ? new ObjectId(id) : id }, { projection });
+};
 
 export const auth = betterAuth({
     appName: "AfterRender",
@@ -41,6 +53,13 @@ export const auth = betterAuth({
             } catch (err) {
                 console.error("Password reset email failed:", err);
             }
+        },
+    },
+
+    // role: "customer" (default) or "admin". input:false = it can never be set through the API by a user.
+    user: {
+        additionalFields: {
+            role: { type: "string", defaultValue: "customer", input: false },
         },
     },
 
@@ -75,13 +94,26 @@ export const auth = betterAuth({
         session: {
             create: {
                 before: async (session) => {
-                    const id = String(session.userId);
-                    const user = await mongo
-                        .db()
-                        .collection("user")
-                        .findOne({ _id: ObjectId.isValid(id) ? new ObjectId(id) : id }, { projection: { blocked: 1 } });
+                    const user = await findUserDoc(session.userId, { blocked: 1 });
                     if (user?.blocked) {
                         throw new APIError("FORBIDDEN", { message: "This account is paused", code: "ACCOUNT_PAUSED" });
+                    }
+                },
+                // Every admin sign-in is emailed to the admin, so an unknown login is noticed right away
+                after: async (session) => {
+                    try {
+                        const user = await findUserDoc(session.userId, { role: 1, email: 1, name: 1 });
+                        if (user?.role !== "admin") return;
+                        const { subject, html, text } = buildAdminLoginAlertEmail({
+                            name: user.name,
+                            at: session.createdAt || new Date(),
+                            ip: session.ipAddress,
+                            userAgent: session.userAgent,
+                            resetUrl: `${appOrigin()}/forgot-password`,
+                        });
+                        await sendMail({ to: user.email, subject, html, text });
+                    } catch (err) {
+                        console.error("Admin sign-in alert email failed:", err);
                     }
                 },
             },
@@ -92,7 +124,7 @@ export const auth = betterAuth({
     plugins: [nextCookies()],
 });
 
-// The signed-in customer for the current request, or null
+// The signed-in user (customer or admin) for the current request, or null
 export async function getCurrentSession(headers) {
     try {
         return await auth.api.getSession({ headers });
@@ -100,4 +132,12 @@ export async function getCurrentSession(headers) {
         console.error("Failed to read the session:", err);
         return null;
     }
+}
+
+export const isAdminUser = (user) => user?.role === "admin";
+
+// The signed-in customer, or null. The admin account is never treated as a customer.
+export async function getCustomerSession(headers) {
+    const session = await getCurrentSession(headers);
+    return session && !isAdminUser(session.user) ? session : null;
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { syncBilling } from "@/app/lib/billing";
 
 // Always read from the live database
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const MAX_ITEMS = 500;
 
 export async function GET(req) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) {
+    if (!(await isAdminRequest(req))) {
         return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 

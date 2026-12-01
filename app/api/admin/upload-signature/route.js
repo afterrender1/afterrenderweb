@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import cloudinary from "@/app/lib/cloudinary";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 
 const ALLOWED_FOLDERS = ["events", "portfolio", "video-reviews"];
 // Only the exact crop transformation built by the admin video cropper may be requested eagerly
@@ -9,7 +9,7 @@ const EAGER_CROP = /^c_crop,w_\d{1,5},h_\d{1,5},x_\d{1,5},y_\d{1,5}$/;
 // Signs a direct browser -> Cloudinary upload, so large files skip our server
 // and the API secret never leaves it.
 export async function POST(req) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) {
+    if (!(await isAdminRequest(req))) {
         return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 

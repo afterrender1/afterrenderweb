@@ -3,13 +3,14 @@
 import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getCurrentSession } from "@/app/lib/auth";
+import { getCurrentSession, isAdminUser } from "@/app/lib/auth";
 
 export const getSession = cache(async () => getCurrentSession(await headers()));
 
-// Every dashboard page calls this before reading any data
+// Every dashboard page calls this before reading any data. The admin account has no customer dashboard.
 export async function requireSession() {
     const session = await getSession();
     if (!session) redirect("/login");
+    if (isAdminUser(session.user)) redirect("/admin");
     return session;
 }

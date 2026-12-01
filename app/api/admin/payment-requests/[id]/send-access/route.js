@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { auth } from "@/app/lib/auth";
 import { validateAccessEmail } from "@/app/lib/account";
 import { buildAccessEmail } from "@/app/lib/accountEmails";
@@ -21,6 +21,10 @@ async function upsertCustomerAccount({ email, name, password }) {
     const hash = await ctx.password.hash(password);
     const existing = await ctx.internalAdapter.findUserByEmail(email);
 
+    // The admin account is never turned into (or reset as) a customer login
+    if (existing?.user?.role === "admin") {
+        throw Object.assign(new Error("admin-email"), { adminEmail: true });
+    }
     if (existing?.user) {
         const userId = existing.user.id;
         if (await ctx.internalAdapter.findCredentialAccount(userId)) {
@@ -39,7 +43,7 @@ async function upsertCustomerAccount({ email, name, password }) {
 }
 
 export async function POST(req, { params }) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) return fail(401, "Unauthorized");
+    if (!(await isAdminRequest(req))) return fail(401, "Unauthorized");
 
     try {
         const { id } = await params;
@@ -83,6 +87,7 @@ export async function POST(req, { params }) {
 
         return NextResponse.json({ success: true, created, request: updated });
     } catch (err) {
+        if (err?.adminEmail) return fail(400, "This email belongs to the admin account. Use a different email for the customer.");
         console.error("Error in POST /api/admin/payment-requests/[id]/send-access:", err);
         return fail(500, "Couldn't create the account. Please try again.");
     }

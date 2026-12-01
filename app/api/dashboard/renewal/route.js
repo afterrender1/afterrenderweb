@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import dbConnect from "@/app/lib/db";
 import Subscription from "@/app/models/Subscription";
-import { getCurrentSession } from "@/app/lib/auth";
+import { getCustomerSession } from "@/app/lib/auth";
 import { createRenewalRequest, BillingError } from "@/app/lib/billing";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ const fail = (status, error) => NextResponse.json({ success: false, error }, { s
 // The signed-in customer asks to renew one of their own subscriptions (plan/period can change).
 // Creates a payment request for the team, or returns the one already open.
 export async function POST(req) {
-    const session = await getCurrentSession(req.headers);
+    const session = await getCustomerSession(req.headers);
     if (!session) return fail(401, "Please log in again.");
 
     try {

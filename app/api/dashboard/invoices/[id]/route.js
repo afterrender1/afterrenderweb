@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
-import { getCurrentSession } from "@/app/lib/auth";
+import { getCustomerSession } from "@/app/lib/auth";
 import { buildInvoicePdf, invoiceFileName } from "@/app/lib/invoicePdf";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ const notFound = () => new Response("Invoice not found", { status: 404 });
 
 // PDF of one of the signed-in customer's own invoices
 export async function GET(req, { params }) {
-    const session = await getCurrentSession(req.headers);
+    const session = await getCustomerSession(req.headers);
     if (!session) return new Response("Please log in again.", { status: 401 });
 
     try {

@@ -7,7 +7,7 @@ import { validateEditItem } from "@/app/lib/editItems";
 
 // Share something with a customer on their "Your edits" page
 export async function POST(req, { params }) {
-    if (!isAdmin(req)) return fail(401, "Unauthorized");
+    if (!(await isAdmin(req))) return fail(401, "Unauthorized");
     try {
         const { id } = await params;
         if (!ObjectId.isValid(id)) return fail(404, "User not found");

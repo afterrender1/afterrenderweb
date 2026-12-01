@@ -2,13 +2,13 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import dbConnect from "@/app/lib/db";
 import HeroEvent from "@/app/models/HeroEvent";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { EVENT_DEFAULTS, parseEventInput, validateComplete } from "@/app/lib/heroEvents";
 
 const unauthorized = () => NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
 
 export async function GET(req) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) return unauthorized();
+    if (!(await isAdminRequest(req))) return unauthorized();
 
     try {
         await dbConnect();
@@ -21,7 +21,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) return unauthorized();
+    if (!(await isAdminRequest(req))) return unauthorized();
 
     try {
         const { data, error } = parseEventInput(await req.json().catch(() => null));

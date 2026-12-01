@@ -3,7 +3,7 @@ import nodemailer from "nodemailer";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/checkout";
 import { SITE_URL } from "@/app/lib/seo";
-import { getCurrentSession } from "@/app/lib/auth";
+import { getCustomerSession } from "@/app/lib/auth";
 import { getCheckoutAccount, findCheckoutConflict } from "@/app/lib/checkoutAccount";
 
 export const dynamic = "force-dynamic";
@@ -142,7 +142,7 @@ export async function POST(req) {
     }
 
     // Signed-in customer: name, email and phone always come from their account, whatever the browser sent
-    const session = await getCurrentSession(req.headers);
+    const session = await getCustomerSession(req.headers);
     let account = null;
     if (session) {
         try {

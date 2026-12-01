@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import AuthShell from "@/components/auth/AuthShell";
 import LoginForm from "@/components/auth/LoginForm";
-import { getCurrentSession } from "@/app/lib/auth";
+import { getCurrentSession, isAdminUser } from "@/app/lib/auth";
 import { pageMetadata } from "@/app/lib/seo";
 
 export const metadata = pageMetadata({
@@ -15,7 +15,8 @@ export const metadata = pageMetadata({
 
 export default async function LoginPage({ searchParams }) {
     // Already signed in: straight to the dashboard
-    if (await getCurrentSession(await headers())) redirect("/dashboard");
+    const session = await getCurrentSession(await headers());
+    if (session) redirect(isAdminUser(session.user) ? "/admin" : "/dashboard");
 
     const { reset } = await searchParams;
     return (

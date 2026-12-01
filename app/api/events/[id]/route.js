@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import dbConnect from "@/app/lib/db";
 import HeroEvent from "@/app/models/HeroEvent";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { parseEventInput, validateComplete } from "@/app/lib/heroEvents";
 
 const unauthorized = () => NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
@@ -11,7 +11,7 @@ const notFound = () => NextResponse.json({ success: false, error: "Event not fou
 
 // Partial update: the full edit form and the live toggle both use this
 export async function PATCH(req, { params }) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) return unauthorized();
+    if (!(await isAdminRequest(req))) return unauthorized();
 
     try {
         const { id } = await params;
@@ -45,7 +45,7 @@ export async function PATCH(req, { params }) {
 }
 
 export async function DELETE(req, { params }) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) return unauthorized();
+    if (!(await isAdminRequest(req))) return unauthorized();
 
     try {
         const { id } = await params;

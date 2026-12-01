@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 
+export const dynamic = "force-dynamic";
+
+// Is the current visitor signed in as the admin? (A customer session answers false.)
 export async function GET(req) {
-    const token = req.cookies.get(ADMIN_COOKIE)?.value;
-    return NextResponse.json({ authenticated: isValidSessionToken(token) });
+    return NextResponse.json({ authenticated: await isAdminRequest(req) });
 }

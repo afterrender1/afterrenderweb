@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { REQUEST_STATUS_IDS } from "@/app/lib/checkout";
 import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
 import { applyPaid, revertPaid, confirmIfExistingCustomer, BillingError } from "@/app/lib/billing";
@@ -14,7 +14,7 @@ const notFound = () => fail(404, "Payment request not found");
 // Inbox fields (read, status) and, for On Demand packages, how many videos were delivered.
 // Marking a subscription Paid starts or renews its subscription; moving it off Paid undoes that.
 export async function PATCH(req, { params }) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) return unauthorized();
+    if (!(await isAdminRequest(req))) return unauthorized();
 
     try {
         const { id } = await params;
@@ -67,7 +67,7 @@ export async function PATCH(req, { params }) {
 }
 
 export async function DELETE(req, { params }) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) return unauthorized();
+    if (!(await isAdminRequest(req))) return unauthorized();
 
     try {
         const { id } = await params;

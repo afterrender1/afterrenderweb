@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/app/lib/db";
 import Onboarding from "@/app/models/Onboarding";
-import { getCurrentSession } from "@/app/lib/auth";
+import { getCustomerSession } from "@/app/lib/auth";
 import { validateOnboarding } from "@/app/lib/onboarding";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ const fail = (status, error, extra) => NextResponse.json({ success: false, error
 // The signed-in customer submits their onboarding form (once). The account comes from the
 // session cookie only, so nobody can submit for someone else.
 export async function POST(req) {
-    const session = await getCurrentSession(req.headers);
+    const session = await getCustomerSession(req.headers);
     if (!session) return fail(401, "Please log in again.");
 
     const body = await req.json().catch(() => null);

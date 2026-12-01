@@ -7,7 +7,7 @@ import { buildInvoicePdf, invoiceFileName } from "@/app/lib/invoicePdf";
 export const dynamic = "force-dynamic";
 
 export async function GET(req, { params }) {
-    if (!isAdmin(req)) return fail(401, "Unauthorized");
+    if (!(await isAdmin(req))) return fail(401, "Unauthorized");
     try {
         const { id } = await params;
         if (!validId(id)) return fail(404, "Invoice not found");

@@ -3,10 +3,10 @@ import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import dbConnect from "@/app/lib/db";
 import Blog from "@/app/models/Post";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 
 export async function DELETE(req, { params }) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) {
+    if (!(await isAdminRequest(req))) {
         return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 

@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { sendMail } from "@/app/lib/mailer";
 import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { validatePaymentLinkEmail } from "@/app/lib/checkout";
 import { buildPaymentLinkEmail } from "@/app/lib/paymentLinkEmail";
 
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 // Emails the payment link to the customer, then records it on the request (status → link sent)
 export async function POST(req, { params }) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) {
+    if (!(await isAdminRequest(req))) {
         return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 

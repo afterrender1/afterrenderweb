@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 // Subscriptions that need attention: ending within EXPIRING_SOON_DAYS, in their grace period, or expired
 export async function GET(req) {
-    if (!isAdmin(req)) return fail(401, "Unauthorized");
+    if (!(await isAdmin(req))) return fail(401, "Unauthorized");
     try {
         await dbConnect();
         await syncBilling();

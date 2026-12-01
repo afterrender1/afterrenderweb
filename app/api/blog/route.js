@@ -4,12 +4,12 @@ import dbConnect from "@/app/lib/db";
 import cloudinary from "@/app/lib/cloudinary";
 import Blog from "@/app/models/Post"
 import slugify from "slugify"
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { sanitizeBlogHtml, toExcerpt } from "@/app/lib/blogContent";
 
 
 export async function POST(req) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) {
+    if (!(await isAdminRequest(req))) {
         return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 

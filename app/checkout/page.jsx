@@ -3,6 +3,7 @@ import CheckoutClient from "@/components/CheckoutClient";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { pageMetadata } from "@/app/lib/seo";
 import { getSession } from "@/app/lib/session";
+import { isAdminUser } from "@/app/lib/auth";
 import { getCheckoutAccount, findCheckoutConflict } from "@/app/lib/checkoutAccount";
 import { resolveCheckoutItem } from "@/app/lib/checkout";
 
@@ -25,7 +26,8 @@ export default async function CheckoutPage({ searchParams }) {
     // Signed-in customers: their details are filled in and locked, and a plan they already have can't be ordered twice
     let account = null;
     let conflict = null;
-    if (session) {
+    // (the admin account checks out like a guest; it has no customer details)
+    if (session && !isAdminUser(session.user)) {
         try {
             account = await getCheckoutAccount(session);
             conflict = await findCheckoutConflict({ email: account.email, userId: account.userId }, resolveCheckoutItem({ plan }));

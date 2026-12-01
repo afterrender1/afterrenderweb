@@ -5,7 +5,7 @@ import PaymentRequest from "@/app/models/PaymentRequest";
 import Onboarding from "@/app/models/Onboarding";
 import Subscription from "@/app/models/Subscription";
 import EditItem from "@/app/models/EditItem";
-import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { isAdminRequest } from "@/app/lib/adminAuth";
 import { syncBilling } from "@/app/lib/billing";
 import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
 
@@ -18,7 +18,7 @@ const str = (doc) => ({ ...doc, _id: String(doc._id) });
 // Customer dashboard accounts (Better Auth "user" collection) with everything the team needs:
 // subscriptions, packages, invoices, onboarding answers, shared edits and contact details
 export async function GET(req) {
-    if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) {
+    if (!(await isAdminRequest(req))) {
         return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
@@ -30,7 +30,8 @@ export async function GET(req) {
         // Only profile fields: passwords live in "account" and are never read here
         const users = await db
             .collection("user")
-            .find({}, { projection: { name: 1, email: 1, createdAt: 1, blocked: 1 } })
+            // Customers only: the admin account isn't listed
+            .find({ role: { $ne: "admin" } }, { projection: { name: 1, email: 1, createdAt: 1, blocked: 1 } })
             .sort({ createdAt: -1 })
             .limit(MAX_USERS)
             .toArray();
