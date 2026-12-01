@@ -4,10 +4,12 @@ import Link from "next/link";
 import { authClient } from "@/app/lib/authClient";
 import { PASSWORD_MIN, passwordProblem } from "@/app/lib/account";
 import { Field, PasswordInput, SubmitButton, Notice } from "@/components/auth/fields";
+import { useToast } from "./Toaster";
 
 const EMPTY = { current: "", next: "", confirm: "" };
 
 export default function PasswordForm() {
+    const toast = useToast();
     const [values, setValues] = useState(EMPTY);
     const [errors, setErrors] = useState({});
     const [notice, setNotice] = useState(null);
@@ -45,6 +47,7 @@ export default function PasswordForm() {
             } else {
                 setValues(EMPTY);
                 setNotice({ type: "success", text: "Password updated. You've been signed out on your other devices." });
+                toast.success("Password updated");
             }
         } catch {
             setNotice({ type: "error", text: "We couldn't reach the server. Check your connection and try again." });

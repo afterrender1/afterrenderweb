@@ -22,6 +22,10 @@ const AdminLogin = ({ onSuccess }) => {
             });
             if (res.ok) {
                 onSuccess();
+            } else if (res.status === 429) {
+                // Locked out after too many failed attempts: show how long to wait
+                const data = await res.json().catch(() => null);
+                setError(data?.error || "Too many failed attempts. Please try again later.");
             } else {
                 setError("Access denied. Check your email and security key.");
             }

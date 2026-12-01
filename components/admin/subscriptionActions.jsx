@@ -1,0 +1,253 @@
+"use client";
+// Admin actions on a customer subscription: renewal invoice, extend, change plan, cancel / resume.
+// Shared by the Users and Renewals pages.
+import React, { useCallback, useState } from "react";
+import { useSWRConfig } from "swr";
+import { Loader2 } from "lucide-react";
+import { Modal, ModalHeader, ModalBody, ModalFooter, modalPanel, primaryBtn, secondaryBtn, inputClass, labelClass, api, friendlyError } from "./ui";
+import { KEYS, useCatalog } from "./hooks";
+import SendPaymentLinkModal from "./SendPaymentLinkModal";
+import { formatUsd } from "@/app/lib/checkout";
+import { formatDay } from "@/app/lib/subscriptions";
+
+const PERIODS = [
+    { id: "monthly", label: "Monthly" },
+    { id: "quarterly", label: "Quarterly" },
+    { id: "semiAnnual", label: "Semi-Annual" },
+];
+
+// Refetch every list a subscription change can affect
+export function useRefreshBilling() {
+    const { mutate } = useSWRConfig();
+    return useCallback(() => Promise.all([KEYS.users, KEYS.renewals, KEYS.paymentRequests].map((k) => mutate(k))), [mutate]);
+}
+
+const Segmented = ({ options, value, onChange, label }) => (
+    <div role="radiogroup" aria-label={label} className="grid grid-flow-col auto-cols-fr rounded-md border border-stone-200 p-0.5 bg-stone-50">
+        {options.map((o) => (
+            <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={value === o.id}
+                onClick={() => onChange(o.id)}
+                className={`h-8 rounded text-[13px] font-medium cursor-pointer transition-colors ${
+                    value === o.id ? "bg-white text-stone-900 shadow-xs border border-stone-200" : "text-stone-500 hover:text-stone-900 border border-transparent"
+                }`}
+            >
+                {o.label}
+            </button>
+        ))}
+    </div>
+);
+
+// Plan + billing period at today's website price
+function PlanPicker({ planId, periodId, onChange }) {
+    const { data, isLoading } = useCatalog();
+    const catalog = data?.catalog || [];
+    const plans = [...new Map(catalog.map((c) => [c.planId, { id: c.planId, label: c.planName.replace(/ Plan$/, "") }])).values()];
+    const choice = catalog.find((c) => c.planId === planId && c.periodId === periodId);
+    if (isLoading) return <p className="text-sm text-stone-500">Loading prices…</p>;
+    return (
+        <div className="space-y-3">
+            <div>
+                <p className={labelClass}>Plan</p>
+                <Segmented options={plans} value={planId} onChange={(id) => onChange({ planId: id, periodId })} label="Plan" />
+            </div>
+            <div>
+                <p className={labelClass}>Billing</p>
+                <Segmented options={PERIODS} value={periodId} onChange={(id) => onChange({ planId, periodId: id })} label="Billing period" />
+            </div>
+            {choice && (
+                <p className="flex items-baseline justify-between rounded-md bg-stone-50 border border-stone-200 px-3 py-2 text-sm">
+                    <span className="text-stone-600">
+                        {formatUsd(choice.unitPrice)}/mo{choice.months > 1 ? ` × ${choice.months}` : ""}
+                    </span>
+                    <span className="font-semibold text-stone-900 tabular-nums">{formatUsd(choice.total)}</span>
+                </p>
+            )}
+        </div>
+    );
+}
+
+// Small dialog shell with a primary action
+function ActionDialog({ title, children, submitLabel, onSubmit, onClose, busy, danger }) {
+    const btn = danger ? primaryBtn.replace("bg-stone-900 text-stone-50 hover:bg-stone-800", "bg-red-600 text-white hover:bg-red-700") : primaryBtn;
+    return (
+        <Modal onClose={() => !busy && onClose()} className="sm:max-w-md">
+            <div className={modalPanel}>
+                <ModalHeader title={title} onClose={onClose} disabled={busy} />
+                <ModalBody className="space-y-4">{children}</ModalBody>
+                <ModalFooter>
+                    <button type="button" onClick={onClose} disabled={busy} className={secondaryBtn}>
+                        Cancel
+                    </button>
+                    <button type="button" onClick={onSubmit} disabled={busy} className={btn}>
+                        {busy && <Loader2 size={15} className="animate-spin" />}
+                        {submitLabel}
+                    </button>
+                </ModalFooter>
+            </div>
+        </Modal>
+    );
+}
+
+// Runs one admin action against /api/admin/subscriptions/[id]
+function useSubAction(sub, onToast, onClose) {
+    const refresh = useRefreshBilling();
+    const [busy, setBusy] = useState(false);
+    const run = async (body, message) => {
+        setBusy(true);
+        try {
+            await api(`/api/admin/subscriptions/${sub._id}`, { method: "POST", body: JSON.stringify(body) });
+            await refresh();
+            onToast({ message });
+            onClose();
+        } catch (err) {
+            onToast({ type: "error", message: friendlyError(err) });
+            setBusy(false);
+        }
+    };
+    return { busy, run };
+}
+
+export function ExtendDialog({ sub, onClose, onToast }) {
+    const [days, setDays] = useState("7");
+    const { busy, run } = useSubAction(sub, onToast, onClose);
+    const n = Number(days);
+    const valid = Number.isInteger(n) && n >= 1 && n <= 365;
+    return (
+        <ActionDialog title="Extend subscription" submitLabel="Extend" busy={busy} onClose={onClose} onSubmit={() => valid && run({ action: "extend", days: n }, `Extended by ${n} day${n === 1 ? "" : "s"}`)}>
+            <p className="text-sm text-stone-600">
+                Adds free days to <span className="font-medium text-stone-900">{sub.planName}</span>. It currently {new Date(sub.currentPeriodEnd) > new Date() ? "renews" : "ended"} on{" "}
+                {formatDay(sub.currentPeriodEnd)}; an ended plan is extended from today.
+            </p>
+            <div>
+                <label htmlFor="extend-days" className={labelClass}>
+                    Days
+                </label>
+                <input id="extend-days" type="number" min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} className={inputClass} />
+                {!valid && <p className="mt-1.5 text-xs text-red-600">Enter 1 to 365 days.</p>}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+                {[3, 7, 14, 30].map((d) => (
+                    <button key={d} type="button" onClick={() => setDays(String(d))} className="h-7 px-2.5 rounded border border-stone-200 text-xs text-stone-700 hover:bg-stone-50 cursor-pointer">
+                        +{d} days
+                    </button>
+                ))}
+            </div>
+        </ActionDialog>
+    );
+}
+
+export function ChangePlanDialog({ sub, onClose, onToast }) {
+    const [value, setValue] = useState({ planId: sub.planId, periodId: sub.periodId });
+    const { busy, run } = useSubAction(sub, onToast, onClose);
+    return (
+        <ActionDialog title="Change plan" submitLabel="Save plan" busy={busy} onClose={onClose} onSubmit={() => run({ action: "change", ...value }, "Plan updated")}>
+            <p className="text-sm text-stone-600">The new plan and price apply from the next renewal. The current end date ({formatDay(sub.currentPeriodEnd)}) stays the same.</p>
+            <PlanPicker {...value} onChange={setValue} />
+        </ActionDialog>
+    );
+}
+
+export function CancelDialog({ sub, onClose, onToast }) {
+    const [mode, setMode] = useState("period_end");
+    const { busy, run } = useSubAction(sub, onToast, onClose);
+    return (
+        <ActionDialog
+            title="Cancel subscription"
+            submitLabel="Cancel subscription"
+            danger
+            busy={busy}
+            onClose={onClose}
+            onSubmit={() => run({ action: "cancel", mode }, mode === "now" ? "Subscription cancelled" : `Set to end on ${formatDay(sub.currentPeriodEnd)}`)}
+        >
+            <div className="space-y-2">
+                {[
+                    { id: "period_end", title: "At the end of the period", text: `Stays active until ${formatDay(sub.currentPeriodEnd)}, then ends. No renewal reminders.` },
+                    { id: "now", title: "Immediately", text: "Ends today. The customer keeps their login and past edits." },
+                ].map((o) => (
+                    <label
+                        key={o.id}
+                        className={`flex gap-3 rounded-md border p-3 cursor-pointer ${mode === o.id ? "border-stone-900 bg-stone-50" : "border-stone-200 hover:bg-stone-50"}`}
+                    >
+                        <input type="radio" name="cancel-mode" checked={mode === o.id} onChange={() => setMode(o.id)} className="mt-0.5 accent-stone-900" />
+                        <span>
+                            <span className="block text-sm font-medium text-stone-900">{o.title}</span>
+                            <span className="block text-xs text-stone-500 mt-0.5">{o.text}</span>
+                        </span>
+                    </label>
+                ))}
+            </div>
+        </ActionDialog>
+    );
+}
+
+export function ResumeDialog({ sub, onClose, onToast }) {
+    const { busy, run } = useSubAction(sub, onToast, onClose);
+    return (
+        <ActionDialog title="Remove cancellation" submitLabel="Remove cancellation" busy={busy} onClose={onClose} onSubmit={() => run({ action: "resume" }, "Cancellation removed")}>
+            <p className="text-sm text-stone-600">
+                {sub.planName} goes back to renewing normally. Its end date stays {formatDay(sub.currentPeriodEnd)}; extend it or send a renewal invoice if it has already passed.
+            </p>
+        </ActionDialog>
+    );
+}
+
+// Creates the renewal invoice (or opens the one already waiting), then the usual "Send payment link" modal
+export function RenewalInvoiceFlow({ sub, onClose, onToast }) {
+    const refresh = useRefreshBilling();
+    const [value, setValue] = useState({ planId: sub.planId, periodId: sub.periodId });
+    const [busy, setBusy] = useState(false);
+    const [request, setRequest] = useState(null);
+
+    const create = async () => {
+        setBusy(true);
+        try {
+            const res = await api(`/api/admin/subscriptions/${sub._id}/renewal`, { method: "POST", body: JSON.stringify(value) });
+            await refresh();
+            if (res.existing) onToast({ message: `Renewal ${res.request.invoiceNumber || "invoice"} was already open. Opening it.` });
+            setRequest(res.request);
+        } catch (err) {
+            onToast({ type: "error", message: friendlyError(err) });
+            setBusy(false);
+        }
+    };
+
+    if (request) {
+        return (
+            <SendPaymentLinkModal
+                request={request}
+                onClose={onClose}
+                onSent={async (_updated, to) => {
+                    await refresh();
+                    onToast({ message: `Renewal invoice sent to ${to}` });
+                    onClose();
+                }}
+            />
+        );
+    }
+
+    if (sub.openRenewal) {
+        return (
+            <ActionDialog title="Renewal invoice" submitLabel="Open invoice email" busy={busy} onClose={onClose} onSubmit={create}>
+                <p className="text-sm text-stone-600">
+                    Renewal <span className="font-medium text-stone-900">{sub.openRenewal.invoiceNumber || "invoice"}</span> is already waiting (
+                    {sub.openRenewal.status === "link_sent" ? "link sent" : "not sent yet"}). Open it to send or resend the email. To change its plan, cancel it in Payment
+                    requests first.
+                </p>
+            </ActionDialog>
+        );
+    }
+
+    return (
+        <ActionDialog title="Renewal invoice" submitLabel="Continue to email" busy={busy} onClose={onClose} onSubmit={create}>
+            <p className="text-sm text-stone-600">
+                Creates the invoice for the next period of <span className="font-medium text-stone-900">{sub.customerName || sub.email}</span>&apos;s plan at today&apos;s
+                price. When you mark it Paid, the subscription is extended automatically.
+            </p>
+            <PlanPicker {...value} onChange={setValue} />
+        </ActionDialog>
+    );
+}

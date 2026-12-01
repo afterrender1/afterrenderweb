@@ -3,6 +3,8 @@ import nodemailer from "nodemailer";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/checkout";
 import { SITE_URL } from "@/app/lib/seo";
+import { getCurrentSession } from "@/app/lib/auth";
+import { getCheckoutAccount, findCheckoutConflict } from "@/app/lib/checkoutAccount";
 
 export const dynamic = "force-dynamic";
 
@@ -139,8 +141,23 @@ export async function POST(req) {
         return NextResponse.json({ success: false, error: "Invalid request" }, { status: 400 });
     }
 
-    // Honeypot: real visitors never see or fill this field
-    if (body?.company) return NextResponse.json({ success: true });
+    // Signed-in customer: name, email and phone always come from their account, whatever the browser sent
+    const session = await getCurrentSession(req.headers);
+    let account = null;
+    if (session) {
+        try {
+            account = await getCheckoutAccount(session);
+        } catch (err) {
+            console.error("Checkout: failed to load the signed-in account:", err);
+        }
+    }
+
+    // Bot checks: the hidden field was filled, or the form went out faster than a person can fill it.
+    // A person who somehow trips one gets an error to retry, never a fake success (that used to lose real orders).
+    const tooFast = !account && typeof body?.elapsed === "number" && body.elapsed < 1000;
+    if (body?.ar_check || tooFast) {
+        return NextResponse.json({ success: false, error: "We couldn't place your order. Please refresh the page and try again." }, { status: 400 });
+    }
 
     const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
     if (rateLimited(ip)) {
@@ -150,7 +167,10 @@ export async function POST(req) {
         );
     }
 
-    const { data: customer, errors } = validateCustomer(body);
+    const input = account
+        ? { ...body, firstName: account.firstName || body.firstName, lastName: account.lastName || body.lastName, email: account.email, phone: account.phone || body.phone }
+        : body;
+    const { data: customer, errors } = validateCustomer(input);
     if (Object.keys(errors).length) {
         return NextResponse.json({ success: false, error: "Please check the highlighted fields.", errors }, { status: 400 });
     }
@@ -165,6 +185,14 @@ export async function POST(req) {
         return NextResponse.json({ success: false, error: "This plan is no longer available." }, { status: 400 });
     }
 
+    // One subscription per plan: an active plan is renewed from the dashboard, a pending order is paid by its invoice
+    try {
+        const conflict = await findCheckoutConflict({ email: customer.email, userId: account?.userId }, item);
+        if (conflict) return NextResponse.json({ success: false, error: conflict.message, conflict }, { status: 409 });
+    } catch (err) {
+        console.error("Checkout: conflict check failed:", err);
+    }
+
     const createdAt = new Date();
 
     // 1) Save to admin → Payment requests
@@ -172,9 +200,12 @@ export async function POST(req) {
     try {
         const { default: dbConnect } = await import("@/app/lib/db");
         const { default: PaymentRequest } = await import("@/app/models/PaymentRequest");
+        const { nextInvoiceNumber } = await import("@/app/lib/billing");
         await dbConnect();
         purchase = await PaymentRequest.create({
             ...customer,
+            userId: account?.userId || null,
+            invoiceNumber: await nextInvoiceNumber(),
             itemType: item.type,
             itemId: item.id,
             itemName: item.name,

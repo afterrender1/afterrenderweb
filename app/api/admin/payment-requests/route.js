@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
 import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { syncBilling } from "@/app/lib/billing";
 
 // Always read from the live database
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export async function GET(req) {
 
     try {
         await dbConnect();
+        await syncBilling();
         const [requests, total, unread] = await Promise.all([
             PaymentRequest.find().sort({ createdAt: -1 }).limit(MAX_ITEMS).lean(),
             PaymentRequest.countDocuments(),

@@ -15,6 +15,9 @@ const resetLink = (
 // Plain, specific messages for each failure
 const messageFor = (error) => {
     if (error.status === 429) return <>Too many sign-in attempts. Please wait a minute, then try again.</>;
+    if (error.status === 403 && error.code === "ACCOUNT_PAUSED") {
+        return <>Your account is paused at the moment. Reply to any email from our team and we&apos;ll help you restore access.</>;
+    }
     if (error.status === 401 || error.status === 400) {
         return (
             <>

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/app/lib/authClient";
 import { Field, TextInput, SubmitButton, Notice } from "@/components/auth/fields";
+import { useToast } from "./Toaster";
 
 const ReadOnly = ({ id, label, value, hint }) => (
     <Field id={id} label={label} hint={hint}>
@@ -12,6 +13,7 @@ const ReadOnly = ({ id, label, value, hint }) => (
 
 export default function ProfileForm({ name, email, phone, instagram, memberSince }) {
     const router = useRouter();
+    const toast = useToast();
     const [value, setValue] = useState(name);
     const [saved, setSaved] = useState(name);
     const [fieldError, setFieldError] = useState("");
@@ -37,6 +39,7 @@ export default function ProfileForm({ name, email, phone, instagram, memberSince
                 setSaved(trimmed);
                 setValue(trimmed);
                 setNotice({ type: "success", text: "Your name was updated." });
+                toast.success("Profile saved");
                 // Updates the name in the sidebar
                 router.refresh();
             }

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Clapperboard, Repeat, Receipt, UserRound, MessageSquare, Menu, X } from "lucide-react";
 import SignOutButton from "./SignOutButton";
+import { ToastProvider } from "./Toaster";
 
 const SECTIONS = [
     {
@@ -79,7 +80,7 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
 // Customer dashboard frame: blue sidebar on desktop, top bar + drawer on phones.
 // `userSlot` (the signed-in user) and `editsIndicator` (onboarding light) are server components,
 // each streamed in behind its own Suspense.
-export default function DashboardShell({ userSlot, editsIndicator, children }) {
+export default function DashboardShell({ userSlot, editsIndicator, alertSlot, children }) {
     const pathname = usePathname();
     // The drawer remembers the path it was opened on, so it closes itself on navigation
     const [drawerPath, setDrawerPath] = useState(null);
@@ -98,6 +99,7 @@ export default function DashboardShell({ userSlot, editsIndicator, children }) {
     }, [drawerOpen]);
 
     return (
+        <ToastProvider>
         <div className="min-h-dvh bg-[#F6F7F9] text-gray-950 lg:flex">
             <aside className="hidden lg:block w-64 shrink-0 h-dvh sticky top-0 bg-gradient-to-b from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]">
                 <SidebarContent pathname={pathname} userSlot={userSlot} editsIndicator={editsIndicator} />
@@ -138,8 +140,12 @@ export default function DashboardShell({ userSlot, editsIndicator, children }) {
             )}
 
             <main className="flex-1 min-w-0">
-                <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-10 py-6 sm:py-9">{children}</div>
+                <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-10 py-6 sm:py-9">
+                    {alertSlot}
+                    {children}
+                </div>
             </main>
         </div>
+        </ToastProvider>
     );
 }

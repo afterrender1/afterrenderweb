@@ -14,14 +14,14 @@ export const PLAN_TIERS = [
     { id: "ultra", name: "Ultra" },
 ];
 
-// On Demand pre-paid packages (shown in this order). `kind` picks the card icon.
+// On Demand pre-paid packages (shown in this order). `kind` picks the card icon, `videos` is how many edits it includes.
 export const ON_DEMAND_PACKAGES = [
-    { id: "short5", title: "5x Short Form", description: "5 short-form video edits", kind: "short" },
-    { id: "realEstate5", title: "5x Real Estate", description: "5 real estate video edits", kind: "realEstate" },
-    { id: "youtube2", title: "2x YouTube Video", description: "2 YouTube video edits", kind: "youtube" },
-    { id: "short10", title: "10x Short Form", description: "10 short-form video edits", kind: "short" },
-    { id: "realEstate10", title: "10x Real Estate", description: "10 real estate video edits", kind: "realEstate" },
-    { id: "youtube4", title: "4x YouTube Video", description: "4 YouTube video edits", kind: "youtube" },
+    { id: "short5", title: "5x Short Form", description: "5 short-form video edits", kind: "short", videos: 5 },
+    { id: "realEstate5", title: "5x Real Estate", description: "5 real estate video edits", kind: "realEstate", videos: 5 },
+    { id: "youtube2", title: "2x YouTube Video", description: "2 YouTube video edits", kind: "youtube", videos: 2 },
+    { id: "short10", title: "10x Short Form", description: "10 short-form video edits", kind: "short", videos: 10 },
+    { id: "realEstate10", title: "10x Real Estate", description: "10 real estate video edits", kind: "realEstate", videos: 10 },
+    { id: "youtube4", title: "4x YouTube Video", description: "4 YouTube video edits", kind: "youtube", videos: 4 },
 ];
 
 // Monthly price (USD) per plan for each billing period, plus the package prices (USD)

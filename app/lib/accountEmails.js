@@ -122,3 +122,39 @@ export function buildResetPasswordEmail({ name, url }) {
     ].join("\n");
     return { html: layout("Reset your password", body), text };
 }
+
+// A customer who already has a dashboard login placed a new order and it's settled: no password, just the confirmation
+export function buildOrderConfirmationEmail(request, loginUrl) {
+    const first = String(request.firstName || "").trim() || "there";
+    const isSub = request.itemType === "subscription";
+    const message = `Hi ${first},\n\nThanks for your order. Your invoice for the ${request.itemName} (${requestBillingText(request)}) is settled, and it's now active in your AfterRender dashboard.\n\nLog in with your usual email and password to see it.`;
+    const rows = [
+        ["Plan", request.itemName],
+        ["Billing", requestBillingText(request)],
+        ["Invoice", request.invoiceNumber || "—"],
+        ["Invoice total", formatUsd(request.total)],
+    ];
+    const body = `
+      ${paragraphs(message)}
+      ${button(loginUrl, "Open your dashboard")}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;border-top:1px solid #ececea">
+        ${rows
+            .map(
+                ([k, v]) => `<tr>
+          <td style="padding:8px 0 0;font-size:13px;color:#6b7280">${escapeHtml(k)}</td>
+          <td style="padding:8px 0 0;font-size:13px;color:#111827;text-align:right">${escapeHtml(v)}</td>
+        </tr>`
+            )
+            .join("")}
+      </table>
+      <p style="margin:18px 0 0;font-size:15px;line-height:1.6;color:#1f2937">Best regards,<br>The AfterRender Team</p>`;
+    const text = `${message}\n\nYour dashboard: ${loginUrl}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nBest regards,\nThe AfterRender Team`;
+    return {
+        subject: isSub ? `Your AfterRender ${request.itemName} is active` : `Your AfterRender ${request.itemName} is ready`,
+        html: layout("Your order is active", body),
+        text,
+    };
+}
+
+// Shared with the subscription emails so every customer email looks the same
+export { escapeHtml, paragraphs as emailParagraphs, button as emailButton, layout as emailLayout };

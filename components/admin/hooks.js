@@ -10,6 +10,8 @@ export const KEYS = {
     dashboard: "/api/admin/dashboard",
     paymentRequests: "/api/admin/payment-requests",
     users: "/api/admin/users",
+    renewals: "/api/admin/renewals",
+    catalog: "/api/admin/catalog",
 };
 
 // Updates one list inside the cached response ({ success, <field> }) without refetching
@@ -34,5 +36,9 @@ export const useDashboard = () => useSWR(KEYS.dashboard);
 export const usePaymentRequests = () => useSWR(KEYS.paymentRequests, { refreshInterval: 60_000 });
 // Customer dashboard accounts with their plan and onboarding answers
 export const useUsers = () => useSWR(KEYS.users);
+// Subscriptions ending soon / ended (polled so the sidebar badge stays current)
+export const useRenewals = () => useSWR(KEYS.renewals, { refreshInterval: 5 * 60_000 });
+// Plans × periods at today's price, for the renewal / change-plan pickers
+export const useCatalog = (enabled = true) => useSWR(enabled ? KEYS.catalog : null);
 // Only fetched while the manage modal is open
 export const useBlogs = (enabled) => useList(enabled ? KEYS.blogs : null, "blogs");

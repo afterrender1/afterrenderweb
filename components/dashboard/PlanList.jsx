@@ -1,44 +1,32 @@
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Clock, CreditCard } from "lucide-react";
-import dbConnect from "@/app/lib/db";
-import PaymentRequest from "@/app/models/PaymentRequest";
+import { ArrowRight } from "lucide-react";
+import { getBilling, getRenewalCatalog } from "@/app/lib/customer";
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
+import { daysLeftText, formatDay, subscriptionState } from "@/app/lib/subscriptions";
+import { StateBadge, InvoiceStatus, InvoiceLink, RenewAction } from "./billingUi";
 
-// What the customer sees for each request status
-const STATUS = {
-    new: { label: "Preparing payment link", className: "bg-gray-100 text-gray-600", icon: Clock },
-    link_sent: { label: "Awaiting payment", className: "bg-amber-50 text-amber-700", icon: CreditCard },
-    paid: { label: "Active", className: "bg-emerald-50 text-emerald-700", icon: CalendarCheck },
-    cancelled: { label: "Cancelled", className: "bg-gray-100 text-gray-500", icon: Clock },
-};
+const Card = ({ children }) => <li className="rounded-xl bg-white border border-gray-200 p-4 sm:p-5">{children}</li>;
 
-const formatDate = (value) =>
-    value ? new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : null;
+const Fact = ({ label, children }) => (
+    <div className="min-w-0">
+        <dt className="text-[12px] text-gray-500">{label}</dt>
+        <dd className="mt-0.5 text-[13.5px] font-semibold text-gray-950 tabular-nums truncate">{children}</dd>
+    </div>
+);
 
-// Only the signed-in customer's own requests: matched by their account id or their account email
-async function getPlans(userId, email) {
-    await dbConnect();
-    const rows = await PaymentRequest.find({ $or: [{ userId }, { email }] })
-        .sort({ createdAt: -1 })
-        .select("itemName itemType periodLabel billingCycle unitPrice months total status paymentLink createdAt paidAt")
-        .lean();
-    return rows.map((r) => ({ ...r, _id: String(r._id) }));
-}
-
+// Dashboard overview: subscriptions, On Demand packages and orders still waiting for payment.
+// Only the signed-in customer's own records (looked up by their session's id / email).
 export default async function PlanList({ userId, email }) {
-    let plans;
+    let billing;
     try {
-        plans = await getPlans(userId, email);
+        billing = await getBilling(userId, email);
     } catch (err) {
         console.error("Dashboard: failed to load plans:", err);
-        return (
-            <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
-                We couldn&apos;t load your plans right now. Please refresh the page in a moment.
-            </div>
-        );
+        return <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">We couldn&apos;t load your plans right now. Please refresh the page in a moment.</div>;
     }
 
-    if (!plans.length) {
+    const { subscriptions, packages, pendingOrders } = billing;
+    if (!subscriptions.length && !packages.length && !pendingOrders.length) {
         return (
             <div className="rounded-xl bg-white border border-dashed border-gray-300 p-8 text-center">
                 <p className="text-[15px] font-semibold">No plans yet</p>
@@ -51,55 +39,87 @@ export default async function PlanList({ userId, email }) {
         );
     }
 
+    const now = new Date();
+    const catalog = subscriptions.length ? await getRenewalCatalog() : [];
+
     return (
         <ul className="space-y-3">
-            {plans.map((p) => {
-                const status = STATUS[p.status] || STATUS.new;
-                const Icon = status.icon;
+            {subscriptions.map((sub) => {
+                const state = subscriptionState(sub, now);
+                const ended = state.key === "renewal_due" || state.key === "expired" || state.key === "cancelled";
                 return (
-                    <li key={p._id} className="rounded-xl bg-white border border-gray-200 p-4 sm:p-5">
+                    <Card key={sub._id}>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-[16px] font-semibold tracking-tight">{sub.planName}</p>
+                                <p className="mt-0.5 text-[13px] text-gray-500">{sub.periodLabel} subscription</p>
+                            </div>
+                            <StateBadge state={state} />
+                        </div>
+                        <dl className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <Fact label="Monthly">{formatUsd(sub.unitPrice)}/mo</Fact>
+                            <Fact label="Started">{formatDay(sub.startedAt)}</Fact>
+                            <Fact label={ended ? "Ended" : sub.cancelAtPeriodEnd ? "Ends" : "Renews"}>{formatDay(state.key === "cancelled" ? state.endedAt : sub.currentPeriodEnd)}</Fact>
+                            <Fact label="Time left">{daysLeftText(state) || "—"}</Fact>
+                        </dl>
+                        {state.key !== "cancelled" && (
+                            <div className="mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+                                <Link href="/dashboard/subscriptions" className="text-[13px] font-medium text-gray-500 hover:text-gray-900">
+                                    Subscription details
+                                </Link>
+                                <RenewAction subscription={sub} catalog={catalog} />
+                            </div>
+                        )}
+                    </Card>
+                );
+            })}
+
+            {packages.map((p) => {
+                const pct = p.videos ? Math.min(100, Math.round(((p.videosDelivered || 0) / p.videos) * 100)) : 0;
+                const done = p.videos > 0 && p.videosDelivered >= p.videos;
+                return (
+                    <Card key={p._id}>
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
                                 <p className="text-[16px] font-semibold tracking-tight">{p.itemName}</p>
-                                <p className="mt-0.5 text-[13px] text-gray-500">{requestBillingText(p)}</p>
+                                <p className="mt-0.5 text-[13px] text-gray-500">On Demand package · bought {formatDay(p.paidAt)}</p>
                             </div>
-                            <span className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-semibold ${status.className}`}>
-                                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                                {status.label}
-                            </span>
+                            <span className={`text-[12px] font-semibold ${done ? "text-emerald-700" : "text-gray-600"}`}>{done ? "Completed" : "In progress"}</span>
                         </div>
-
-                        <dl className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-[13px]">
-                            <div>
-                                <dt className="text-gray-500">{p.status === "paid" ? "Amount paid" : "Amount"}</dt>
-                                <dd className="mt-0.5 font-semibold text-gray-950 tabular-nums">{formatUsd(p.total)}</dd>
+                        <div className="mt-4">
+                            <div className="flex items-baseline justify-between text-[13px]">
+                                <span className="text-gray-600">Videos delivered</span>
+                                <span className="font-semibold text-gray-950 tabular-nums">
+                                    {p.videosDelivered || 0} of {p.videos}
+                                </span>
                             </div>
-                            {p.itemType === "subscription" && (
-                                <div>
-                                    <dt className="text-gray-500">Monthly</dt>
-                                    <dd className="mt-0.5 font-semibold text-gray-950 tabular-nums">{formatUsd(p.unitPrice)}/mo</dd>
-                                </div>
-                            )}
-                            <div>
-                                <dt className="text-gray-500">{p.paidAt ? "Active since" : "Ordered"}</dt>
-                                <dd className="mt-0.5 font-semibold text-gray-950">{formatDate(p.paidAt || p.createdAt)}</dd>
+                            <div className="mt-2 h-2 rounded-full bg-gray-100 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={p.videos} aria-valuenow={p.videosDelivered || 0}>
+                                <div className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-[#1747A6]"}`} style={{ width: `${pct}%` }} />
                             </div>
-                        </dl>
-
-                        {p.status === "link_sent" && p.paymentLink && (
-                            <a
-                                href={p.paymentLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-4 inline-flex items-center gap-1.5 h-10 px-4 rounded-[10px] bg-[#1747A6] text-white text-[13px] font-semibold hover:bg-[#123C8F] transition-colors"
-                            >
-                                Complete payment
-                                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                            </a>
-                        )}
-                    </li>
+                        </div>
+                    </Card>
                 );
             })}
+
+            {pendingOrders.map((r) => (
+                <Card key={r._id}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-[16px] font-semibold tracking-tight">{r.itemName}</p>
+                            <p className="mt-0.5 text-[13px] text-gray-500">
+                                {requestBillingText(r)} · ordered {formatDay(r.createdAt)}
+                            </p>
+                        </div>
+                        <InvoiceStatus status={r.status} />
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-[13.5px] text-gray-600">
+                            Invoice total <span className="font-semibold text-gray-950 tabular-nums">{formatUsd(r.total)}</span>
+                        </p>
+                        {r.status === "link_sent" && r.paymentLink ? <InvoiceLink href={r.paymentLink} /> : <span className="text-[12.5px] text-gray-500">Your invoice is on its way by email.</span>}
+                    </div>
+                </Card>
+            ))}
         </ul>
     );
 }
@@ -114,10 +134,10 @@ export function PlanListSkeleton() {
                             <div className="h-4 w-36 rounded bg-gray-200/70 animate-pulse" />
                             <div className="h-3 w-48 rounded bg-gray-200/70 animate-pulse" />
                         </div>
-                        <div className="h-6 w-20 rounded-full bg-gray-200/70 animate-pulse" />
+                        <div className="h-6 w-20 rounded-md bg-gray-200/70 animate-pulse" />
                     </div>
-                    <div className="mt-5 grid grid-cols-3 gap-3">
-                        {[0, 1, 2].map((j) => (
+                    <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {[0, 1, 2, 3].map((j) => (
                             <div key={j} className="space-y-1.5">
                                 <div className="h-3 w-14 rounded bg-gray-200/70 animate-pulse" />
                                 <div className="h-4 w-20 rounded bg-gray-200/70 animate-pulse" />

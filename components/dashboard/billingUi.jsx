@@ -1,0 +1,56 @@
+// Subscription / invoice building blocks for the customer dashboard (server-safe)
+import { ArrowUpRight } from "lucide-react";
+import RenewalButton from "./RenewalButton";
+import { STATE_META } from "@/app/lib/subscriptions";
+
+const TONES = {
+    green: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
+    red: "bg-red-50 text-red-700 ring-red-600/15",
+    gray: "bg-gray-100 text-gray-600 ring-gray-500/15",
+    amber: "bg-amber-50 text-amber-800 ring-amber-600/20",
+    blue: "bg-blue-50 text-[#1747A6] ring-blue-600/15",
+};
+
+export const Badge = ({ tone = "gray", children }) => (
+    <span className={`inline-flex items-center h-6 px-2 rounded-md text-[12px] font-semibold ring-1 ring-inset whitespace-nowrap ${TONES[tone]}`}>{children}</span>
+);
+
+export const StateBadge = ({ state }) => <Badge tone={STATE_META[state.key].tone}>{STATE_META[state.key].label}</Badge>;
+
+const INVOICE_STATUS = {
+    new: { label: "Preparing", tone: "gray" },
+    link_sent: { label: "Awaiting payment", tone: "amber" },
+    paid: { label: "Paid", tone: "green" },
+    cancelled: { label: "Cancelled", tone: "gray" },
+};
+export const InvoiceStatus = ({ status }) => {
+    const s = INVOICE_STATUS[status] || INVOICE_STATUS.new;
+    return <Badge tone={s.tone}>{s.label}</Badge>;
+};
+
+export const InvoiceLink = ({ href, tone = "primary", label = "View invoice" }) => (
+    <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`inline-flex items-center justify-center gap-1 h-9 px-3.5 rounded-lg text-[13px] font-semibold transition-colors shrink-0 ${
+            tone === "light" ? "bg-white text-red-800 border border-red-200 hover:bg-red-50" : "bg-[#1747A6] text-white hover:bg-[#123C8F]"
+        }`}
+    >
+        {label}
+        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+    </a>
+);
+
+// What the customer can do about renewing: pay the open invoice, wait for it, or request one
+export function RenewAction({ subscription, catalog, tone = "primary" }) {
+    const open = subscription.openRenewal;
+    if (open?.status === "link_sent" && open.paymentLink) return <InvoiceLink href={open.paymentLink} tone={tone} />;
+    if (open) {
+        return <span className={`text-[12.5px] font-medium ${tone === "light" ? "text-red-800" : "text-gray-500"}`}>Renewal requested. Your invoice is on its way.</span>;
+    }
+    if (subscription.cancelledAt || subscription.cancelAtPeriodEnd) return null;
+    // Only plain fields cross to the client component
+    const sub = { _id: String(subscription._id), planId: subscription.planId, periodId: subscription.periodId };
+    return <RenewalButton subscription={sub} catalog={catalog} tone={tone === "light" ? "light" : "primary"} />;
+}

@@ -3,13 +3,20 @@ import mongoose from "mongoose";
 import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
 import Onboarding from "@/app/models/Onboarding";
+import Subscription from "@/app/models/Subscription";
+import EditItem from "@/app/models/EditItem";
 import { ADMIN_COOKIE, isValidSessionToken } from "@/app/lib/adminAuth";
+import { syncBilling } from "@/app/lib/billing";
+import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
 
 export const dynamic = "force-dynamic";
 
 const MAX_USERS = 500;
+const PACKAGE_VIDEOS = Object.fromEntries(ON_DEMAND_PACKAGES.map((p) => [p.id, p.videos]));
+const str = (doc) => ({ ...doc, _id: String(doc._id) });
 
-// Customer dashboard accounts (Better Auth "user" collection) with their plans, onboarding and contact details
+// Customer dashboard accounts (Better Auth "user" collection) with everything the team needs:
+// subscriptions, packages, invoices, onboarding answers, shared edits and contact details
 export async function GET(req) {
     if (!isValidSessionToken(req.cookies.get(ADMIN_COOKIE)?.value)) {
         return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
@@ -17,12 +24,13 @@ export async function GET(req) {
 
     try {
         await dbConnect();
+        await syncBilling();
         const db = mongoose.connection.db;
 
-        // Only public profile fields: passwords live in "account" and are never read here
+        // Only profile fields: passwords live in "account" and are never read here
         const users = await db
             .collection("user")
-            .find({}, { projection: { name: 1, email: 1, emailVerified: 1, createdAt: 1 } })
+            .find({}, { projection: { name: 1, email: 1, createdAt: 1, blocked: 1 } })
             .sort({ createdAt: -1 })
             .limit(MAX_USERS)
             .toArray();
@@ -31,12 +39,18 @@ export async function GET(req) {
         const emails = users.map((u) => u.email);
         const now = new Date();
 
-        const [requests, onboardings, sessions] = await Promise.all([
+        const [requests, onboardings, subscriptions, editItems, sessions] = await Promise.all([
             PaymentRequest.find({ $or: [{ userId: { $in: ids } }, { email: { $in: emails } }] })
-                .select("userId email phone instagram itemName itemType periodLabel billingCycle unitPrice months total status paidAt createdAt")
+                .select(
+                    "userId email phone instagram invoiceNumber kind renewsSubscriptionId itemName itemId itemType periodLabel billingCycle unitPrice months total status paidAt createdAt videosDelivered paymentLink"
+                )
                 .sort({ createdAt: -1 })
                 .lean(),
             Onboarding.find({ userId: { $in: ids } }).lean(),
+            Subscription.find({ $or: [{ userId: { $in: ids } }, { email: { $in: emails } }] })
+                .sort({ startedAt: -1 })
+                .lean(),
+            EditItem.find({ userId: { $in: ids } }).sort({ createdAt: -1 }).lean(),
             // Session userIds may be stored as ObjectId or string, so match both and group by the string
             db
                 .collection("session")
@@ -55,27 +69,36 @@ export async function GET(req) {
 
         const onboardingByUser = new Map(onboardings.map((o) => [o.userId, o]));
         const sessionByUser = new Map(sessions.map((s) => [s._id, s]));
+        const mine = (list, u, id) => list.filter((d) => d.userId === id || d.email === u.email);
 
         const list = users.map((u) => {
             const id = String(u._id);
-            const plans = requests
-                .filter((r) => r.userId === id || r.email === u.email)
-                .map((r) => ({ ...r, _id: String(r._id) }));
-            const latest = plans[0];
+            const invoices = mine(requests, u, id).map(str);
+            const latest = invoices[0];
             const onboarding = onboardingByUser.get(id);
             const session = sessionByUser.get(id);
+            const subs = mine(subscriptions, u, id).map((s) => {
+                const open = invoices.find((r) => r.renewsSubscriptionId && String(r.renewsSubscriptionId) === String(s._id) && ["new", "link_sent"].includes(r.status));
+                return { ...str(s), requestIds: (s.requestIds || []).map(String), openRenewal: open ? { _id: open._id, status: open.status, invoiceNumber: open.invoiceNumber } : null };
+            });
             return {
                 id,
                 name: u.name || "",
                 email: u.email,
                 createdAt: u.createdAt,
+                blocked: Boolean(u.blocked),
                 lastSeen: session?.lastSeen || null,
                 activeSessions: session?.activeSessions || 0,
-                phone: latest?.phone || "",
+                phone: latest?.phone && latest.phone !== "-" ? latest.phone : "",
                 instagram: onboarding?.instagram || latest?.instagram || "",
-                activePlan: plans.find((p) => p.status === "paid") || null,
-                plans,
-                onboarding: onboarding ? { ...onboarding, _id: String(onboarding._id) } : null,
+                lifetimeTotal: invoices.filter((r) => r.status === "paid").reduce((sum, r) => sum + (r.total || 0), 0),
+                subscriptions: subs,
+                packages: invoices
+                    .filter((r) => r.itemType === "package" && r.status === "paid")
+                    .map((r) => ({ _id: r._id, itemName: r.itemName, invoiceNumber: r.invoiceNumber, paidAt: r.paidAt, videosDelivered: r.videosDelivered || 0, videos: PACKAGE_VIDEOS[r.itemId] || 0 })),
+                invoices,
+                onboarding: onboarding ? str(onboarding) : null,
+                editItems: editItems.filter((e) => e.userId === id).map(str),
             };
         });
 

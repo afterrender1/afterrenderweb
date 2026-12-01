@@ -19,6 +19,8 @@ const AccessEmailSchema = new mongoose.Schema(
         to: { type: String, required: true },
         subject: { type: String, required: true },
         accountCreated: { type: Boolean, default: false },
+        // Payment confirmation only (customer already had a login, no password in it)
+        confirmation: { type: Boolean, default: false },
         sentAt: { type: Date, default: Date.now },
     },
     { _id: false }
@@ -57,6 +59,19 @@ const PaymentRequestSchema = new mongoose.Schema(
 
         // Customer dashboard account (Better Auth user id) and every login email sent
         userId: { type: String, default: null, index: true },
+
+        // "AR-00012": shown on invoices and in both panels
+        invoiceNumber: { type: String, default: null, index: true },
+        // "new" = first order from checkout, "renewal" = next period of an existing subscription
+        kind: { type: String, enum: ["new", "renewal"], default: "new" },
+        renewsSubscriptionId: { type: mongoose.Schema.Types.ObjectId, default: null, index: true },
+        // Subscription this request created or extended when marked Paid, and how to undo it
+        subscriptionId: { type: mongoose.Schema.Types.ObjectId, default: null },
+        subscriptionEffect: { type: mongoose.Schema.Types.Mixed, default: null },
+        // On Demand packages: videos delivered so far (set by the team)
+        videosDelivered: { type: Number, default: 0, min: 0 },
+        // The customer already had a dashboard login when this was marked Paid
+        existingAccount: { type: Boolean, default: false },
         accessEmails: { type: [AccessEmailSchema], default: [] },
     },
     { timestamps: true, collection: "paymentrequests" }

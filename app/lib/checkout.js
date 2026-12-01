@@ -190,14 +190,18 @@ export const requestBillingText = (r) =>
 export const paymentLinkDefaults = (r) => ({
     to: r.email,
     cc: "",
-    subject: `Your AfterRender invoice: ${r.itemName}`,
+    subject: r.kind === "renewal" ? `Your AfterRender renewal invoice: ${r.itemName}` : `Your AfterRender invoice: ${r.itemName}`,
     paymentUrl: r.paymentLink || "",
     message: [
         `Hi ${r.firstName},`,
         "",
-        `Thank you for getting started with AfterRender. Your ${r.itemName} is ready to go, and your invoice is available below to review.`,
+        r.kind === "renewal"
+            ? `Thanks for staying with AfterRender. Your invoice for the next period of your ${r.itemName} (${r.periodLabel}) is available below to review.`
+            : `Thank you for getting started with AfterRender. Your ${r.itemName} is ready to go, and your invoice is available below to review.`,
         "",
-        "As soon as the invoice is settled, we'll reach out to get you onboarded and start on your first video.",
+        r.kind === "renewal"
+            ? "As soon as the invoice is settled, your plan continues and your editor keeps working through your queue."
+            : "As soon as the invoice is settled, we'll reach out to get you onboarded and start on your first video.",
         "",
         "If you have any questions, just reply to this email.",
         "",

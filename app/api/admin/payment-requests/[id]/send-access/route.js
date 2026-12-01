@@ -8,6 +8,7 @@ import { validateAccessEmail } from "@/app/lib/account";
 import { buildAccessEmail } from "@/app/lib/accountEmails";
 import { sendMail } from "@/app/lib/mailer";
 import { loginUrl } from "@/app/lib/appUrl";
+import { linkSubscriptionsToUser } from "@/app/lib/billing";
 
 export const dynamic = "force-dynamic";
 
@@ -52,11 +53,13 @@ export async function POST(req, { params }) {
         const request = await PaymentRequest.findById(id).lean();
         if (!request) return fail(404, "Payment request not found");
         if (request.status !== "paid") return fail(400, "Mark the request as Paid before sending login details.");
+        if (request.kind === "renewal") return fail(400, "This is a renewal: the customer already has a login.");
 
         // 1) Account first, so the emailed password always works
         const name = `${request.firstName} ${request.lastName}`.trim();
         const { userId, created } = await upsertCustomerAccount({ email: data.to, name, password: data.password });
         await PaymentRequest.updateOne({ _id: id }, { $set: { userId } });
+        await linkSubscriptionsToUser({ userId, email: data.to, requestId: request._id });
 
         // 2) Email
         const { html, text } = buildAccessEmail(request, {

@@ -2,18 +2,20 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText, Users } from "lucide-react";
+import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText, Users, CalendarClock } from "lucide-react";
 import AdminLogin from "./AdminLogin";
 import { SWRConfig } from "swr";
 import { Skeleton, lockPageScroll, fetcher } from "./ui";
-import { usePaymentRequests } from "./hooks";
+import { usePaymentRequests, useRenewals } from "./hooks";
 
 const REQUESTS_HREF = "/admin/payment-requests";
+const RENEWALS_HREF = "/admin/renewals";
 
 const NAV_ITEMS = [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     { label: "Payment requests", href: REQUESTS_HREF, icon: ReceiptText },
     { label: "Users", href: "/admin/users", icon: Users },
+    { label: "Renewals", href: RENEWALS_HREF, icon: CalendarClock },
     { label: "Blogs", href: "/admin", icon: FileText },
     { label: "Video Reviews", href: "/admin/video-reviews", icon: Video },
     { label: "Events", href: "/admin/events", icon: PartyPopper },
@@ -54,6 +56,26 @@ const UnreadBadge = ({ rail }) => {
     );
 };
 
+// Subscriptions that need a renewal (ending within 7 days, in grace, or expired)
+const RenewalsBadge = ({ rail }) => {
+    const { data } = useRenewals();
+    const count = data?.renewals?.length || 0;
+    if (!count) return null;
+    return (
+        <>
+            <span
+                className={`ml-auto min-w-5 h-5 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-semibold leading-5 text-center tabular-nums ${
+                    rail ? "hidden lg:inline-block" : "inline-block"
+                }`}
+            >
+                {count > 99 ? "99+" : count}
+                <span className="sr-only"> need attention</span>
+            </span>
+            {rail && <span aria-hidden="true" className="lg:hidden absolute top-1.5 right-1.5 size-2 rounded-full bg-amber-500 ring-2 ring-stone-50" />}
+        </>
+    );
+};
+
 // icon-only on the md rail, labelled on lg+ and inside the mobile drawer
 const NavLinks = ({ pathname, onNavigate, rail = false }) => (
     <nav className="flex flex-col gap-1" aria-label="Admin">
@@ -79,6 +101,7 @@ const NavLinks = ({ pathname, onNavigate, rail = false }) => (
                     <Icon size={16} className="shrink-0" />
                     <span className={rail ? "hidden lg:inline truncate" : "truncate"}>{label}</span>
                     {href === REQUESTS_HREF && <UnreadBadge rail={rail} />}
+                    {href === RENEWALS_HREF && <RenewalsBadge rail={rail} />}
                 </Link>
             );
         })}

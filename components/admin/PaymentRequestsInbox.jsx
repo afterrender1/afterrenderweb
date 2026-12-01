@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useMemo, useState } from "react";
-import { AlertCircle, KeyRound, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
+import { AlertCircle, KeyRound, MailCheck, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
 import {
     Card,
     PageHeader,
@@ -20,7 +20,8 @@ import {
     api,
     friendlyError,
 } from "./ui";
-import { usePaymentRequests } from "./hooks";
+import { useSWRConfig } from "swr";
+import { KEYS, usePaymentRequests } from "./hooks";
 import { formatFull, formatShort, formatRelative, useIsDesktop } from "./shared";
 import { STATUS_LABEL, RequestStatus, Section, Rows, CopyValue, Stat, FilterTabs, ListSkeleton } from "./detail";
 import SendPaymentLinkModal from "./SendPaymentLinkModal";
@@ -39,7 +40,9 @@ const activityOf = (r) => {
         ...(r.linkEmails || []).map((e) => ({ at: e.sentAt, text: `Payment link sent to ${[e.to, ...(e.cc || [])].join(", ")}` })),
         ...(r.accessEmails || []).map((e) => ({
             at: e.sentAt,
-            text: `${e.accountCreated ? "Dashboard account created, login sent" : "New login details sent"} to ${e.to}`,
+            text: e.confirmation
+                ? `Order confirmation emailed to ${e.to} (existing login)`
+                : `${e.accountCreated ? "Dashboard account created, login sent" : "New login details sent"} to ${e.to}`,
         })),
     ];
     if (r.paidAt) items.push({ at: r.paidAt, text: "Marked as paid" });
@@ -51,6 +54,14 @@ const nextStep = (r) => {
     const access = r.accessEmails || [];
     const links = r.linkEmails || [];
     if (r.status === "cancelled") return { text: "This request was cancelled." };
+    if (r.status === "paid" && r.kind === "renewal") return { text: "Paid. The subscription was extended automatically and the customer got a confirmation email." };
+    // The customer already had a dashboard login: they get a confirmation, never a new password
+    const confirmations = access.filter((e) => e.confirmation);
+    if (r.status === "paid" && (r.existingAccount || confirmations.length)) {
+        return confirmations.length
+            ? { text: `Customer already had a login. Order confirmation emailed ${formatShort(confirmations[confirmations.length - 1].sentAt)}.`, action: "confirm", label: "Resend confirmation" }
+            : { text: "Customer already has a login, but the confirmation email didn't go out.", action: "confirm", label: "Send confirmation" };
+    }
     if (r.status === "paid") {
         return access.length
             ? { text: `Login sent ${formatShort(access[access.length - 1].sentAt)}.`, action: "access", label: "Resend login" }
@@ -83,6 +94,7 @@ const ListItem = ({ r, active, onSelect }) => (
             </span>
             <span className="mt-1 pl-3.5 flex items-center justify-between gap-3">
                 <span className="truncate text-xs text-stone-500">
+                    {r.kind === "renewal" && <span className="mr-1 font-medium text-stone-700">Renewal ·</span>}
                     {r.itemName}
                     {r.itemType === "subscription" ? ` · ${r.periodLabel}` : ""}
                 </span>
@@ -95,7 +107,7 @@ const ListItem = ({ r, active, onSelect }) => (
     </li>
 );
 
-function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSendLink, onSendAccess }) {
+function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSendLink, onSendAccess, onConfirm }) {
     const step = nextStep(r);
     const link = r.paymentLink || r.linkEmails?.[r.linkEmails.length - 1]?.paymentUrl;
     const tel = r.phone.replace(/[^\d+]/g, "");
@@ -107,7 +119,12 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
                 <div className="min-w-0">
                     <h2 className="text-lg font-semibold text-stone-900 truncate">{fullName(r)}</h2>
                     <p className="text-xs text-stone-500 mt-0.5">
-                        Requested <time dateTime={r.createdAt}>{formatFull(r.createdAt)}</time>
+                        {r.invoiceNumber && <span className="font-mono mr-1.5">{r.invoiceNumber}</span>}
+                        {r.kind === "renewal" ? "Renewal requested" : "Requested"} <time dateTime={r.createdAt}>{formatFull(r.createdAt)}</time>
+                        {" · "}
+                        <a href={`/api/admin/payment-requests/${r._id}/invoice`} download className="text-stone-700 hover:underline">
+                            Invoice PDF
+                        </a>
                     </p>
                 </div>
                 <div className="sm:w-48 shrink-0">
@@ -136,10 +153,10 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
                     <button
                         type="button"
                         disabled={busy}
-                        onClick={() => (step.action === "access" ? onSendAccess(r) : onSendLink(r))}
+                        onClick={() => (step.action === "access" ? onSendAccess(r) : step.action === "confirm" ? onConfirm(r) : onSendLink(r))}
                         className={`${primaryBtn} w-full sm:w-auto`}
                     >
-                        {step.action === "access" ? <KeyRound size={15} /> : <Send size={15} />}
+                        {step.action === "access" ? <KeyRound size={15} /> : step.action === "confirm" ? <MailCheck size={15} /> : <Send size={15} />}
                         {step.label}
                     </button>
                 )}
@@ -215,6 +232,7 @@ const dangerSolidBtn = primaryBtn.replace("bg-stone-900 text-stone-50 hover:bg-s
 
 export default function PaymentRequestsInbox() {
     const { data, error, isLoading, isValidating, mutate } = usePaymentRequests();
+    const { mutate: globalMutate } = useSWRConfig();
     const requests = useMemo(() => data?.requests ?? [], [data]);
     const isDesktop = useIsDesktop();
 
@@ -276,7 +294,7 @@ export default function PaymentRequestsInbox() {
         try {
             const res = await api(`/api/admin/payment-requests/${r._id}`, { method: "PATCH", body: JSON.stringify(changes) });
             if (res.request) replaceLocal(r._id, res.request);
-            if (message) setToast({ message });
+            if (message) setToast({ message: typeof message === "function" ? message(res) : message });
         } catch (err) {
             mutate(previous, { revalidate: false });
             setToast({ type: "error", message: friendlyError(err, "Couldn't update the request.") });
@@ -292,7 +310,30 @@ export default function PaymentRequestsInbox() {
         if (r && !r.read) save(r, { read: true });
     };
 
-    const onStatus = (r, status) => save(r, { status }, `Marked as “${STATUS_LABEL[status]}”`);
+    const onStatus = async (r, status) => {
+        const sub = r.itemType === "subscription";
+        const message =
+            status === "paid" && sub
+                ? r.kind === "renewal"
+                    ? "Marked as Paid. The subscription is extended and the customer was emailed."
+                    : "Marked as Paid. The subscription has started."
+                : r.status === "paid" && sub
+                  ? `Marked as “${STATUS_LABEL[status]}”. The subscription change was undone.`
+                  : `Marked as “${STATUS_LABEL[status]}”`;
+        // Paid first orders from customers who already have a login get their confirmation automatically
+        await save(r, { status }, (res) =>
+            res?.confirmation?.existing
+                ? res.confirmation.emailed
+                    ? "Marked as Paid. The customer already had a login, so their order confirmation was emailed."
+                    : res.confirmation.failed
+                      ? "Marked as Paid. The customer already has a login, but the confirmation email failed. Use Send confirmation."
+                      : "Marked as Paid. The customer already has a login."
+                : message
+        );
+        // Subscriptions changed: refresh the Users and Renewals lists too
+        globalMutate(KEYS.users);
+        globalMutate(KEYS.renewals);
+    };
     const onToggleRead = (r) => save(r, { read: !r.read }, r.read ? "Marked as unread" : "Marked as read");
 
     const onCopy = async (text, label) => {
@@ -308,6 +349,19 @@ export default function PaymentRequestsInbox() {
         replaceLocal(updated._id, updated);
         setSendFor(null);
         setToast({ message: `Payment link sent to ${to}` });
+    };
+
+    const onConfirm = async (r) => {
+        setBusyId(r._id);
+        try {
+            const res = await api(`/api/admin/payment-requests/${r._id}/send-confirmation`, { method: "POST" });
+            replaceLocal(r._id, res.request);
+            setToast({ message: `Order confirmation sent to ${r.email}` });
+        } catch (err) {
+            setToast({ type: "error", message: friendlyError(err, "The email couldn't be sent.") });
+        } finally {
+            setBusyId(null);
+        }
     };
 
     const onAccessSent = (updated, to, created) => {
@@ -352,6 +406,7 @@ export default function PaymentRequestsInbox() {
             onCopy={onCopy}
             onSendLink={setSendFor}
             onSendAccess={setAccessFor}
+            onConfirm={onConfirm}
         />
     );
 

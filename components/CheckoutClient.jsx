@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, AtSign, Check, Loader2, Lock, House, MonitorPlay, Smartphone, Sparkles } from "lucide-react";
@@ -23,7 +23,7 @@ const billingLine = (item) => (item.type === "subscription" ? `${item.periodLabe
 /* ---------- Form pieces ---------- */
 
 const inputClass = (hasError) =>
-  `w-full h-10 rounded-lg border bg-white px-3 text-base sm:text-[14px] text-gray-950 placeholder:text-gray-400 outline-none transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 ${
+  `w-full h-10 rounded-lg border bg-white px-3 text-base sm:text-[14px] text-gray-950 placeholder:text-gray-400 outline-none transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 read-only:bg-gray-50 read-only:text-gray-600 read-only:cursor-default read-only:hover:border-gray-300 ${
     hasError
       ? "border-red-400 focus:ring-[3px] focus:ring-red-500/15"
       : "border-gray-300 hover:border-gray-400 focus:border-gray-900 focus:ring-[3px] focus:ring-gray-900/10"
@@ -123,7 +123,7 @@ function Includes({ item }) {
   );
 }
 
-function OrderSummary({ item, pricingOpts, onPeriodChange, canSubmit, submitting, error, missing }) {
+function OrderSummary({ item, pricingOpts, onPeriodChange, canSubmit, submitting, error, missing, conflict }) {
   const isSub = item.type === "subscription";
 
   return (
@@ -175,6 +175,16 @@ function OrderSummary({ item, pricingOpts, onPeriodChange, canSubmit, submitting
           </p>
         )}
 
+        {conflict ? (
+          <div className="rounded-lg bg-amber-50 border border-amber-200 px-3.5 py-3">
+            <p className="text-[13.5px] font-semibold text-amber-900">{conflict.type === "active_plan" ? "You already have this plan" : "This order is already in progress"}</p>
+            <p className="mt-1 text-[13px] text-amber-900/85">{conflict.message}</p>
+            <Link href="/dashboard/subscriptions" className="mt-3 inline-flex items-center justify-center h-9 px-3.5 rounded-lg bg-gray-950 text-white text-[13px] font-semibold hover:bg-black">
+              Go to my dashboard
+            </Link>
+          </div>
+        ) : (
+        <>
         <button
           type="submit"
           form="checkout-form"
@@ -193,6 +203,8 @@ function OrderSummary({ item, pricingOpts, onPeriodChange, canSubmit, submitting
               ? `Fill in ${missing} more required field${missing === 1 ? "" : "s"} to continue.`
               : "Fix the highlighted fields to continue."}
         </p>
+        </>
+        )}
       </div>
     </div>
   );
@@ -305,14 +317,28 @@ function NoPlanView() {
 
 /* ---------- Page ---------- */
 
-export default function CheckoutClient({ initialPlan, initialPeriod, prices, discountPercent }) {
+export default function CheckoutClient({ initialPlan, initialPeriod, prices, discountPercent, account = null, conflict: initialConflict = null }) {
   const router = useRouter();
   const pricingOpts = useMemo(() => ({ prices, discountPercent }), [prices, discountPercent]);
 
   const [period, setPeriod] = useState(initialPeriod);
   const item = useMemo(() => resolveCheckoutItem({ plan: initialPlan, period }, pricingOpts), [initialPlan, period, pricingOpts]);
 
-  const [values, setValues] = useState(EMPTY_FORM);
+  // Signed-in customers: name, email (and phone when we have it) come from their account and can't be edited
+  const [values, setValues] = useState(() =>
+    account
+      ? { firstName: account.firstName, lastName: account.lastName, email: account.email, phone: account.phone, instagram: account.instagram }
+      : EMPTY_FORM
+  );
+  const lockedFields = useMemo(
+    () => new Set(account ? ["firstName", "lastName", "email", ...(account.phone ? ["phone"] : [])] : []),
+    [account]
+  );
+  const [conflict, setConflict] = useState(initialConflict);
+  const startedAt = useRef(0);
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
   const [touched, setTouched] = useState({});
   const [serverErrors, setServerErrors] = useState({});
   const [honeypot, setHoneypot] = useState("");
@@ -327,6 +353,7 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
 
   const onChange = (e) => {
     const { name, value } = e.target;
+    if (lockedFields.has(name)) return;
     setValues((v) => ({ ...v, [name]: value }));
     if (serverErrors[name]) {
       setServerErrors((prev) => {
@@ -361,11 +388,12 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, plan: item.id, period: item.periodId, company: honeypot }),
+        body: JSON.stringify({ ...values, plan: item.id, period: item.periodId, ar_check: honeypot, elapsed: Date.now() - startedAt.current }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
         if (data?.errors) setServerErrors(data.errors);
+        if (data?.conflict) setConflict(data.conflict);
         throw new Error(data?.error || "Something went wrong. Please try again.");
       }
       setResult({
@@ -395,6 +423,8 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
     onChange,
     onBlur,
     disabled: locked,
+    readOnly: lockedFields.has(name),
+    title: lockedFields.has(name) ? "From your AfterRender account" : undefined,
     "aria-invalid": Boolean(errorFor(name)) || undefined,
     "aria-describedby": errorFor(name) ? `${name}-error` : undefined,
   });
@@ -408,7 +438,9 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
 
       <div className="mt-3 mb-5 sm:mb-6">
         <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-gray-950">Checkout</h1>
-        <p className="mt-1 text-[14px] text-gray-500">Add your details and we&apos;ll email you a secure payment link.</p>
+        <p className="mt-1 text-[14px] text-gray-500">
+          {account ? "Your details come from your AfterRender account." : "Add your details and we'll email you a secure payment link."}
+        </p>
       </div>
 
       {/* Phones: what's being bought, before the form (the full summary sits below it) */}
@@ -465,10 +497,11 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
             </div>
           </div>
 
-          {/* Honeypot for bots: hidden from people and screen readers */}
+          {/* Honeypot for bots: hidden from people and screen readers. The name and label are deliberately
+              nothing browsers autofill (a field called "company" got autofilled and blocked real orders). */}
           <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
-            <label htmlFor="company">Company</label>
-            <input id="company" name="company" type="text" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+            <label htmlFor="ar_check">Leave this empty</label>
+            <input id="ar_check" name="ar_check" type="text" tabIndex={-1} autoComplete="one-time-code" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
           </div>
 
           <div className="mt-5 rounded-lg bg-gray-50 border border-gray-100 px-4 py-3">
@@ -482,7 +515,8 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
             item={item}
             pricingOpts={pricingOpts}
             onPeriodChange={changePeriod}
-            canSubmit={canSubmit && !result}
+            canSubmit={canSubmit && !result && !conflict}
+            conflict={conflict}
             submitting={submitting}
             error={error}
             missing={missing}

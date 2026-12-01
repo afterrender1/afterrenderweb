@@ -3,10 +3,12 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { nextCookies } from "better-auth/next-js";
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
+import { APIError } from "better-auth/api";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/app/lib/account";
 import { buildResetPasswordEmail } from "@/app/lib/accountEmails";
 import { sendMail } from "@/app/lib/mailer";
+import { SITE_URL } from "@/app/lib/seo";
 
 if (!process.env.MONGO_URI) throw new Error("Please define MONGO_URI in .env.local");
 
@@ -15,7 +17,9 @@ const mongo = (globalThis.__authMongoClient ??= new MongoClient(process.env.MONG
 
 export const auth = betterAuth({
     appName: "AfterRender",
-    baseURL: process.env.BETTER_AUTH_URL,
+    // Base for every auth URL, including the links in reset emails. In production it must be the public
+    // https://www host; if BETTER_AUTH_URL is missing there, fall back to it rather than trusting request headers.
+    baseURL: process.env.BETTER_AUTH_URL || (process.env.NODE_ENV === "production" ? SITE_URL : undefined),
     secret: process.env.BETTER_AUTH_SECRET,
     // Same database as the rest of the site; Better Auth keeps its own collections (user, session, account, verification)
     database: mongodbAdapter(mongo.db(), { client: mongo }),
@@ -28,15 +32,27 @@ export const auth = betterAuth({
         resetPasswordTokenExpiresIn: 60 * 60,
         // A reset signs the account out everywhere else
         revokeSessionsOnPasswordReset: true,
+        // Single-use token, valid for resetPasswordTokenExpiresIn. A failed send is logged, not returned:
+        // an error here would tell the caller that the email has an account.
         sendResetPassword: async ({ user, url }) => {
-            const { html, text } = buildResetPasswordEmail({ name: user.name, url });
-            await sendMail({ to: user.email, subject: "Reset your AfterRender password", html, text });
+            try {
+                const { html, text } = buildResetPasswordEmail({ name: user.name, url });
+                await sendMail({ to: user.email, subject: "Reset your AfterRender password", html, text });
+            } catch (err) {
+                console.error("Password reset email failed:", err);
+            }
         },
     },
 
     session: {
         expiresIn: 60 * 60 * 24 * 7, // 7 days
         updateAge: 60 * 60 * 24, // refreshed at most once a day while in use
+    },
+
+    // Customer session cookies (separate names from the admin cookie): HttpOnly, SameSite=Lax, Secure in production
+    advanced: {
+        useSecureCookies: process.env.NODE_ENV === "production",
+        defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" },
     },
 
     // Brute-force protection on the sensitive endpoints (on in production). Stored in the database
@@ -50,6 +66,25 @@ export const auth = betterAuth({
             "/sign-in/email": { window: 60, max: 5 },
             "/request-password-reset": { window: 60 * 5, max: 3 },
             "/reset-password": { window: 60 * 5, max: 5 },
+        },
+    },
+
+    // Paused accounts (admin → Users → Pause login) can't start a new session. `blocked` lives on the user
+    // document but isn't part of the Better Auth schema, so customers can't change it through update-user.
+    databaseHooks: {
+        session: {
+            create: {
+                before: async (session) => {
+                    const id = String(session.userId);
+                    const user = await mongo
+                        .db()
+                        .collection("user")
+                        .findOne({ _id: ObjectId.isValid(id) ? new ObjectId(id) : id }, { projection: { blocked: 1 } });
+                    if (user?.blocked) {
+                        throw new APIError("FORBIDDEN", { message: "This account is paused", code: "ACCOUNT_PAUSED" });
+                    }
+                },
+            },
         },
     },
 
