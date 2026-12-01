@@ -59,7 +59,7 @@ export default async function PlanList({ userId, email }) {
                         <dl className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <Fact label="Monthly">{formatUsd(sub.unitPrice)}/mo</Fact>
                             <Fact label="Started">{formatDay(sub.startedAt)}</Fact>
-                            <Fact label={ended ? "Ended" : sub.cancelAtPeriodEnd ? "Ends" : "Renews"}>{formatDay(state.key === "cancelled" ? state.endedAt : sub.currentPeriodEnd)}</Fact>
+                            <Fact label={ended ? "Ended on" : "Ends on"}>{formatDay(state.key === "cancelled" ? state.endedAt : sub.currentPeriodEnd)}</Fact>
                             <Fact label="Time left">{daysLeftText(state) || "—"}</Fact>
                         </dl>
                         {state.key !== "cancelled" && (

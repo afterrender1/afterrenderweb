@@ -1,7 +1,7 @@
 // Subscription / invoice building blocks for the customer dashboard (server-safe)
 import { ArrowUpRight } from "lucide-react";
 import RenewalButton from "./RenewalButton";
-import { STATE_META } from "@/app/lib/subscriptions";
+import { STATE_META, subscriptionState } from "@/app/lib/subscriptions";
 
 const TONES = {
     green: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
@@ -42,7 +42,7 @@ export const InvoiceLink = ({ href, tone = "primary", label = "View invoice" }) 
     </a>
 );
 
-// What the customer can do about renewing: pay the open invoice, wait for it, or request one
+// What the customer can do about renewing: pay the open invoice, wait for it, or (after the plan ends) request one
 export function RenewAction({ subscription, catalog, tone = "primary" }) {
     const open = subscription.openRenewal;
     if (open?.status === "link_sent" && open.paymentLink) return <InvoiceLink href={open.paymentLink} tone={tone} />;
@@ -50,6 +50,9 @@ export function RenewAction({ subscription, catalog, tone = "primary" }) {
         return <span className={`text-[12.5px] font-medium ${tone === "light" ? "text-red-800" : "text-gray-500"}`}>Renewal requested. Your invoice is on its way.</span>;
     }
     if (subscription.cancelledAt || subscription.cancelAtPeriodEnd) return null;
+    // "Request renewal" only appears once the subscription has ended (grace period or expired)
+    const stateKey = subscriptionState(subscription).key;
+    if (stateKey !== "renewal_due" && stateKey !== "expired") return null;
     // Only plain fields cross to the client component
     const sub = { _id: String(subscription._id), planId: subscription.planId, periodId: subscription.periodId };
     return <RenewalButton subscription={sub} catalog={catalog} tone={tone === "light" ? "light" : "primary"} />;

@@ -155,7 +155,7 @@ export default function RenewalButton({ subscription, catalog, tone = "primary",
             ? "bg-white text-red-800 border border-red-200 hover:bg-red-50"
             : tone === "secondary"
               ? "bg-white text-gray-900 border border-gray-300 hover:bg-gray-50"
-              : "bg-[#1747A6] text-white hover:bg-[#123C8F]";
+              : "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] font-bold hover:brightness-105";
     return (
         <>
             <button type="button" onClick={() => setOpen(true)} className={`inline-flex items-center justify-center h-9 px-3.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer shrink-0 ${cls}`}>

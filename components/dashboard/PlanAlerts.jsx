@@ -35,13 +35,13 @@ export default async function PlanAlerts() {
                         ? `Your ${sub.planName} has expired`
                         : state.key === "renewal_due"
                           ? `Your ${sub.planName} ended on ${formatDay(sub.currentPeriodEnd)}`
-                          : `Your ${sub.planName} renews on ${formatDay(sub.currentPeriodEnd)}`;
+                          : `Your ${sub.planName} ends on ${formatDay(sub.currentPeriodEnd)}`;
                 const text =
                     state.key === "expired"
                         ? `It ended on ${formatDay(sub.currentPeriodEnd)}. Your dashboard and past edits are still here. Renew to get your editor back on your videos.`
                         : state.key === "renewal_due"
                           ? `Renew by ${formatDay(state.graceEndsAt)} so your editor can keep working through your queue without a break.`
-                          : "Request your renewal now and we'll send the invoice for the next period.";
+                          : "You'll be able to request your renewal as soon as this period ends.";
                 const Icon = ended ? AlertTriangle : CalendarClock;
                 return (
                     <div

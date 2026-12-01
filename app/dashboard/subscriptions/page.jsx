@@ -4,11 +4,94 @@ import { Repeat } from "lucide-react";
 import { requireSession } from "@/app/lib/session";
 import { getBilling, getRenewalCatalog } from "@/app/lib/customer";
 import { formatUsd } from "@/app/lib/checkout";
-import { daysLeftText, formatDay, subscriptionState } from "@/app/lib/subscriptions";
+import { daysLeftText, formatDay, formatDayTime, subscriptionState } from "@/app/lib/subscriptions";
 import { PageTitle, EmptyState } from "@/components/dashboard/ui";
 import { StateBadge, RenewAction } from "@/components/dashboard/billingUi";
 
 export const metadata = { title: "Subscriptions" };
+
+const Fact = ({ label, children, hint }) => (
+    <div className="min-w-0">
+        <dt className="text-[12px] text-gray-500">{label}</dt>
+        <dd className="mt-0.5 text-[14px] font-semibold text-gray-950 tabular-nums">{children}</dd>
+        {hint && <dd className="text-[11.5px] text-gray-500">{hint}</dd>}
+    </div>
+);
+
+// How far through the current period we are (0–100), from the real start and end dates
+const progressOf = (sub, state, now) => {
+    if (state.key === "cancelled" || state.key === "expired" || state.key === "renewal_due") return 100;
+    const start = new Date(sub.currentPeriodStart).getTime();
+    const end = new Date(sub.currentPeriodEnd).getTime();
+    if (!(end > start)) return 0;
+    return Math.min(100, Math.max(0, Math.round(((now.getTime() - start) / (end - start)) * 100)));
+};
+
+function SubscriptionCard({ sub, catalog, now }) {
+    const state = subscriptionState(sub, now);
+    const ended = state.key === "renewal_due" || state.key === "expired" || state.key === "cancelled";
+    const pct = progressOf(sub, state, now);
+    const endDate = state.key === "cancelled" ? state.endedAt : sub.currentPeriodEnd;
+    const endLabel = ended ? "Ended on" : "Ends on";
+
+    return (
+        <li className="rounded-xl bg-white border border-gray-200 overflow-hidden">
+            <div className="flex flex-wrap items-start justify-between gap-3 px-4 sm:px-5 py-3 border-b border-gray-100 bg-gray-50/50">
+                <div className="min-w-0">
+                    <h2 className="text-[15.5px] font-semibold tracking-tight text-gray-950">{sub.planName}</h2>
+                    <p className="text-[12.5px] text-gray-500">{sub.periodLabel} subscription</p>
+                </div>
+                <StateBadge state={state} />
+            </div>
+
+            <div className="px-4 sm:px-5 py-4">
+                {/* Period progress */}
+                <div>
+                    <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
+                        <span className="text-gray-600">Current period</span>
+                        <span className="font-semibold text-gray-950">{daysLeftText(state) || "Ended"}</span>
+                    </div>
+                    <div
+                        className="mt-1.5 h-2 rounded-full bg-gray-100 overflow-hidden"
+                        role="progressbar"
+                        aria-label="Current billing period"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={pct}
+                    >
+                        <div className={`h-full rounded-full ${ended ? "bg-red-400" : "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF]"}`} style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="mt-1 flex justify-between text-[11.5px] text-gray-500">
+                        <span>{formatDay(sub.currentPeriodStart)}</span>
+                        <span>{formatDay(sub.currentPeriodEnd)}</span>
+                    </div>
+                </div>
+
+                <dl className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-3">
+                    <Fact label="Price">{formatUsd(sub.unitPrice)}/mo</Fact>
+                    <Fact label="Billing">{sub.periodLabel}</Fact>
+                    <Fact label="Started" hint={formatDayTime(sub.startedAt).split(", ").slice(-1)[0]}>
+                        {formatDay(sub.startedAt)}
+                    </Fact>
+                    <Fact label={endLabel} hint={ended ? undefined : formatDayTime(endDate).split(", ").slice(-1)[0]}>
+                        {formatDay(endDate)}
+                    </Fact>
+                </dl>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-2.5 border-t border-gray-100 bg-gray-50/50">
+                <p className="text-[12px] text-gray-500">
+                    {state.key === "cancelled"
+                        ? "This subscription has ended."
+                        : sub.cancelAtPeriodEnd
+                          ? "Set to end at the close of this period."
+                          : "Dates are in US Eastern time."}
+                </p>
+                <RenewAction subscription={sub} catalog={catalog} />
+            </div>
+        </li>
+    );
+}
 
 async function SubscriptionList({ user }) {
     const { subscriptions } = await getBilling(user.id, user.email);
@@ -17,87 +100,17 @@ async function SubscriptionList({ user }) {
     }
     const catalog = await getRenewalCatalog();
     const now = new Date();
-    const rows = subscriptions.map((sub) => ({ sub, state: subscriptionState(sub, now) }));
-    const endLabel = (sub, state) => (state.key === "cancelled" ? formatDay(state.endedAt) : formatDay(sub.currentPeriodEnd));
 
     return (
         <>
-            {/* Desktop table */}
-            <div className="hidden md:block rounded-xl bg-white border border-gray-200 overflow-hidden">
-                <table className="w-full text-[13.5px]">
-                    <thead className="bg-gray-50 text-left text-[12px] text-gray-500">
-                        <tr>
-                            <th className="px-4 py-2.5 font-medium">Plan</th>
-                            <th className="px-4 py-2.5 font-medium">Started</th>
-                            <th className="px-4 py-2.5 font-medium">Renews / ends</th>
-                            <th className="px-4 py-2.5 font-medium">Status</th>
-                            <th className="px-4 py-2.5 font-medium text-right">
-                                <span className="sr-only">Actions</span>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                        {rows.map(({ sub, state }) => (
-                            <tr key={sub._id} className="align-middle">
-                                <td className="px-4 py-3.5">
-                                    <p className="font-semibold text-gray-950">{sub.planName}</p>
-                                    <p className="text-[12.5px] text-gray-500">
-                                        {sub.periodLabel} · {formatUsd(sub.unitPrice)}/mo
-                                    </p>
-                                </td>
-                                <td className="px-4 py-3.5 text-gray-700 whitespace-nowrap">{formatDay(sub.startedAt)}</td>
-                                <td className="px-4 py-3.5 whitespace-nowrap">
-                                    <p className="text-gray-900">{endLabel(sub, state)}</p>
-                                    <p className="text-[12.5px] text-gray-500">{daysLeftText(state)}</p>
-                                </td>
-                                <td className="px-4 py-3.5">
-                                    <StateBadge state={state} />
-                                </td>
-                                <td className="px-4 py-3.5 text-right">
-                                    <div className="inline-flex justify-end">
-                                        <RenewAction subscription={sub} catalog={catalog} />
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-
-            {/* Phones */}
-            <ul className="md:hidden space-y-3">
-                {rows.map(({ sub, state }) => (
-                    <li key={sub._id} className="rounded-xl bg-white border border-gray-200 p-4">
-                        <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                                <p className="text-[15px] font-semibold text-gray-950">{sub.planName}</p>
-                                <p className="text-[12.5px] text-gray-500">
-                                    {sub.periodLabel} · {formatUsd(sub.unitPrice)}/mo
-                                </p>
-                            </div>
-                            <StateBadge state={state} />
-                        </div>
-                        <dl className="mt-3 grid grid-cols-2 gap-3 text-[13px]">
-                            <div>
-                                <dt className="text-gray-500">Started</dt>
-                                <dd className="font-medium text-gray-900">{formatDay(sub.startedAt)}</dd>
-                            </div>
-                            <div>
-                                <dt className="text-gray-500">Renews / ends</dt>
-                                <dd className="font-medium text-gray-900">{endLabel(sub, state)}</dd>
-                                <dd className="text-[12px] text-gray-500">{daysLeftText(state)}</dd>
-                            </div>
-                        </dl>
-                        <div className="mt-3 pt-3 border-t border-gray-100">
-                            <RenewAction subscription={sub} catalog={catalog} />
-                        </div>
-                    </li>
+            <ul className="space-y-3 xl:grid xl:grid-cols-2 xl:gap-4 xl:space-y-0">
+                {subscriptions.map((sub) => (
+                    <SubscriptionCard key={sub._id} sub={sub} catalog={catalog} now={now} />
                 ))}
             </ul>
-
-            <p className="mt-4 text-[13px] text-gray-500">
+            <p className="mt-5 text-[13px] text-gray-500">
                 Want to cancel or change something about your plan?{" "}
-                <Link href="/dashboard/messages" className="font-medium text-[#1747A6] hover:underline">
+                <Link href="/dashboard/messages" className="font-semibold text-gray-900 underline underline-offset-2 hover:text-[#1747A6]">
                     Send us a message
                 </Link>
                 .
@@ -106,13 +119,13 @@ async function SubscriptionList({ user }) {
     );
 }
 
-const ListSkeleton = () => <div className="h-48 rounded-xl bg-white border border-gray-200 animate-pulse" aria-hidden="true" />;
+const ListSkeleton = () => <div className="h-64 rounded-xl bg-white border border-gray-200 animate-pulse" aria-hidden="true" />;
 
 export default async function SubscriptionsPage() {
     const { user } = await requireSession();
     return (
         <>
-            <PageTitle title="Subscriptions" description="Your plans, renewal dates and status. Dates are in US Eastern time." />
+            <PageTitle title="Subscriptions" description="Your plans, renewal dates and status." />
             <Suspense fallback={<ListSkeleton />}>
                 <SubscriptionList user={user} />
             </Suspense>

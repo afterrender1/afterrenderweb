@@ -155,7 +155,7 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
             )}
 
             <main className="relative flex-1 min-w-0 bg-[#F6F7F9] lg:-ml-8 lg:rounded-l-[32px] lg:shadow-[-12px_0_32px_-16px_rgba(0,0,0,0.35)]">
-                <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-10 py-6 sm:py-9">
+                <div className="mx-auto w-full max-w-5xl xl:max-w-6xl 2xl:max-w-[88rem] px-4 sm:px-6 lg:px-10 py-6 sm:py-9">
                     {alertSlot}
                     {children}
                 </div>
