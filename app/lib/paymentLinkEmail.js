@@ -48,7 +48,7 @@ export function buildPaymentLinkEmail(request, { message, paymentUrl }) {
 
     const html = `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your payment link</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your invoice</title></head>
 <body style="margin:0;padding:0;background:#f4f4f2">
 <div style="background:#f4f4f2;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto">
@@ -57,10 +57,10 @@ export function buildPaymentLinkEmail(request, { message, paymentUrl }) {
       ${paragraphs(message)}
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px">
         <tr><td style="border-radius:8px;background:#111827">
-          <a href="${url}" target="_blank" rel="noopener" style="display:inline-block;padding:13px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">Complete payment &rarr;</a>
+          <a href="${url}" target="_blank" rel="noopener" style="display:inline-block;padding:13px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">View invoice</a>
         </td></tr>
       </table>
-      <p style="margin:0 0 22px;font-size:12px;line-height:1.5;color:#6b7280">Button not working? Copy this link into your browser:<br><a href="${url}" style="color:#2563eb;word-break:break-all">${url}</a></p>
+      <p style="margin:0 0 22px;font-size:12px;line-height:1.5;color:#6b7280">Direct invoice link:<br><a href="${url}" style="color:#2563eb;word-break:break-all">${url}</a></p>
 
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #ececea;padding-top:6px">
         ${rows}
@@ -82,7 +82,7 @@ export function buildPaymentLinkEmail(request, { message, paymentUrl }) {
     const text = [
         message,
         "",
-        `Complete your payment: ${paymentUrl}`,
+        `View your invoice: ${paymentUrl}`,
         "",
         ...orderLines(request).map(([k, v]) => `${k}: ${v}`),
         `Total: ${formatUsd(request.total)}`,

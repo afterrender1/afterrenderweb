@@ -82,11 +82,11 @@ export function validateAccessEmail(input = {}) {
 export const accessEmailDefaults = (r) => ({
     to: r.email,
     password: generatePassword(),
-    subject: "Payment confirmed: your AfterRender dashboard login",
+    subject: "Welcome to AfterRender: your dashboard login",
     message: [
         `Hi ${r.firstName},`,
         "",
-        `Thank you for your payment! We've received ${formatUsd(r.total)} for your ${r.itemName} (${requestBillingText(r)}), and your membership is now active.`,
+        `Thanks for getting started with AfterRender. Your invoice of ${formatUsd(r.total)} for the ${r.itemName} (${requestBillingText(r)}) is settled, and your membership is now active.`,
         "",
         "Your AfterRender dashboard is ready. Use the login details below to sign in.",
     ].join("\n"),

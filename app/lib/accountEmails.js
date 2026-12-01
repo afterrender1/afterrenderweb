@@ -65,7 +65,7 @@ export function buildAccessEmail(request, { message, email, password, loginUrl }
           ${row("Login page", loginUrl)}
         </table>
       </div>
-      ${button(loginUrl, "Log in to your dashboard &rarr;")}
+      ${button(loginUrl, "Log in to your dashboard")}
       <p style="margin:12px 0 22px;font-size:13px;line-height:1.6;color:#4b5563">${escapeHtml(DASHBOARD_NOTE)}</p>
 
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #ececea">
@@ -78,7 +78,7 @@ export function buildAccessEmail(request, { message, email, password, loginUrl }
           <td style="padding:4px 0;font-size:13px;color:#111827;text-align:right">${escapeHtml(requestBillingText(request))}</td>
         </tr>
         <tr>
-          <td style="padding:4px 0;font-size:13px;color:#6b7280">Amount paid</td>
+          <td style="padding:4px 0;font-size:13px;color:#6b7280">Invoice total</td>
           <td style="padding:4px 0;font-size:14px;font-weight:700;color:#111827;text-align:right">${escapeHtml(formatUsd(request.total))}</td>
         </tr>
       </table>
@@ -96,13 +96,13 @@ export function buildAccessEmail(request, { message, email, password, loginUrl }
         "",
         `Plan: ${request.itemName}`,
         `Billing: ${requestBillingText(request)}`,
-        `Amount paid: ${formatUsd(request.total)}`,
+        `Invoice total: ${formatUsd(request.total)}`,
         "",
         "Welcome aboard,",
         "The AfterRender Team",
     ].join("\n");
 
-    return { html: layout("Payment confirmed", body), text };
+    return { html: layout("Welcome to AfterRender", body), text };
 }
 
 export function buildResetPasswordEmail({ name, url }) {
@@ -110,7 +110,7 @@ export function buildResetPasswordEmail({ name, url }) {
     const body = `
       <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937">Hi ${escapeHtml(first)},</p>
       <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937">We received a request to reset the password for your AfterRender dashboard. Click the button below to choose a new one. The link expires in 1 hour.</p>
-      ${button(url, "Reset password &rarr;")}
+      ${button(url, "Reset password")}
       <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#4b5563">If you didn't ask for this, you can ignore this email. Your password won't change.</p>`;
     const text = [
         `Hi ${first},`,
