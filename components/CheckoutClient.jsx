@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, AtSign, Check, Loader2, Lock, House, MonitorPlay, Smartphone, Sparkles } from "lucide-react";
+import { ArrowRight, AtSign, Check, ChevronRight, Loader2, Lock, House, MonitorPlay, Repeat, Smartphone, Sparkles, X } from "lucide-react";
 import { Plus_Jakarta_Sans } from "@/app/lib/fonts";
 import { BILLING_PERIODS } from "@/app/lib/pricingPlans";
 import { checkoutHref, formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/checkout";
@@ -116,7 +116,94 @@ function Includes({ item }) {
   );
 }
 
-@@SUMMARY@@
+const Row = ({ label, children, strong, muted }) => (
+  <div className={`flex items-baseline justify-between gap-3 ${strong ? "text-[16px]" : "text-[14px]"}`}>
+    <span className={strong ? "font-semibold text-gray-950" : "text-gray-500"}>{label}</span>
+    <span className={`text-right tabular-nums ${strong ? "font-bold text-gray-950" : muted ? "text-gray-500" : "text-gray-900"}`}>{children}</span>
+  </div>
+);
+
+// Subtotal (before any offer), the offer discount, and the total: all from the real price
+const totalsOf = (item) => {
+  const isSub = item.type === "subscription";
+  const subtotal = isSub ? item.basePrice * item.months : item.total;
+  return { subtotal, discount: Math.max(0, subtotal - item.total) };
+};
+
+// Left panel: what's being bought. The billing period can be changed here.
+function OrderSummary({ item, plan, pricingOpts, onPeriodChange, submitting }) {
+  const isSub = item.type === "subscription";
+  const Icon = isSub ? Repeat : PACKAGE_ICONS[item.kind] || Sparkles;
+  const { subtotal, discount } = totalsOf(item);
+  const description = isSub ? plan?.description : item.description;
+
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-gray-950">Order summary</h1>
+        <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-gray-200/70 text-[12px] font-medium text-gray-600">1 item</span>
+      </div>
+
+      <div className="mt-5 rounded-xl bg-white border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-4 sm:p-5">
+        <div className="flex gap-4">
+          <span className="grid place-items-center size-14 sm:size-16 shrink-0 rounded-xl bg-gradient-to-br from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]">
+            <Icon className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={2} aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-[16px] sm:text-[17px] font-semibold text-gray-950 leading-snug">{item.name}</h2>
+              <div className="text-right shrink-0">
+                {item.discountPercent > 0 && (
+                  <p className="text-[12.5px] text-gray-400 line-through tabular-nums">
+                    <span className="sr-only">Regular price </span>
+                    {formatUsd(item.basePrice)}
+                  </p>
+                )}
+                <p className="text-[17px] sm:text-[18px] font-bold text-gray-950 tabular-nums leading-tight">{formatUsd(item.unitPrice)}</p>
+                <p className="text-[12px] text-gray-500">{isSub ? "per month" : "one-time"}</p>
+              </div>
+            </div>
+            {description && <p className="mt-0.5 text-[13px] text-gray-500">{description}</p>}
+            {item.discountPercent > 0 && (
+              <span className="mt-2 inline-flex items-center h-5 px-2 rounded-md bg-emerald-50 text-[11.5px] font-semibold text-emerald-700">{item.discountPercent}% off</span>
+            )}
+          </div>
+        </div>
+
+        {isSub && (
+          <div className="mt-4">
+            <p className="mb-1.5 text-[12.5px] font-medium text-gray-600">Billing period</p>
+            <PeriodSwitch planId={item.id} activeId={item.periodId} onChange={onPeriodChange} pricingOpts={pricingOpts} disabled={submitting} />
+          </div>
+        )}
+
+        <div className="mt-4 pt-4 border-t border-gray-100">
+          <Includes item={item} />
+        </div>
+      </div>
+
+      {/* Totals */}
+      <div className="mt-4 rounded-xl bg-white border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-4 sm:p-5 space-y-2.5">
+        {isSub && item.months > 1 && <Row label={`${formatUsd(item.unitPrice)} × ${item.months} months`}>{formatUsd(item.total)}</Row>}
+        <Row label="Subtotal">{formatUsd(subtotal)}</Row>
+        {discount > 0 && <Row label={`Discount (${item.discountPercent}% off)`}>−{formatUsd(discount)}</Row>}
+        <Row label="Billing" muted>
+          {item.billingCycle}
+        </Row>
+        <div className="pt-3 mt-1 border-t border-gray-100">
+          <Row label="Total" strong>
+            {formatUsd(item.total)}
+          </Row>
+        </div>
+      </div>
+
+      <div className="mt-5 rounded-xl bg-white/70 border border-gray-200 px-4 py-3.5">
+        <p className="text-[12.5px] font-semibold text-gray-800">About monthly averages</p>
+        <p className="mt-1 text-[12.5px] leading-relaxed text-gray-600">{NOTICE}</p>
+      </div>
+    </div>
+  );
+}
 /* ---------- After checkout ---------- */
 
 function SuccessModal({ result }) {
@@ -315,4 +402,154 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
     }
   };
 
-@@PAGE@@
+  const shell = (children) => <section className={`${jakarta.className} relative px-4 sm:px-6 lg:px-0 pt-24 sm:pt-28 pb-12 lg:pb-0 lg:pt-0 lg:min-h-screen`}>{children}</section>;
+
+  if (!item) return shell(<div className="pt-2 lg:pt-32 lg:pb-20"><NoPlanView /></div>);
+
+  const plan = item.type === "subscription" ? PLANS.find((p) => p.id === item.id) : null;
+  const backHref = item.type === "subscription" ? "/pricing" : "/pricing/on-demand#packages";
+  const locked = submitting || Boolean(result);
+  const { subtotal, discount } = totalsOf(item);
+  const field = (name) => ({
+    id: name,
+    name,
+    value: values[name],
+    onChange,
+    onBlur,
+    disabled: locked,
+    readOnly: lockedFields.has(name),
+    title: lockedFields.has(name) ? "From your AfterRender account" : undefined,
+    "aria-invalid": Boolean(errorFor(name)) || undefined,
+    "aria-describedby": errorFor(name) ? `${name}-error` : undefined,
+  });
+
+  return shell(
+    <div className="lg:grid lg:grid-cols-2 lg:min-h-screen">
+      {/* Left: order summary */}
+      <div className="lg:bg-[#F6F7F9] lg:flex lg:justify-end lg:px-10 xl:px-16 lg:pt-28 lg:pb-16">
+        <div className="w-full lg:max-w-[540px]">
+          <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-[13px]">
+            <Link href={backHref} aria-label="Back to pricing" className="grid place-items-center size-8 rounded-full border border-gray-200 bg-white text-gray-600 hover:text-gray-950 hover:border-gray-300 transition-colors">
+              <X className="w-4 h-4" aria-hidden="true" />
+            </Link>
+            <span className="h-4 w-px bg-gray-300" aria-hidden="true" />
+            <Link href={backHref} className="text-gray-500 hover:text-gray-900 transition-colors">
+              {item.type === "subscription" ? "Pricing" : "On Demand"}
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-gray-400" aria-hidden="true" />
+            <span className="font-medium text-gray-950">Checkout</span>
+          </nav>
+
+          <OrderSummary item={item} plan={plan} pricingOpts={pricingOpts} onPeriodChange={changePeriod} submitting={submitting} />
+        </div>
+      </div>
+
+      {/* Right: details + pay */}
+      <div className="mt-8 lg:mt-0 lg:bg-white lg:flex lg:justify-start lg:px-10 xl:px-16 lg:pt-28 lg:pb-16 lg:border-l lg:border-gray-100">
+        <form id="checkout-form" onSubmit={onSubmit} noValidate className="relative w-full lg:max-w-[480px] rounded-xl lg:rounded-none bg-white lg:bg-transparent border border-gray-200 lg:border-0 p-5 sm:p-6 lg:p-0">
+          <h2 className="text-[20px] font-bold tracking-tight text-gray-950">Your details</h2>
+          <p className="mt-1 text-[13.5px] text-gray-500">
+            {account ? "These come from your AfterRender account." : "Add your details and we'll email you an invoice link."}
+          </p>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <Field id="firstName" label="First name" required error={errorFor("firstName")}>
+              <input {...field("firstName")} type="text" autoComplete="given-name" maxLength={60} className={inputClass(errorFor("firstName"))} />
+            </Field>
+            <Field id="lastName" label="Last name" required error={errorFor("lastName")}>
+              <input {...field("lastName")} type="text" autoComplete="family-name" maxLength={60} className={inputClass(errorFor("lastName"))} />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field id="email" label="Email address" required error={errorFor("email")}>
+                <input
+                  {...field("email")}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  placeholder="you@company.com"
+                  maxLength={200}
+                  className={inputClass(errorFor("email"))}
+                />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field id="phone" label="Phone number" required error={errorFor("phone")}>
+                <input {...field("phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 555 123 4567" maxLength={30} className={inputClass(errorFor("phone"))} />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field id="instagram" label="Instagram handle" optional error={errorFor("instagram")}>
+                <div className="relative">
+                  <AtSign className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
+                  <input
+                    {...field("instagram")}
+                    type="text"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="yourbrand"
+                    maxLength={100}
+                    className={`${inputClass(errorFor("instagram"))} pl-9`}
+                  />
+                </div>
+              </Field>
+            </div>
+          </div>
+
+          {/* Honeypot for bots: hidden from people and screen readers. The name and label are deliberately
+              nothing browsers autofill (a field called "company" got autofilled and blocked real orders). */}
+          <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+            <label htmlFor="ar_check">Leave this empty</label>
+            <input id="ar_check" name="ar_check" type="text" tabIndex={-1} autoComplete="one-time-code" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+          </div>
+
+          <div className="mt-6 pt-5 border-t border-gray-100 space-y-2.5">
+            <Row label="Subtotal">{formatUsd(subtotal)}</Row>
+            {discount > 0 && <Row label={`Discount (${item.discountPercent}% off)`}>−{formatUsd(discount)}</Row>}
+            <Row label="Total" strong>
+              {formatUsd(item.total)}
+            </Row>
+          </div>
+
+          {error && (
+            <p role="alert" className="mt-4 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-[13px] text-red-800">
+              {error}
+            </p>
+          )}
+
+          {conflict ? (
+            <div className="mt-5 rounded-lg bg-amber-50 border border-amber-200 px-3.5 py-3">
+              <p className="text-[13.5px] font-semibold text-amber-900">{conflict.type === "active_plan" ? "You already have this plan" : "This order is already in progress"}</p>
+              <p className="mt-1 text-[13px] text-amber-900/85">{conflict.message}</p>
+              <Link href="/dashboard/subscriptions" className="mt-3 inline-flex items-center justify-center h-9 px-3.5 rounded-lg bg-gray-950 text-white text-[13px] font-semibold hover:bg-black">
+                Go to my dashboard
+              </Link>
+            </div>
+          ) : (
+            <>
+              <button
+                type="submit"
+                disabled={!canSubmit || submitting || Boolean(result)}
+                aria-describedby={!canSubmit ? "checkout-hint" : undefined}
+                className="mt-5 flex items-center justify-center gap-2 w-full h-12 rounded-lg text-[15px] font-bold transition-all duration-200 bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] shadow-[0_8px_20px_-10px_rgba(72,162,255,0.8)] hover:brightness-105 hover:-translate-y-px active:translate-y-0 active:scale-[0.99] disabled:bg-none disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Lock className="w-4 h-4" aria-hidden="true" />}
+                {submitting ? "Placing your order…" : `Checkout · ${formatUsd(item.total)}`}
+              </button>
+              <p id="checkout-hint" className="mt-3 text-center text-[12.5px] text-gray-500">
+                {canSubmit || submitting
+                  ? "No payment now. We'll email you an invoice link."
+                  : missing > 0
+                    ? `Fill in ${missing} more required field${missing === 1 ? "" : "s"} to continue.`
+                    : "Fix the highlighted fields to continue."}
+              </p>
+            </>
+          )}
+        </form>
+      </div>
+
+      {result && <SuccessModal result={result} />}
+    </div>
+  );
+}
