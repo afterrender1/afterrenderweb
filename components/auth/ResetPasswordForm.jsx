@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/app/lib/authClient";
 import { PASSWORD_MIN, passwordProblem } from "@/app/lib/account";
 import { Field, PasswordInput, SubmitButton, Notice } from "./fields";
+import styles from "./LoginShell.module.css";
 
 export default function ResetPasswordForm({ token }) {
     const router = useRouter();
@@ -20,7 +21,7 @@ export default function ResetPasswordForm({ token }) {
                 <Notice>This reset link is invalid or has expired.</Notice>
                 <Link
                     href="/forgot-password"
-                    className="flex items-center justify-center w-full h-10 rounded-lg bg-[#1747A6] text-white text-[14px] font-semibold hover:bg-[#123C8F] transition-colors"
+                    className={styles.recoveryLink}
                 >
                     Request a new link
                 </Link>

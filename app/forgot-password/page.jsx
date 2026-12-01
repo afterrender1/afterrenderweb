@@ -1,5 +1,5 @@
 import Link from "next/link";
-import AuthShell from "@/components/auth/AuthShell";
+import LoginShell from "@/components/auth/LoginShell";
 import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
 import { pageMetadata } from "@/app/lib/seo";
 
@@ -12,12 +12,12 @@ export const metadata = pageMetadata({
 
 export default function ForgotPasswordPage() {
     return (
-        <AuthShell
+        <LoginShell
             title="Reset your password"
             subtitle="Enter your account email and we'll send you a link to choose a new password."
-            footer={<>Remembered it? <Link href="/login" className="font-medium text-[#1747A6] hover:underline">Log in</Link></>}
+            footer={<>Remembered it? <Link href="/login">Log in</Link></>}
         >
             <ForgotPasswordForm />
-        </AuthShell>
+        </LoginShell>
     );
 }

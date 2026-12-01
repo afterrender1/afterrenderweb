@@ -1,5 +1,5 @@
 import Link from "next/link";
-import AuthShell from "@/components/auth/AuthShell";
+import LoginShell from "@/components/auth/LoginShell";
 import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
 import { pageMetadata } from "@/app/lib/seo";
 
@@ -15,12 +15,12 @@ export default async function ResetPasswordPage({ searchParams }) {
     const { token, error } = await searchParams;
     const valid = typeof token === "string" && token && !error;
     return (
-        <AuthShell
+        <LoginShell
             title="Choose a new password"
             subtitle="You'll be signed out of other devices after the change."
-            footer={<Link href="/login" className="font-medium text-[#1747A6] hover:underline">Back to log in</Link>}
+            footer={<Link href="/login">Back to log in</Link>}
         >
             <ResetPasswordForm token={valid ? token : ""} />
-        </AuthShell>
+        </LoginShell>
     );
 }

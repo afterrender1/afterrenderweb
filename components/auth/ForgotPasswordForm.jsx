@@ -43,10 +43,10 @@ export default function ForgotPasswordForm() {
                 <Notice type="success">
                     If an account exists for <span className="font-semibold break-all">{sentTo}</span>, a reset link is on its way. It expires in 1 hour.
                 </Notice>
-                <p className="text-[13px] text-gray-500">Didn&apos;t get it? Check your spam folder, or try again in a few minutes.</p>
+                <p className="text-sm leading-relaxed text-gray-500">Didn&apos;t get it? Check your spam folder, or try again in a few minutes.</p>
                 <Link
                     href="/login"
-                    className="flex items-center justify-center w-full h-10 rounded-lg border border-gray-300 bg-white text-[14px] font-semibold text-gray-900 hover:bg-gray-50 transition-colors"
+                    className="flex items-center justify-center w-full min-h-11 rounded-[9px] border border-gray-300 bg-white text-[14px] font-semibold text-gray-900 hover:bg-gray-50 transition-colors"
                 >
                     Back to log in
                 </Link>

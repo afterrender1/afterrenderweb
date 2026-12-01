@@ -1,0 +1,230 @@
+.page {
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+    background: #fff;
+    color: #17191d;
+    -webkit-font-smoothing: antialiased;
+}
+
+.header {
+    display: flex;
+    width: 100%;
+    max-width: 1280px;
+    min-height: 64px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-inline: auto;
+    padding: 16px 32px;
+}
+
+.homeLink {
+    color: #555b65;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-underline-offset: 4px;
+}
+
+.homeLink:hover {
+    color: #17191d;
+    text-decoration: underline;
+}
+
+.content {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 20px 64px;
+}
+
+.card {
+    width: 100%;
+    max-width: 400px;
+    overflow-wrap: anywhere;
+    border: 1px solid #e1e4e8;
+    border-radius: 18px;
+    background: #fff;
+    padding: 28px;
+    box-shadow: 0 4px 20px #18222e04, 0 1px 3px #18222e03;
+}
+
+.intro {
+    text-align: center;
+}
+
+.logo {
+    display: inline-flex;
+    width: 184px;
+    min-height: 60px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: transparent;
+    padding: 10px 16px;
+}
+
+.logo img {
+    display: block;
+    width: 152px;
+    height: auto;
+}
+
+.intro h1 {
+    margin-top: 20px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.25;
+}
+
+.intro p {
+    max-width: 310px;
+    margin: 8px auto 0;
+    color: #666c76;
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.form {
+    margin-top: 24px;
+}
+
+.form form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.form form > * {
+    margin-block: 0;
+}
+
+.form label {
+    color: #30343b;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.form input {
+    height: 44px;
+    border-radius: 9px;
+    padding-left: 14px;
+    font-size: 1rem;
+}
+
+.form input:not([aria-invalid="true"]) {
+    border-color: #dfe2e6;
+}
+
+.form input:not([aria-invalid="true"]):hover {
+    border-color: #aeb5bf;
+}
+
+.form input:not([aria-invalid="true"]):focus {
+    border-color: #343b46;
+    --tw-ring-color: #34405414;
+}
+
+.form input::placeholder {
+    color: #707783;
+}
+
+.form button[type="button"] {
+    right: 4px;
+    width: 40px;
+    height: 40px;
+    color: #707783;
+}
+
+.form a {
+    color: #343b46;
+    font-size: 0.8125rem;
+    text-underline-offset: 4px;
+}
+
+.form button[type="submit"],
+.form a.recoveryLink {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 2px;
+    appearance: none;
+    border: 0;
+    border-radius: 9px;
+    background: linear-gradient(to right, #48a2ff, #c9e4ff);
+    color: #0a2540;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    background-clip: border-box;
+    box-shadow: none;
+}
+
+.form button[type="submit"]:hover:not(:disabled),
+.form a.recoveryLink:hover {
+    background: linear-gradient(to right, #48a2ff, #c9e4ff);
+    filter: brightness(1.05);
+}
+
+.form button[type="submit"]:active:not(:disabled),
+.form a.recoveryLink:active {
+    background: linear-gradient(to right, #48a2ff, #c9e4ff);
+    filter: brightness(0.98);
+}
+
+.form button[type="submit"]:disabled {
+    opacity: 0.6;
+}
+
+.recoveryLink {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 16px;
+    text-align: center;
+}
+
+.page a:focus-visible,
+.page button:focus-visible {
+    outline: 3px solid #4c92da;
+    outline-offset: 4px;
+}
+
+.footer {
+    margin-top: 22px;
+    border-top: 1px solid #eceef1;
+    padding-top: 18px;
+    color: #666c76;
+    font-size: 0.875rem;
+    line-height: 1.8;
+    text-align: center;
+}
+
+.footer a {
+    margin-left: 4px;
+    color: #17191d;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: #c3c7ce;
+    transition: text-decoration-color 150ms;
+}
+
+.footer a:hover {
+    text-decoration-color: #17191d;
+}
+
+@media (max-width: 480px) {
+    .header {
+        padding: 16px 24px;
+    }
+
+    .content {
+        padding: 16px 16px 48px;
+    }
+
+    .card {
+        border-radius: 16px;
+        padding: 26px 24px;
+    }
+}
