@@ -3,7 +3,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, X } from "lucide-react";
 import { formatUsd } from "@/app/lib/checkout";
+import { useSWRConfig } from "swr";
 import { useToast } from "./Toaster";
+import { KEYS } from "./swr";
 
 const PERIODS = [
     { id: "monthly", label: "Monthly" },
@@ -13,6 +15,7 @@ const PERIODS = [
 
 function RenewalModal({ subscription, catalog, onClose }) {
     const router = useRouter();
+    const { mutate } = useSWRConfig();
     const toast = useToast();
     const [planId, setPlanId] = useState(subscription.planId);
     const [periodId, setPeriodId] = useState(subscription.periodId);
@@ -47,6 +50,8 @@ function RenewalModal({ subscription, catalog, onClose }) {
             if (!res.ok || !data?.success) throw new Error(data?.error || "We couldn't send your request. Please try again.");
             toast.success(data.existing ? "You already have a renewal in progress. We'll email your invoice shortly." : "Renewal requested. We'll email your invoice shortly.");
             onClose();
+            // Refresh the cached plans and the banners
+            mutate(KEYS.billing);
             router.refresh();
         } catch (err) {
             setError(err.message === "Failed to fetch" ? "We couldn't reach the server. Check your connection and try again." : err.message);

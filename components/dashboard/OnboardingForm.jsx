@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { AtSign } from "lucide-react";
 import { YES_NO_QUESTIONS, ONBOARDING_LIMITS, validateOnboarding } from "@/app/lib/onboarding";
 import { Field, TextInput, SubmitButton, Notice } from "@/components/auth/fields";
+import { useSWRConfig } from "swr";
 import { useToast } from "./Toaster";
+import { KEYS } from "./swr";
 
 function YesNo({ question, value, onChange, error, disabled }) {
     const errorId = `${question.id}-error`;
@@ -52,6 +54,7 @@ function YesNo({ question, value, onChange, error, disabled }) {
 
 export default function OnboardingForm({ defaultInstagram = "" }) {
     const router = useRouter();
+    const { mutate } = useSWRConfig();
     const toast = useToast();
     const [values, setValues] = useState({
         wantsShorts: "",
@@ -97,6 +100,7 @@ export default function OnboardingForm({ defaultInstagram = "" }) {
             }
             if (res.status === 409) {
                 // Already on file: show the unlocked page
+                mutate(KEYS.edits);
                 router.refresh();
                 return;
             }
@@ -108,6 +112,7 @@ export default function OnboardingForm({ defaultInstagram = "" }) {
             }
             // Re-renders the page and the sidebar: "Your edits" unlocks
             toast.success("Thanks! Your brief is in and Your edits is unlocked.");
+            mutate(KEYS.edits);
             router.refresh();
         } catch {
             setError("We couldn't reach the server. Check your connection and try again.");

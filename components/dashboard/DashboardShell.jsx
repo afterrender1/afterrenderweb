@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, Clapperboard, Repeat, Receipt, UserRound, MessageSquare, Menu, X } from "lucide-react";
 import SignOutButton from "./SignOutButton";
 import { ToastProvider } from "./Toaster";
+import { DashboardSWR, Prefetch } from "./swr";
 
 const SECTIONS = [
     {
@@ -109,6 +110,8 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
     }, [drawerOpen]);
 
     return (
+        <DashboardSWR>
+        <Prefetch />
         <ToastProvider>
         <div className="min-h-dvh bg-[#F6F7F9] text-gray-950 lg:flex">
             <aside className="hidden lg:block relative w-[17.5rem] shrink-0 h-dvh sticky top-0 text-white">
@@ -162,5 +165,6 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
             </main>
         </div>
         </ToastProvider>
+        </DashboardSWR>
     );
 }

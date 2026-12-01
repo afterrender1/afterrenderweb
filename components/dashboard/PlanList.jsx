@@ -1,9 +1,10 @@
+"use client";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getBilling, getRenewalCatalog } from "@/app/lib/customer";
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { daysLeftText, formatDay, subscriptionState } from "@/app/lib/subscriptions";
 import { StateBadge, InvoiceStatus, InvoiceLink, RenewAction } from "./billingUi";
+import { useBilling } from "./swr";
 
 const Card = ({ children }) => <li className="rounded-xl bg-white border border-gray-200 p-4 sm:p-5">{children}</li>;
 
@@ -15,17 +16,23 @@ const Fact = ({ label, children }) => (
 );
 
 // Dashboard overview: subscriptions, On Demand packages and orders still waiting for payment.
-// Only the signed-in customer's own records (looked up by their session's id / email).
-export default async function PlanList({ userId, email }) {
-    let billing;
-    try {
-        billing = await getBilling(userId, email);
-    } catch (err) {
-        console.error("Dashboard: failed to load plans:", err);
-        return <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">We couldn&apos;t load your plans right now. Please refresh the page in a moment.</div>;
+// Reads the signed-in customer's own records from the SWR cache (instant on revisit, refreshed in the background).
+export default function PlanList() {
+    const { data, error, isLoading, mutate } = useBilling();
+
+    if (isLoading && !data) return <PlanListSkeleton />;
+    if (error && !data) {
+        return (
+            <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
+                We couldn&apos;t load your plans right now.{" "}
+                <button type="button" onClick={() => mutate()} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
+                    Try again
+                </button>
+            </div>
+        );
     }
 
-    const { subscriptions, packages, pendingOrders } = billing;
+    const { subscriptions = [], packages = [], pendingOrders = [], catalog = [] } = data || {};
     if (!subscriptions.length && !packages.length && !pendingOrders.length) {
         return (
             <div className="rounded-xl bg-white border border-dashed border-gray-300 p-8 text-center">
@@ -40,7 +47,6 @@ export default async function PlanList({ userId, email }) {
     }
 
     const now = new Date();
-    const catalog = subscriptions.length ? await getRenewalCatalog() : [];
 
     return (
         <ul className="space-y-3">
@@ -94,7 +100,7 @@ export default async function PlanList({ userId, email }) {
                                 </span>
                             </div>
                             <div className="mt-2 h-2 rounded-full bg-gray-100 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={p.videos} aria-valuenow={p.videosDelivered || 0}>
-                                <div className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-[#1747A6]"}`} style={{ width: `${pct}%` }} />
+                                <div className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF]"}`} style={{ width: `${pct}%` }} />
                             </div>
                         </div>
                     </Card>
