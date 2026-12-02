@@ -77,7 +77,7 @@ export default function ApplyNowPage() {
 
         {/* Booking */}
         <section id="book" className="scroll-mt-20 px-4 sm:px-6 lg:px-8 pb-16 sm:pb-28">
-          <div className="mx-auto max-w-5xl">
+          <div className="mx-auto max-w-6xl">
             <div className="mx-auto max-w-2xl text-center">
               <h2 className="text-[28px] sm:text-4xl font-extrabold tracking-tight text-gray-950 leading-tight">
                 Ready to Never Edit a <span className={`${playfair.className} italic font-normal`}>Video Again?</span>
@@ -89,7 +89,7 @@ export default function ApplyNowPage() {
             </div>
 
             <div className="mt-6 sm:mt-10 -mx-4 sm:mx-0 overflow-hidden">
-              <CalendlyEmbed url={CALENDLY_URL} className="h-[760px] sm:h-[720px]" />
+              <CalendlyEmbed url={CALENDLY_URL} className="h-[1080px] sm:h-[820px]" />
             </div>
           </div>
         </section>
