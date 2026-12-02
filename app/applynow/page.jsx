@@ -1,132 +1,78 @@
 import React from "react";
 import Script from "next/script";
+import { ArrowDown } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { Clock3, PhoneCall ,ClockFading} from "lucide-react";
 import FloatWhatsappButton from "@/components/FloatWhatsappButton";
+import ScrollToBooking from "@/components/ScrollToBooking";
+import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
 import { pageMetadata } from "@/app/lib/seo";
 
-// The old description was about book publishing (copied from another site), not video editing
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
+const playfair = Playfair_Display({ subsets: ["latin"], style: ["italic", "normal"], weight: ["400", "600", "700"] });
+
 export const metadata = pageMetadata({
   title: "Book a Free Video Editing Consultation",
   description:
-    "Book a free call with AfterRender to plan your video editing strategy: editing, storytelling, motion graphics, colour grading and sound design for your brand.",
+    "Unlimited video editing for a flat monthly fee. Book a free strategy session with AfterRender and hand off post-production for good.",
   path: "/applynow",
   keywords: ["video editing consultation", "book a call with a video editor", "video editing strategy call", "hire video editing agency"],
 });
 
-const ApplyNowPage = () => {
+const CALENDLY_URL =
+  "https://calendly.com/afterrenderagency/new-meeting?hide_landing_page_details=1&hide_gdpr_banner=1&background_color=fafafa&text_color=0a2540&primary_color=48a2ff";
+
+export default function ApplyNowPage() {
   return (
-    <div className="min-h-screen bg-[#07090E] text-white flex flex-col justify-between selection:bg-[#48A2FF]/30">
+    <div className={`${jakarta.className} min-h-screen bg-[#FAFAFA] text-gray-950 flex flex-col`}>
       <Navbar />
 
-      <main className="pt-28 sm:pt-36 pb-20 px-4 sm:px-6 lg:px-8 flex-1 max-w-7xl mx-auto w-full flex flex-col justify-center">
-        {/* Subtle Ambient Background Mesh */}
-        <div className="absolute top-20 left-1/2 -translate-x-1/2 w-full max-w-4xl h-80 bg-radial from-[#48A2FF]/10 via-[#48A2FF]/5 to-transparent blur-3xl pointer-events-none -z-10" />
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* Left Column: Calendly Embed */}
-          <div className="lg:col-span-7 order-2 lg:order-1 bg-[#0D111A]/90 border border-white/[0.08] rounded-3xl p-3 sm:p-5 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] backdrop-blur-md overflow-hidden">
-            <div
-              className="calendly-inline-widget w-full rounded-2xl overflow-hidden"
-              data-url="https://calendly.com/afterrenderagency/new-meeting?hide_landing_page_details=1&hide_gdpr_banner=1&background_color=0d111a&text_color=ffffff&primary_color=48a2ff"
-              style={{ minWidth: "320px", height: "700px" }}
-            />
-          </div>
-
-          {/* Right Column: High-End Agency Info Panel */}
-          <div className="lg:col-span-5 order-1 lg:order-2 flex flex-col">
-            <div className="bg-[#0D111A]/90 border border-white/[0.08] rounded-3xl p-6 sm:p-8 lg:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-md flex flex-col justify-between">
-              <div>
-                {/* Live Availability Status */}
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#48A2FF]/10 border border-[#48A2FF]/20 text-[#C9E4FF] text-xs font-medium mb-6">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Calendar open for this week</span>
-                </div>
-
-                {/* Main Heading */}
-                <h1
-                  className="text-2xl sm:text-3xl lg:text-[34px] font-bold text-white tracking-tight leading-[1.2] mb-4"
-                  style={{ fontFamily: "poppins" }}
-                >
-                  Let’s Plan Your{" "}
-                  <span
-                    className="text-transparent bg-clip-text bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF]"
-                    style={{ fontFamily: "michroma" }}
-                  >
-                  Video Editing Strategy
-                  </span>
-                </h1>
-
-                {/* Subtitle Description */}
-                <p className="text-gray-400 text-sm sm:text-[13px] leading-relaxed mb-8">
-                 Transform your raw footage into polished, engaging videos that capture attention and keep your audience watching. We handle everything from editing and storytelling to motion graphics, colour grading, and sound design.
-                </p>
-
-                {/* Feature Highlights Grid */}
-                <div className="space-y-3.5 mb-8">
-                  {/* Item 1 */}
-                  <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-[#48A2FF]/30 transition-colors">
-                    <div className="w-10 h-10 rounded-xl bg-[#48A2FF]/10 border border-[#48A2FF]/20 flex items-center justify-center shrink-0 text-[#48A2FF] mt-0.5">
-                      <Clock3 className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-white">
-                        30 Minute Consultation
-                      </h3>
-                      <p className="text-xs text-gray-400 mt-0.5 leading-normal">
-                        Focused 1-on-1 strategy & roadmap planning
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Item 2 */}
-                  <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-[#48A2FF]/30 transition-colors">
-                    <div className="w-10 h-10 rounded-xl bg-[#48A2FF]/10 border border-[#48A2FF]/20 flex items-center justify-center shrink-0 text-[#48A2FF] mt-0.5">
-                      <PhoneCall className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-white">
-                        Phone Call Meeting
-                      </h3>
-                      <p className="text-xs text-gray-400 mt-0.5 leading-normal">
-                        Direct conversation over phone or Zoom
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-[#48A2FF]/30 transition-colors">
-                    <div className="w-10 h-10 rounded-xl bg-[#48A2FF]/10 border border-[#48A2FF]/20 flex items-center justify-center shrink-0 text-[#48A2FF] mt-0.5">
-                      <ClockFading className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-white">
-                        24/7 WhatsApp Support
-                      </h3>
-                      <p className="text-xs text-gray-400 mt-0.5 leading-normal">
-                        Get instant answers around the clock.
-                      </p>
-                    </div>
-                  </div>
-
-             
-                </div>
-              </div>
-
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="px-4 sm:px-6 lg:px-8 pt-32 sm:pt-40 pb-16 sm:pb-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <h1 className="text-[34px] leading-[1.12] sm:text-5xl md:text-[56px] font-extrabold tracking-tight text-gray-950">
+              Unlimited Video Editing for a{" "}
+              <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>Flat Monthly Fee!</span>
+            </h1>
+            <p className="mt-6 text-[17px] sm:text-xl font-semibold text-gray-900 leading-snug">
+              High-converting videos that grow your brand without spending hours editing!
+            </p>
+            <p className="mt-3 mx-auto max-w-xl text-[15px] sm:text-base leading-relaxed text-gray-600">
+              We turn your raw footage into high-impact, retention-focused content designed to convert. You record, we handle the rest.
+            </p>
+            <div className="mt-9">
+              <ScrollToBooking className="inline-flex items-center justify-center gap-2 h-12 px-7 rounded-xl bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] text-[15px] font-bold shadow-[0_10px_24px_-12px_rgba(72,162,255,0.8)] transition-all duration-200 hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]">
+                Book a Free Strategy Session
+                <ArrowDown className="w-4 h-4" aria-hidden="true" />
+              </ScrollToBooking>
             </div>
           </div>
-        </div>
-        <FloatWhatsappButton />
+        </section>
+
+        {/* Booking */}
+        <section id="book" className="scroll-mt-20 px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">
+          <div className="mx-auto max-w-5xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="text-[28px] sm:text-4xl font-extrabold tracking-tight text-gray-950 leading-tight">
+                Ready to Never Edit a <span className={`${playfair.className} italic font-normal`}>Video Again?</span>
+              </h2>
+              <p className="mt-4 text-[15px] sm:text-base leading-relaxed text-gray-600">
+                Let&apos;s chat about your current content goals, see how our unlimited editing flow fits your routine and show you how easy it is to hand off
+                post-production for good.
+              </p>
+            </div>
+
+            <div className="mt-8 sm:mt-10 overflow-hidden">
+              <div className="calendly-inline-widget w-full" data-url={CALENDLY_URL} style={{ minWidth: "300px", height: "720px" }} />
+            </div>
+          </div>
+        </section>
       </main>
 
-      <Script
-        type="text/javascript"
-        src="https://assets.calendly.com/assets/external/widget.js"
-        strategy="lazyOnload"
-      />
-
-      <Footer />
+      <FloatWhatsappButton />
+      <Script type="text/javascript" src="https://assets.calendly.com/assets/external/widget.js" strategy="lazyOnload" />
+      <Footer theme="light" />
     </div>
   );
-};
-
-export default ApplyNowPage;
+}
