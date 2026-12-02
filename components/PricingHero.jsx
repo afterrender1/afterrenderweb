@@ -8,7 +8,7 @@ import {
   useMotionValueEvent,
 } from "framer-motion";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
-import { Check, Sparkles, Zap } from "lucide-react";
+import { Check, ChevronDown, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
 import OfferBadge from "./OfferBadge";
 import EventHeroBackdrop from "./EventHeroBackdrop";
@@ -311,6 +311,9 @@ function LiveBackdrop({ eventPromise }) {
 
 function PlanCard({ plan, period, eventPromise, index }) {
   const theme = CARD_THEMES[plan.theme];
+  // Delivery times + features start collapsed; "See features" opens them smoothly
+  const [open, setOpen] = useState(false);
+  const detailsId = `plan-details-${plan.id}`;
   const features = Array.isArray(plan.features) ? plan.features : plan.features[period.id];
 
   return (
@@ -425,6 +428,16 @@ function PlanCard({ plan, period, eventPromise, index }) {
             <p className="mt-2.5 text-center text-[12.5px] text-gray-500">Or a custom mix of both!</p>
           </div>
 
+          {/* Collapsible details (still in the page HTML, so search engines see them) */}
+          <div
+            id={detailsId}
+            inert={!open}
+            className={`!border-0 grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="divide-y divide-gray-100 border-b border-gray-100">
           <div className="py-5">
             <SectionTitle hint="On a rolling basis*">Estimated delivery times</SectionTitle>
             <div className="space-y-5">
@@ -460,6 +473,25 @@ function PlanCard({ plan, period, eventPromise, index }) {
               ))}
             </ul>
           </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="py-3">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-controls={detailsId}
+              className="group flex w-full items-center justify-center gap-1.5 h-10 rounded-[10px] text-[13.5px] font-semibold text-gray-700 hover:text-gray-950 hover:bg-gray-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#48A2FF]/40"
+            >
+              {open ? "Hide features" : "See features"}
+              <ChevronDown
+                aria-hidden="true"
+                className={`w-4 h-4 transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+              />
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -478,7 +510,7 @@ export default function PricingHero({ hideHeader = false, id = "plans", eventPro
   return (
     <section
       id={id}
-      className={`${jakarta.className} pricing-hero relative min-h-screen bg-[#FAFAFA] text-black ${
+      className={`${jakarta.className} pricing-hero relative ${hideHeader ? "" : "min-h-screen"} bg-[#FAFAFA] text-black ${
         hideHeader ? "pt-8 sm:pt-12" : "pt-32 sm:pt-36"
       } pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden flex flex-col items-center justify-center`}
     >
@@ -575,7 +607,7 @@ export default function PricingHero({ hideHeader = false, id = "plans", eventPro
       </div>
 
       {/* Plan Cards */}
-      <div className="relative z-10 w-full max-w-[520px] lg:max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch">
+      <div className="relative z-10 w-full max-w-[520px] lg:max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-start">
         {PLANS.map((plan, index) => (
           <PlanCard
             key={plan.id}

@@ -35,7 +35,7 @@ const PLAN_STYLES = {
 };
 
 // Text rows: one value per plan, in PLAN_IDS order
-const TEXT_ROWS = [
+export const TEXT_ROWS = [
   {
     label: "Editing requests",
     values: Array(3).fill({ text: "Unlimited requests & revisions", note: "One at a time, nonstop workflow" }),
@@ -54,7 +54,7 @@ const TEXT_ROWS = [
 ];
 
 // Check rows: which plans include the feature
-const CHECK_ROWS = [
+export const CHECK_ROWS = [
   { label: "Color grading", plans: ALL },
   { label: "Thumbnails / covers", plans: ALL },
   { label: "Captions", plans: ALL },

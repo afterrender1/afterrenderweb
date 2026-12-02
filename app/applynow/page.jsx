@@ -5,6 +5,11 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FloatWhatsappButton from "@/components/FloatWhatsappButton";
 import ScrollToBooking from "@/components/ScrollToBooking";
+import ShortsCoverflow from "@/components/ShortsCoverflow";
+import PricingHero from "@/components/PricingHero";
+import CompareCompact from "@/components/CompareCompact";
+import LongFormShowcase from "@/components/LongFormShowcase";
+import { getActiveEvent } from "@/app/lib/heroEvents";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
 import { pageMetadata } from "@/app/lib/seo";
 
@@ -19,10 +24,16 @@ export const metadata = pageMetadata({
   keywords: ["video editing consultation", "book a call with a video editor", "video editing strategy call", "hire video editing agency"],
 });
 
+// Prices come from the live event; refresh the page at least every 10 minutes (like /pricing)
+export const revalidate = 600;
+
 const CALENDLY_URL =
   "https://calendly.com/afterrenderagency/new-meeting?hide_landing_page_details=1&hide_gdpr_banner=1&background_color=fafafa&text_color=0a2540&primary_color=48a2ff";
 
 export default function ApplyNowPage() {
+  // Live prices / offer from admin → Events, same as /pricing. Not awaited: only the prices wait (shimmer).
+  const eventPromise = getActiveEvent();
+
   return (
     <div className={`${jakarta.className} min-h-screen bg-[#FAFAFA] text-gray-950 flex flex-col`}>
       <Navbar />
@@ -30,7 +41,7 @@ export default function ApplyNowPage() {
       <main className="flex-1">
         {/* Hero */}
         <section className="px-4 sm:px-6 lg:px-8 pt-32 sm:pt-40 pb-16 sm:pb-24">
-          <div className="mx-auto max-w-3xl text-center">
+          <div className="mx-auto max-w-7xl text-center">
             <h1 className="text-[34px] leading-[1.12] sm:text-5xl md:text-[56px] font-extrabold tracking-tight text-gray-950">
               Unlimited Video Editing for a{" "}
               <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>Flat Monthly Fee!</span>
@@ -66,6 +77,57 @@ export default function ApplyNowPage() {
             <div className="mt-8 sm:mt-10 overflow-hidden">
               <div className="calendly-inline-widget w-full" data-url={CALENDLY_URL} style={{ minWidth: "300px", height: "720px" }} />
             </div>
+          </div>
+        </section>
+        {/* Shorts showcase */}
+        <section className="px-4 sm:px-6 lg:px-8 pb-24 sm:pb-32 overflow-hidden">
+          <div className="mx-auto max-w-3xl text-center">
+            <h2 className="text-[28px] sm:text-4xl md:text-[44px] font-extrabold tracking-tight text-gray-950 leading-[1.15]">
+              We Turn Raw Video Files into Your{" "}
+              <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>
+                Highest-Converting Short-Form Assets
+              </span>
+            </h2>
+            <p className="mt-4 text-[15px] sm:text-base leading-relaxed text-gray-600">
+              Stop sacrificing your sleep.
+              <br />
+              Hand over the chaos, we&apos;ll make it scroll-stopping.
+            </p>
+          </div>
+          <div className="mt-10 sm:mt-14">
+            <ShortsCoverflow />
+          </div>
+        </section>
+        {/* Memberships: the same plan cards as /pricing */}
+        <section className="pb-8">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6 text-center">
+            <h2 className="text-[28px] sm:text-4xl md:text-[44px] font-extrabold tracking-tight text-gray-950 leading-[1.15]">
+              Month-to-Month Editing Memberships{" "}
+              <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>
+                that Move at Your Speed.
+              </span>
+            </h2>
+          </div>
+          <PricingHero hideHeader id="memberships" eventPromise={eventPromise} />
+        </section>
+
+        <CompareCompact />
+
+        {/* Long-form showcase */}
+        <section className="px-4 sm:px-6 lg:px-8 pb-24 sm:pb-32 overflow-hidden">
+          <div className="mx-auto max-w-3xl text-center">
+            <h2 className="text-[28px] sm:text-4xl md:text-[44px] font-extrabold tracking-tight text-gray-950 leading-[1.15]">
+              Rescue Your Content from{" "}
+              <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>
+                the Long-Form Graveyard
+              </span>
+            </h2>
+            <p className="mt-4 text-[15px] sm:text-base leading-relaxed text-gray-600">
+              Close the editor and step away from the keyboard. We&apos;ll make every minute count.
+            </p>
+          </div>
+          <div className="mt-10 sm:mt-14">
+            <LongFormShowcase />
           </div>
         </section>
       </main>
