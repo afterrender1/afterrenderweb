@@ -116,3 +116,32 @@ export const REAL_ESTATE_FAQS = [
     industries: true,
   },
 ];
+
+// /applynow FAQ
+export const APPLY_FAQS = [
+  {
+    question: "Is your video editing service truly unlimited?",
+    answer:
+      "Absolutely! Submit as many editing requests as you need. Our dedicated team works through your queue one project at a time, with no hidden restrictions or surprise charges.",
+  },
+  {
+    question: "How quickly will I receive my videos?",
+    answer:
+      "Our standard turnaround is 2–3 business days. Smaller edits are often delivered sooner, while priority plans include same-day delivery.",
+  },
+  {
+    question: "Can you adapt to our brand's editing style?",
+    answer:
+      "Of course! Whether you have an established visual identity or need a completely new style, our team can deliver everything from cinematic storytelling to engaging social media content and advanced visual effects.",
+  },
+  {
+    question: "Are there any file size or storage restrictions?",
+    answer:
+      "Not at all. You can share your footage and assets through your preferred cloud storage platform, including Google Drive, Dropbox, and others, without any file size restrictions from our side.",
+  },
+  {
+    question: "Why choose your service over freelancers or an in-house editor?",
+    answer:
+      "Get access to an entire dedicated editing team for less than the cost of hiring a single full-time editor. Enjoy greater productivity, consistent quality, and hassle-free collaboration without the overhead of recruitment and team management.",
+  },
+];

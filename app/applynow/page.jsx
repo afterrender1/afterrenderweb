@@ -9,9 +9,12 @@ import ShortsCoverflow from "@/components/ShortsCoverflow";
 import PricingHero from "@/components/PricingHero";
 import CompareCompact from "@/components/CompareCompact";
 import LongFormShowcase from "@/components/LongFormShowcase";
+import PricingFAQ from "@/components/PricingFAQ";
+import JsonLd from "@/components/JsonLd";
+import { APPLY_FAQS } from "@/app/lib/faqData";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
-import { pageMetadata } from "@/app/lib/seo";
+import { pageMetadata, faqJsonLd, jsonLdGraph } from "@/app/lib/seo";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 const playfair = Playfair_Display({ subsets: ["latin"], style: ["italic", "normal"], weight: ["400", "600", "700"] });
@@ -30,12 +33,22 @@ export const revalidate = 600;
 const CALENDLY_URL =
   "https://calendly.com/afterrenderagency/new-meeting?hide_landing_page_details=1&hide_gdpr_banner=1&background_color=fafafa&text_color=0a2540&primary_color=48a2ff";
 
+const applyFaqHeading = (
+  <>
+    The Questions Everyone Asks{" "}
+    <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>
+      Before They Ditch Editing.
+    </span>
+  </>
+);
+
 export default function ApplyNowPage() {
   // Live prices / offer from admin → Events, same as /pricing. Not awaited: only the prices wait (shimmer).
   const eventPromise = getActiveEvent();
 
   return (
     <div className={`${jakarta.className} min-h-screen bg-[#FAFAFA] text-gray-950 flex flex-col`}>
+      <JsonLd data={jsonLdGraph(faqJsonLd(APPLY_FAQS, "/applynow"))} />
       <Navbar />
 
       <main className="flex-1">
@@ -130,6 +143,8 @@ export default function ApplyNowPage() {
             <LongFormShowcase />
           </div>
         </section>
+
+        <PricingFAQ faqs={APPLY_FAQS} heading={applyFaqHeading} bookingTargetId="book" />
       </main>
 
       <FloatWhatsappButton />

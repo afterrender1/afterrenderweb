@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import ScrollToBooking from "./ScrollToBooking";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
 import { ChevronDown, ArrowRight } from "lucide-react";
 import { GENERAL_FAQS } from "@/app/lib/faqData";
@@ -57,11 +58,11 @@ const FAQItem = ({ question, answer, isOpen, onClick }) => {
   );
 };
 
-const PricingFAQ = () => {
+// Optional props let other pages reuse the same FAQ UI; /pricing passes none and is unchanged
+const PricingFAQ = ({ faqs = GENERAL_FAQS, heading, bookingTargetId }) => {
   const [openIndex, setOpenIndex] = useState(null);
   const [showAll, setShowAll] = useState(false);
 
-  const faqs = GENERAL_FAQS;
 
   const handleToggle = (index) => {
     setOpenIndex(openIndex === index ? null : index);
@@ -90,6 +91,10 @@ const PricingFAQ = () => {
           <div className="lg:col-span-5 flex flex-col justify-between h-full lg:sticky lg:top-32">
             <div>
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-950 tracking-tight leading-[1.15] mb-4">
+                {heading ? (
+                  heading
+                ) : (
+                  <>
                 <span>Answers to the </span>
                 <span className="block">frequently asked </span>
                 <span
@@ -97,6 +102,8 @@ const PricingFAQ = () => {
                 >
                   questions.
                 </span>
+                  </>
+                )}
               </h2>
             </div>
 
@@ -109,6 +116,13 @@ const PricingFAQ = () => {
                 Didn’t find what you were looking for? Our team is just a message
                 away.
               </p>
+              {/* On a page with its own booking widget (e.g. /applynow), scroll to it instead of leaving */}
+              {bookingTargetId ? (
+                <ScrollToBooking targetId={bookingTargetId} className="inline-flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-900 border border-gray-300/90 rounded-full px-5 py-2 text-xs font-semibold shadow-2xs hover:shadow-xs transition-all duration-200 group">
+                <span>Book a Call</span>
+                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </ScrollToBooking>
+              ) : (
               <Link
                 href="https://calendly.com/afterrenderagency/new-meeting"
                 target="_blank"
@@ -118,6 +132,7 @@ const PricingFAQ = () => {
                 <span>Book a Call</span>
                 <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
+              )}
             </div>
           </div>
 
