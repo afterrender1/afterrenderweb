@@ -27,11 +27,6 @@ const playfair = Playfair_Display({
   weight: ["400", "600", "700"],
 });
 
-const INTRO = {
-  lead: "Unlimited requests and revisions.",
-  detail: "Continuous editing on a rolling basis. As soon as you approve a request, we start the next.",
-};
-
 const BASIC_FEATURES = [
   { label: "Same editor for all projects*" },
   { label: "Same post-production manager for all projects" },
@@ -54,6 +49,7 @@ const NONSTOP_FEATURE = {
 export const PLANS = [
   {
     id: "basic",
+    pitch: "For creators & small accounts needing 12-30 short videos monthly.",
     name: "Basic",
     description: "For all kinds of content (except weddings)",
     output: [
@@ -78,6 +74,7 @@ export const PLANS = [
   },
   {
     id: "plus",
+    pitch: "For growing brands needing high volume & After Effects motion graphics.",
     name: "Plus",
     description: "For all kinds of content (including weddings)",
     output: [
@@ -100,6 +97,7 @@ export const PLANS = [
   },
   {
     id: "ultra",
+    pitch: "For heavy agencies needing same-day delivery and full production support.",
     name: "Ultra",
     description: "For all kinds of content (including weddings)",
     output: [
@@ -401,10 +399,7 @@ function PlanCard({ plan, period, eventPromise, index }) {
         {/* Body: the promise, monthly output, delivery times, features — one section each */}
         <div className="relative flex-1 px-5 min-[380px]:px-6 sm:px-7 lg:px-6 xl:px-7 pb-2 divide-y divide-gray-100">
           <div className="py-5">
-            <p className="text-[15px] font-semibold text-gray-950 tracking-tight leading-snug">
-              {INTRO.lead}
-            </p>
-            <p className="mt-1.5 text-[13.5px] leading-relaxed text-gray-600">{INTRO.detail}</p>
+            <p className="text-[15px] font-semibold text-gray-950 tracking-tight leading-snug">{plan.pitch}</p>
           </div>
 
           <div className="py-5">
