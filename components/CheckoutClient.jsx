@@ -8,6 +8,7 @@ import { Plus_Jakarta_Sans } from "@/app/lib/fonts";
 import { BILLING_PERIODS } from "@/app/lib/pricingPlans";
 import { checkoutHref, formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/checkout";
 import { PLANS } from "./PricingHero";
+import { trackPurchase } from "@/app/lib/metaPixel";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
@@ -390,6 +391,7 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
         if (data?.conflict) setConflict(data.conflict);
         throw new Error(data?.error || "Something went wrong. Please try again.");
       }
+      trackPurchase((data.item || item)?.total);
       setResult({
         item: data.item || item,
         firstName: data.firstName || values.firstName.trim(),

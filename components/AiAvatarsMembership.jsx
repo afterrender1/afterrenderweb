@@ -97,21 +97,7 @@ export default function AiAvatarsMembership() {
                 </p>
               </div>
 
-              <div className="my-5 sm:my-8">
-                <p className="mb-1 text-lg font-semibold text-slate-300 sm:mb-2 sm:text-2xl">
-                  <span className="sr-only">Regular price </span>
-                  <del className="decoration-[#FF3B3B] decoration-[3px] [text-decoration-skip-ink:none]">$999</del>
-                </p>
-                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                  <span className="text-[44px] font-semibold leading-none tracking-[-0.05em] sm:text-[64px]">$499</span>
-                  <span className="text-[13px] font-medium text-slate-300">USD / month</span>
-                </div>
-                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/15 pt-3 text-[13px] sm:mt-5 sm:pt-4">
-                  <span className="font-medium text-white">10 videos every month</span>
-                  <span aria-hidden="true" className="h-1 w-1 rounded-full bg-slate-500" />
-                  <span className="text-slate-300">No setup fees</span>
-                </div>
-              </div>
+           
 
               <div className="mt-auto">
                 <Link
@@ -121,7 +107,7 @@ export default function AiAvatarsMembership() {
                   aria-label="Subscribe to AI Lab"
                   className="group inline-flex min-h-11 sm:min-h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#0A2540] transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#48A2FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07111F]"
                 >
-                  Subscribe
+                  Book A Call
                   <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 </Link>
                 <p className="mt-2 sm:mt-3 text-center text-[11px] leading-5 text-slate-300">Pause or cancel anytime.</p>

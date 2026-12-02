@@ -30,7 +30,7 @@ export default function CompareCompact() {
   const rowHead = "px-5 sm:px-6 py-2.5 text-left font-medium text-gray-700";
 
   return (
-    <section className="px-4 sm:px-6 lg:px-8 pb-24">
+    <section className="px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
       <div className="mx-auto max-w-[960px] rounded-2xl bg-white border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
         <div className="px-5 sm:px-6 py-4 border-b border-gray-100">
           <h2 className="text-[16px] sm:text-[17px] font-semibold text-gray-950">Compare plans</h2>

@@ -6,6 +6,7 @@ import { House, MonitorPlay, Smartphone } from "lucide-react";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
 import { ON_DEMAND_PACKAGES, withPricingDefaults } from "@/app/lib/pricingPlans";
 import { checkoutHref } from "@/app/lib/checkout";
+import { trackInitiateCheckout } from "@/app/lib/metaPixel";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -102,6 +103,7 @@ export default function OnDemandPackages({ eventPromise = null }) {
 
                 <Link
                   href={checkoutHref(id)}
+                  onClick={trackInitiateCheckout}
                   className={`mt-3 flex items-center justify-center h-10 rounded-[10px] text-sm font-semibold transition-colors active:scale-[0.98] ${
                     dark
                       ? "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] hover:brightness-105"

@@ -1,11 +1,12 @@
 import React from "react";
-import Script from "next/script";
 import { ArrowDown } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FloatWhatsappButton from "@/components/FloatWhatsappButton";
 import ScrollToBooking from "@/components/ScrollToBooking";
 import ShortsCoverflow from "@/components/ShortsCoverflow";
+import ApplyTestimonials from "@/components/ApplyTestimonials";
+import CalendlyEmbed from "@/components/CalendlyEmbed";
 import PricingHero from "@/components/PricingHero";
 import CompareCompact from "@/components/CompareCompact";
 import LongFormShowcase from "@/components/LongFormShowcase";
@@ -53,7 +54,7 @@ export default function ApplyNowPage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="px-4 sm:px-6 lg:px-8 pt-32 sm:pt-40 pb-16 sm:pb-24">
+        <section className="px-4 sm:px-6 lg:px-8 pt-28 sm:pt-40 pb-14 sm:pb-24">
           <div className="mx-auto max-w-7xl text-center">
             <h1 className="text-[34px] leading-[1.12] sm:text-5xl md:text-[56px] font-extrabold tracking-tight text-gray-950">
               Unlimited Video Editing for a{" "}
@@ -75,7 +76,7 @@ export default function ApplyNowPage() {
         </section>
 
         {/* Booking */}
-        <section id="book" className="scroll-mt-20 px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">
+        <section id="book" className="scroll-mt-20 px-4 sm:px-6 lg:px-8 pb-16 sm:pb-28">
           <div className="mx-auto max-w-5xl">
             <div className="mx-auto max-w-2xl text-center">
               <h2 className="text-[28px] sm:text-4xl font-extrabold tracking-tight text-gray-950 leading-tight">
@@ -87,13 +88,13 @@ export default function ApplyNowPage() {
               </p>
             </div>
 
-            <div className="mt-8 sm:mt-10 overflow-hidden">
-              <div className="calendly-inline-widget w-full" data-url={CALENDLY_URL} style={{ minWidth: "300px", height: "720px" }} />
+            <div className="mt-6 sm:mt-10 -mx-4 sm:mx-0 overflow-hidden">
+              <CalendlyEmbed url={CALENDLY_URL} className="h-[760px] sm:h-[720px]" />
             </div>
           </div>
         </section>
         {/* Shorts showcase */}
-        <section className="px-4 sm:px-6 lg:px-8 pb-24 sm:pb-32 overflow-hidden">
+        <section className="px-4 sm:px-6 lg:px-8 pb-16 sm:pb-32 overflow-hidden">
           <div className="mx-auto max-w-3xl text-center">
             <h2 className="text-[28px] sm:text-4xl md:text-[44px] font-extrabold tracking-tight text-gray-950 leading-[1.15]">
               We Turn Raw Video Files into Your{" "}
@@ -111,6 +112,9 @@ export default function ApplyNowPage() {
             <ShortsCoverflow />
           </div>
         </section>
+
+        {/* Client results (content in app/data/applyTestimonials.json) */}
+        <ApplyTestimonials serifClass={playfair.className} />
         {/* Memberships: the same plan cards as /pricing */}
         <section className="pb-8">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 text-center">
@@ -127,7 +131,7 @@ export default function ApplyNowPage() {
         <CompareCompact />
 
         {/* Long-form showcase */}
-        <section className="px-4 sm:px-6 lg:px-8 pb-24 sm:pb-32 overflow-hidden">
+        <section className="px-4 sm:px-6 lg:px-8 pb-16 sm:pb-32 overflow-hidden">
           <div className="mx-auto max-w-3xl text-center">
             <h2 className="text-[28px] sm:text-4xl md:text-[44px] font-extrabold tracking-tight text-gray-950 leading-[1.15]">
               Rescue Your Content from{" "}
@@ -148,7 +152,6 @@ export default function ApplyNowPage() {
       </main>
 
       <FloatWhatsappButton />
-      <Script type="text/javascript" src="https://assets.calendly.com/assets/external/widget.js" strategy="lazyOnload" />
       <Footer theme="light" />
     </div>
   );

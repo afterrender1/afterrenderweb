@@ -14,6 +14,7 @@ import OfferBadge from "./OfferBadge";
 import EventHeroBackdrop from "./EventHeroBackdrop";
 import { BILLING_PERIODS, withPricingDefaults } from "@/app/lib/pricingPlans";
 import { checkoutHref } from "@/app/lib/checkout";
+import { trackInitiateCheckout } from "@/app/lib/metaPixel";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -377,6 +378,7 @@ function PlanCard({ plan, period, eventPromise, index }) {
             </Suspense>
             <Link
               href={checkoutHref(plan.id, period.id)}
+              onClick={trackInitiateCheckout}
               className={`relative overflow-hidden isolate flex items-center justify-center w-full h-12 sm:h-11 rounded-[10px] text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
                 plan.featured
                   ? "bg-[#5F6FD3] text-white hover:bg-[#5262C9] shadow-[0_1px_2px_rgba(16,24,40,0.1),0_6px_16px_-6px_rgba(95,111,211,0.6)]"

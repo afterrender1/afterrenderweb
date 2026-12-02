@@ -9,11 +9,10 @@ import { ChevronDown } from "lucide-react";
 // Add new services here; they show up in the navbar "Services" dropdown (desktop + mobile drawer)
 export const SERVICES = [
   {
-    href: "/ai-avatars",
-    title: "AI Avatars",
-    description: "Your digital twin makes videos for you, no camera needed.",
-    image: "/images/ai-avatars-images/ai-avatar.webp",
-    badge: "New",
+    href: "/pricing",
+    title: "Video Editing",
+    description: "Pro editing for reels, YouTube and ads, delivered fast.",
+    image: "/images/ai-avatars-images/video-edit.webp",
   },
   {
     href: "/website",
@@ -22,10 +21,11 @@ export const SERVICES = [
     image: "/images/ai-avatars-images/website.webp",
   },
   {
-    href: "/pricing",
-    title: "Video Editing",
-    description: "Pro editing for reels, YouTube and ads, delivered fast.",
-    image: "/images/ai-avatars-images/video-edit.webp",
+    href: "/ai-avatars",
+    title: "AI Avatars",
+    description: "Your digital twin makes videos for you, no camera needed.",
+    image: "/images/ai-avatars-images/ai-avatar.webp",
+    badge: "New",
   },
 ];
 
