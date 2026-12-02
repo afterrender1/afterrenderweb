@@ -1,12 +1,13 @@
 import React from "react";
+import Image from "next/image";
 import { Instagram, Quote } from "lucide-react";
 import TESTIMONIALS from "@/app/data/applyTestimonials.json";
 
 // Client results for /applynow. Content lives in app/data/applyTestimonials.json:
-// { image, quote, text, handle, link }. Empty image / handle are simply not shown.
+// { image, handle, link }. Empty image / handle are simply not shown.
 // Phones: a swipeable row; lg+: four columns.
 export default function ApplyTestimonials({ serifClass = "" }) {
-  const items = TESTIMONIALS.filter((t) => t.quote);
+  const items = TESTIMONIALS.filter((t) => t.image || t.handle);
   if (!items.length) return null;
 
   return (
@@ -27,26 +28,27 @@ export default function ApplyTestimonials({ serifClass = "" }) {
         {items.map((t, i) => (
           <li
             key={i}
-            className="snap-start shrink-0 w-[80%] sm:w-[320px] lg:w-auto flex flex-col items-center text-center rounded-2xl bg-white border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] px-5 pt-6 pb-5 sm:px-6"
+            className="snap-start shrink-0 w-[80%] sm:w-[320px] lg:w-auto flex flex-col items-center text-center rounded-2xl bg-white border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] px-5 py-6 sm:px-6"
           >
             {/* Photo over a soft brand-blue backdrop */}
-            <div className="relative h-32 w-32 sm:h-36 sm:w-36 shrink-0">
-              <span aria-hidden="true" className="absolute inset-3 rounded-full bg-gradient-to-br from-[#48A2FF] to-[#C9E4FF]" />
-              {t.image ? (
+            <div className="relative h-32 w-32 sm:h-36 sm:w-36 shrink-0 overflow-hidden rounded-full ring-4 ring-[#48A2FF]/15">
+              <span aria-hidden="true" className="absolute inset-0 rounded-full bg-gradient-to-br from-[#48A2FF] to-[#C9E4FF]" />
+              {t.image?.startsWith("/") ? (
+                // Local files (public/images/trusted) go through next/image: resized + WebP/AVIF instead of 2MB PNGs
+                <Image src={t.image} alt={t.handle || "Client"} fill sizes="144px" className="relative object-cover" />
+              ) : t.image ? (
                 // eslint-disable-next-line @next/next/no-img-element -- any image URL can be pasted into the JSON
-                <img src={t.image} alt={t.handle || "Client"} loading="lazy" decoding="async" className="relative h-full w-full object-contain object-bottom" />
+                <img src={t.image} alt={t.handle || "Client"} loading="lazy" decoding="async" className="relative h-full w-full rounded-full object-cover" />
               ) : (
-                <span className="absolute inset-3 grid place-items-center rounded-full text-white/90">
+                <span className="absolute inset-0 grid place-items-center rounded-full text-white/90">
                   <Quote className="w-9 h-9" fill="currentColor" strokeWidth={0} aria-hidden="true" />
                 </span>
               )}
             </div>
 
-            <p className="mt-5 text-[15px] sm:text-base font-bold leading-snug text-[#0A2540]">&ldquo;{t.quote}&rdquo;</p>
-            {t.text && <p className="mt-3 text-[13px] sm:text-[13.5px] leading-relaxed text-gray-600">{t.text}</p>}
 
             {t.handle && (
-              <div className="mt-auto pt-5">
+              <div className="mt-5">
                 {t.link ? (
                   <a
                     href={t.link}
