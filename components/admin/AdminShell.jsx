@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText, Users, CalendarClock, ChevronRight } from "lucide-react";
+import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText, Users, CalendarClock, ChevronRight, UserRound } from "lucide-react";
 import AdminLogin from "./AdminLogin";
 import { SWRConfig } from "swr";
 import { Skeleton, lockPageScroll, fetcher } from "./ui";
@@ -27,7 +27,9 @@ const NAV_GROUPS = [
         { label: "Portfolio", href: "/admin/portfolio", icon: Globe },
     ],
 ];
-const NAV_ITEMS = NAV_GROUPS.flat();
+// Pinned above "Lock Studio" at the bottom of the sidebar
+const ACCOUNT_GROUPS = [[{ label: "Profile", href: "/admin/profile", icon: UserRound }]];
+const NAV_ITEMS = [...NAV_GROUPS, ...ACCOUNT_GROUPS].flat();
 
 // /admin only matches exactly; nested pages match by prefix
 const isActive = (pathname, href) => (href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
@@ -85,9 +87,9 @@ const itemBase =
 const railItem = "md:justify-center md:px-0 lg:justify-start lg:px-3";
 
 // icon-only on the md rail, labelled on lg+ and inside the mobile drawer
-const NavLinks = ({ pathname, onNavigate, rail = false }) => (
-    <nav className="flex flex-col" aria-label="Admin">
-        {NAV_GROUPS.map((group, gi) => (
+const NavLinks = ({ pathname, onNavigate, rail = false, groups = NAV_GROUPS, ariaLabel = "Admin" }) => (
+    <nav className="flex flex-col" aria-label={ariaLabel}>
+        {groups.map((group, gi) => (
             <React.Fragment key={gi}>
                 {gi > 0 && <Divider />}
                 <div className="flex flex-col gap-0.5">
@@ -230,7 +232,10 @@ const AdminShell = ({ children }) => {
                 </div>
                 <div className="pt-3">
                     <Divider />
-                    <LockButton onClick={handleLogout} rail />
+                    <div className="flex flex-col gap-0.5">
+                        <NavLinks pathname={pathname} rail groups={ACCOUNT_GROUPS} ariaLabel="Account" />
+                        <LockButton onClick={handleLogout} rail />
+                    </div>
                 </div>
             </aside>
 
@@ -271,7 +276,10 @@ const AdminShell = ({ children }) => {
                         </div>
                         <div className="pt-3">
                             <Divider />
-                            <LockButton onClick={handleLogout} />
+                            <div className="flex flex-col gap-0.5">
+                                <NavLinks pathname={pathname} onNavigate={() => setDrawerPath(null)} groups={ACCOUNT_GROUPS} ariaLabel="Account" />
+                                <LockButton onClick={handleLogout} />
+                            </div>
                         </div>
                     </div>
                 </div>
