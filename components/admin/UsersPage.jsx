@@ -1,20 +1,29 @@
 "use client";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
     AlertCircle,
     AlertTriangle,
     ArrowRightLeft,
+    BadgeCheck,
+    Ban,
+    CalendarPlus,
+    ChevronRight,
     CircleUserRound,
     DollarSign,
     Download,
     ExternalLink,
+    FileText,
     LockKeyhole,
     Minus,
     Plus,
+    ReceiptText,
+    RotateCcw,
+    SearchX,
+    Send,
     Trash2,
     UnlockKeyhole,
     Users as UsersIcon,
-    BadgeCheck,
 } from "lucide-react";
 import {
     Panel,
@@ -43,12 +52,17 @@ import {
     labelClass,
     primaryBtn,
     secondaryBtn,
+    iconBtn,
+    iconBtnDanger,
+    ConfirmDialog,
+    OverflowMenu,
+    Tabs,
     api,
     friendlyError,
 } from "./ui";
 import { useUsers } from "./hooks";
-import { formatDate, formatFull, formatRelative, useIsDesktop } from "./shared";
-import { STATUS_LABEL, Rows, CopyValue, Muted } from "./detail";
+import { formatDate, formatFull, formatRelative, formatShort, requestHref, useIsDesktop, useUrlState } from "./shared";
+import { RequestChip, Rows, CopyValue, Muted } from "./detail";
 import { useRefreshBilling, ExtendDialog, ChangePlanDialog, CancelDialog, ResumeDialog, RenewalInvoiceFlow } from "./subscriptionActions";
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { YES_NO_QUESTIONS } from "@/app/lib/onboarding";
@@ -57,10 +71,10 @@ import { STATE_META, daysLeftText, formatDay, pendingChangeStartsAt, subscriptio
 
 const displayName = (u) => u.name || u.email;
 const num = (n) => Number(n || 0).toLocaleString("en-US");
+const plural = (n, word) => `${num(n)} ${word}${n === 1 ? "" : "s"}`;
 const TONE_DOT = { green: "bg-emerald-500", red: "bg-red-500", gray: "bg-stone-400" };
-const REQUEST_DOT = { new: "bg-blue-500", link_sent: "bg-amber-500", paid: "bg-emerald-500", cancelled: "bg-stone-400" };
-const smallBtn =
-    "inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-stone-200 bg-white text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:border-stone-300 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20";
+const smallBtn = `${secondaryBtn} !h-9 !px-3 !text-[13px]`;
+const smallPrimaryBtn = `${primaryBtn} !h-9 !px-3 !text-[13px]`;
 
 const SubState = ({ state }) => <Chip dot={TONE_DOT[STATE_META[state.key].tone]}>{STATE_META[state.key].label}</Chip>;
 
@@ -75,11 +89,23 @@ const ExternalLinkValue = ({ href }) =>
         <Muted>Not provided</Muted>
     );
 
-// The plan to show in the list: the first one that isn't cancelled
-const mainSubscription = (u, now) => u.subscriptions.map((s) => ({ s, state: subscriptionState(s, now) })).find(({ state }) => state.key !== "cancelled");
+const SectionTitle = ({ children, action }) => (
+    <div className="flex items-center justify-between gap-3 mb-3">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-400">{children}</h3>
+        {action}
+    </div>
+);
+
+// Most urgent first: renewal due, expired, active (soonest end first), ending, cancelled
+const STATE_ORDER = { renewal_due: 0, expired: 1, active: 2, cancel_scheduled: 3, cancelled: 4 };
+const subsWithState = (u, now) =>
+    u.subscriptions
+        .map((s) => ({ s, state: subscriptionState(s, now) }))
+        .sort((a, b) => STATE_ORDER[a.state.key] - STATE_ORDER[b.state.key] || new Date(a.s.currentPeriodEnd) - new Date(b.s.currentPeriodEnd));
 
 const ListItem = ({ u, active, onSelect, now }) => {
-    const main = mainSubscription(u, now);
+    const current = subsWithState(u, now).filter(({ state }) => state.key !== "cancelled");
+    const main = current[0];
     return (
         <li>
             <button
@@ -106,6 +132,7 @@ const ListItem = ({ u, active, onSelect, now }) => {
                         {main ? (
                             <>
                                 {main.s.planName} · {daysLeftText(main.state)}
+                                {current.length > 1 && <span className="text-stone-400"> · +{current.length - 1} more</span>}
                             </>
                         ) : u.packages.length ? (
                             u.packages[0].itemName
@@ -114,8 +141,10 @@ const ListItem = ({ u, active, onSelect, now }) => {
                         )}
                     </span>
                     <span className="mt-2 flex flex-wrap gap-1.5">
-                        {u.blocked && <Chip dot="bg-red-500">Paused</Chip>}
-                        {main ? <SubState state={main.state} /> : <Onboarded user={u} />}
+                        {u.blocked && <Chip dot="bg-red-500">Login paused</Chip>}
+                        {main && <SubState state={main.state} />}
+                        {current.length > 1 && <Chip dot="bg-stone-900">{current.length} plans</Chip>}
+                        {!u.onboarding && <Chip dot="bg-amber-500">Onboarding pending</Chip>}
                     </span>
                 </span>
             </button>
@@ -123,7 +152,7 @@ const ListItem = ({ u, active, onSelect, now }) => {
     );
 };
 
-/* ---------- Detail sections ---------- */
+/* ---------- Subscriptions ---------- */
 
 // Plan the next paid renewal switches to; the current plan, price and end date stay until then
 const UpcomingPlan = ({ sub, state }) => {
@@ -133,7 +162,7 @@ const UpcomingPlan = ({ sub, state }) => {
             <ArrowRightLeft size={14} className="mt-px shrink-0" aria-hidden="true" />
             <span>
                 <span className="font-semibold">
-                    Upcoming: {sub.pendingChange.planName} · {sub.pendingChange.periodLabel}
+                    Scheduled change: {sub.pendingChange.planName} · {sub.pendingChange.periodLabel}
                 </span>{" "}
                 {startsAt ? `from ${formatDay(startsAt)}` : "from the next paid renewal"}. Takes effect when the renewal invoice for it is paid; the current plan and end date stay until then.
             </span>
@@ -141,88 +170,98 @@ const UpcomingPlan = ({ sub, state }) => {
     );
 };
 
-function SubscriptionCard({ sub, now, onAction }) {
+function SubscriptionCard({ sub, now, onAction, highlight }) {
+    const ref = useRef(null);
     const state = subscriptionState(sub, now);
-    const [showHistory, setShowHistory] = useState(false);
     const cancelled = state.key === "cancelled";
+    const ended = cancelled || state.key === "renewal_due" || state.key === "expired";
+
+    // Opened from Renewals: bring this plan into view
+    useEffect(() => {
+        if (highlight) ref.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, [highlight]);
+
+    const menu = [
+        sub.openRenewal && !cancelled && { label: "Resend renewal invoice", icon: Send, onClick: () => onAction("renewal", sub) },
+        "divider",
+        !(sub.cancelledAt || sub.cancelAtPeriodEnd) && { label: "Cancel subscription…", icon: Ban, danger: true, onClick: () => onAction("cancel", sub) },
+    ];
+
     return (
-        <li className="rounded-xl border border-stone-200 bg-white p-4">
+        <li
+            ref={ref}
+            className={`rounded-xl border bg-white p-4 sm:p-5 transition-shadow ${highlight ? "border-stone-900 shadow-[0_0_0_1px_rgba(28,25,23,1)]" : "border-stone-200"} ${cancelled ? "bg-stone-50/60" : ""}`}
+        >
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <p className="text-[15px] font-semibold text-stone-900">{sub.planName}</p>
-                    <p className="text-xs text-stone-500 mt-0.5">
+                    <p className={`text-[15px] font-semibold ${cancelled ? "text-stone-500" : "text-stone-900"}`}>{sub.planName}</p>
+                    <p className="text-[13px] text-stone-500 mt-0.5">
                         {sub.periodLabel} · {formatUsd(sub.unitPrice)}/mo
                     </p>
                 </div>
                 <SubState state={state} />
             </div>
-            <dl className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-stone-50 px-3 py-2.5 text-xs">
+            <dl className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 text-[13px]">
                 <div className="min-w-0">
-                    <dt className="text-stone-500">Started</dt>
-                    <dd className="mt-0.5 font-medium text-stone-900">{formatDay(sub.startedAt)}</dd>
+                    <dt className="text-stone-500">Period start</dt>
+                    <dd className="mt-0.5 font-medium text-stone-900 tabular-nums">{formatDay(sub.currentPeriodStart)}</dd>
                 </div>
                 <div className="min-w-0">
-                    <dt className="text-stone-500">{cancelled || state.key === "renewal_due" || state.key === "expired" ? "Ended" : sub.cancelAtPeriodEnd ? "Ends" : "Renews"}</dt>
-                    <dd className="mt-0.5 font-medium text-stone-900">{formatDay(cancelled ? state.endedAt : sub.currentPeriodEnd)}</dd>
+                    <dt className="text-stone-500">{ended ? "Ended" : sub.cancelAtPeriodEnd ? "Ends" : "Renews"}</dt>
+                    <dd className="mt-0.5 font-medium text-stone-900 tabular-nums">{formatDay(cancelled ? state.endedAt : sub.currentPeriodEnd)}</dd>
                 </div>
                 <div className="min-w-0">
                     <dt className="text-stone-500">Time left</dt>
-                    <dd className="mt-0.5 font-medium text-stone-900">{daysLeftText(state) || "—"}</dd>
+                    <dd className={`mt-0.5 font-medium ${state.key === "renewal_due" || state.key === "expired" ? "text-red-600" : "text-stone-900"}`}>{daysLeftText(state) || "—"}</dd>
+                </div>
+                <div className="min-w-0">
+                    <dt className="text-stone-500">Plan started</dt>
+                    <dd className="mt-0.5 font-medium text-stone-900 tabular-nums">{formatDay(sub.startedAt)}</dd>
                 </div>
             </dl>
             {sub.pendingChange && !cancelled && <UpcomingPlan sub={sub} state={state} />}
             {sub.openRenewal && (
-                <p className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                    <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden="true" />
-                    Renewal {sub.openRenewal.invoiceNumber} is open ({sub.openRenewal.status === "link_sent" ? "link sent, waiting for payment" : "invoice not sent yet"}).
+                <p className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    <ReceiptText size={14} className="mt-px shrink-0" aria-hidden="true" />
+                    <span>
+                        <span className="font-semibold">Renewal {sub.openRenewal.invoiceNumber || "invoice"} is open</span> ·{" "}
+                        {sub.openRenewal.status === "link_sent" ? "payment link sent, awaiting payment" : "payment link not sent yet"}.
+                    </span>
                 </p>
             )}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                {!cancelled && (
-                    <button type="button" onClick={() => onAction("renewal", sub)} className={`${smallBtn} !bg-stone-900 !text-white !border-stone-900 hover:!bg-stone-800`}>
-                        {sub.openRenewal ? "Open renewal invoice" : "Send renewal invoice"}
-                    </button>
-                )}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+                {!cancelled &&
+                    (sub.openRenewal ? (
+                        <Link href={requestHref(sub.openRenewal._id)} className={smallPrimaryBtn}>
+                            <FileText size={14} aria-hidden="true" />
+                            View payment request
+                        </Link>
+                    ) : (
+                        <button type="button" onClick={() => onAction("renewal", sub)} className={smallPrimaryBtn}>
+                            <Send size={14} aria-hidden="true" />
+                            Send renewal invoice
+                        </button>
+                    ))}
                 {!sub.cancelledAt && (
                     <button type="button" onClick={() => onAction("extend", sub)} className={smallBtn}>
+                        <CalendarPlus size={14} aria-hidden="true" />
                         Extend
                     </button>
                 )}
                 {!cancelled && (
                     <button type="button" onClick={() => onAction("change", sub)} className={smallBtn}>
+                        <ArrowRightLeft size={14} aria-hidden="true" />
                         Change plan
                     </button>
                 )}
-                {sub.cancelledAt || sub.cancelAtPeriodEnd ? (
+                {(sub.cancelledAt || sub.cancelAtPeriodEnd) && (
                     <button type="button" onClick={() => onAction("resume", sub)} className={smallBtn}>
+                        <RotateCcw size={14} aria-hidden="true" />
                         Remove cancellation
                     </button>
-                ) : (
-                    <button type="button" onClick={() => onAction("cancel", sub)} className={`${smallBtn} !text-red-600 hover:!bg-red-50 hover:!border-red-200`}>
-                        Cancel
-                    </button>
                 )}
-                {sub.events?.length > 0 && (
-                    <button
-                        type="button"
-                        onClick={() => setShowHistory((v) => !v)}
-                        className="ml-auto text-xs font-medium text-stone-500 hover:text-stone-900 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20"
-                        aria-expanded={showHistory}
-                    >
-                        {showHistory ? "Hide history" : `History (${sub.events.length})`}
-                    </button>
-                )}
+                <OverflowMenu label={`More actions for ${sub.planName}`} items={menu} className="ml-auto" />
             </div>
-            {showHistory && (
-                <ol className="mt-3 pt-3 border-t border-stone-100 space-y-1.5 text-xs">
-                    {[...sub.events].reverse().map((e, i) => (
-                        <li key={i} className="grid grid-cols-[100px_minmax(0,1fr)] gap-2">
-                            <time className="text-stone-400 tabular-nums">{formatDate(e.at)}</time>
-                            <span className="text-stone-700">{e.text}</span>
-                        </li>
-                    ))}
-                </ol>
-            )}
         </li>
     );
 }
@@ -264,19 +303,19 @@ function PackageRow({ pkg, onToast }) {
                             type="button"
                             onClick={() => set(pkg.videosDelivered - 1)}
                             disabled={busy || pkg.videosDelivered <= 0}
-                            className="grid place-items-center size-8 text-stone-600 hover:bg-stone-50 disabled:opacity-40 cursor-pointer"
+                            className="grid place-items-center size-9 text-stone-600 hover:bg-stone-50 disabled:opacity-40 cursor-pointer"
                             aria-label="One less"
                         >
                             <Minus size={14} />
                         </button>
-                        <span className="w-14 text-center text-sm font-semibold text-stone-900 tabular-nums">
+                        <span className="w-14 text-center text-sm font-semibold text-stone-900 tabular-nums" aria-live="polite">
                             {pkg.videosDelivered}/{pkg.videos}
                         </span>
                         <button
                             type="button"
                             onClick={() => set(pkg.videosDelivered + 1)}
                             disabled={busy || pkg.videosDelivered >= pkg.videos}
-                            className="grid place-items-center size-8 text-stone-600 hover:bg-stone-50 disabled:opacity-40 cursor-pointer"
+                            className="grid place-items-center size-9 text-stone-600 hover:bg-stone-50 disabled:opacity-40 cursor-pointer"
                             aria-label="One more"
                         >
                             <Plus size={14} />
@@ -291,6 +330,21 @@ function PackageRow({ pkg, onToast }) {
     );
 }
 
+/* ---------- Your edits ---------- */
+
+const FieldLabel = ({ htmlFor, children, hint, count, max }) => (
+    <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={htmlFor} className={labelClass}>
+            {children} {hint && <span className="font-normal text-stone-400">{hint}</span>}
+        </label>
+        {max && (
+            <span className={`text-[11px] tabular-nums ${count > max * 0.9 ? "text-amber-600" : "text-stone-400"}`}>
+                {count}/{max}
+            </span>
+        )}
+    </div>
+);
+
 function AddEditItemDialog({ user, onClose, onToast }) {
     const refresh = useRefreshBilling();
     const [values, setValues] = useState({ title: "", link: "", note: "" });
@@ -300,7 +354,8 @@ function AddEditItemDialog({ user, onClose, onToast }) {
         setValues((v) => ({ ...v, [k]: e.target.value }));
         if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined }));
     };
-    const submit = async () => {
+    const submit = async (e) => {
+        e?.preventDefault();
         const { errors: errs } = validateEditItem(values);
         setErrors(errs);
         if (Object.keys(errs).length) return;
@@ -315,44 +370,80 @@ function AddEditItemDialog({ user, onClose, onToast }) {
             setBusy(false);
         }
     };
+    const err = (k) => errors[k] && <p id={`ei-${k}-error`} className="mt-1.5 text-xs text-red-600">{errors[k]}</p>;
+    const aria = (k) => (errors[k] ? { "aria-invalid": true, "aria-describedby": `ei-${k}-error` } : {});
     return (
-        <Modal onClose={() => !busy && onClose()} className="sm:max-w-md">
-            <div className={modalPanel}>
-                <ModalHeader title="Add to Your edits" onClose={onClose} disabled={busy} />
+        <Modal onClose={() => !busy && onClose()} className="sm:max-w-lg">
+            <form onSubmit={submit} className={modalPanel} noValidate>
+                <ModalHeader title="Share an edit" onClose={onClose} disabled={busy} />
                 <ModalBody className="space-y-4">
-                    <p className="text-sm text-stone-600">Shows on {displayName(user)}&apos;s “Your edits” page with today&apos;s date.</p>
+                    <p className="text-sm text-stone-600">
+                        Shows on <span className="font-medium text-stone-900">{displayName(user)}</span>&apos;s “Your edits” page with today&apos;s date. Add a link, a note, or both.
+                    </p>
+                    {!user.onboarding && (
+                        <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                            <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden="true" />
+                            They&apos;ll see it after completing onboarding.
+                        </p>
+                    )}
                     <div>
-                        <label htmlFor="ei-title" className={labelClass}>
+                        <FieldLabel htmlFor="ei-title" count={values.title.length} max={EDIT_ITEM_LIMITS.title}>
                             Title
-                        </label>
-                        <input id="ei-title" value={values.title} onChange={set("title")} maxLength={EDIT_ITEM_LIMITS.title} placeholder="e.g. Reel #3 – final cut" className={`${inputClass} sm:!h-10 !rounded-lg`} />
-                        {errors.title && <p className="mt-1.5 text-xs text-red-600">{errors.title}</p>}
+                        </FieldLabel>
+                        <input id="ei-title" value={values.title} onChange={set("title")} maxLength={EDIT_ITEM_LIMITS.title} placeholder="e.g. Reel #3 – final cut" className={inputClass} {...aria("title")} />
+                        {err("title")}
                     </div>
                     <div>
-                        <label htmlFor="ei-link" className={labelClass}>
+                        <FieldLabel htmlFor="ei-link" hint="(Drive, Dropbox, Frame.io…)">
                             Link
-                        </label>
-                        <input id="ei-link" type="url" value={values.link} onChange={set("link")} maxLength={EDIT_ITEM_LIMITS.link} placeholder="https://drive.google.com/…" className={`${inputClass} sm:!h-10 !rounded-lg`} />
-                        {errors.link && <p className="mt-1.5 text-xs text-red-600">{errors.link}</p>}
+                        </FieldLabel>
+                        <input id="ei-link" type="url" inputMode="url" value={values.link} onChange={set("link")} maxLength={EDIT_ITEM_LIMITS.link} placeholder="https://drive.google.com/…" className={inputClass} {...aria("link")} />
+                        {err("link")}
                     </div>
                     <div>
-                        <label htmlFor="ei-note" className={labelClass}>
+                        <FieldLabel htmlFor="ei-note" hint="(optional)" count={values.note.length} max={EDIT_ITEM_LIMITS.note}>
                             Note
-                        </label>
-                        <textarea id="ei-note" value={values.note} onChange={set("note")} maxLength={EDIT_ITEM_LIMITS.note} rows={4} placeholder="Optional" className={`${textareaClass} !rounded-lg`} />
-                        {errors.note && <p className="mt-1.5 text-xs text-red-600">{errors.note}</p>}
+                        </FieldLabel>
+                        <textarea id="ei-note" value={values.note} onChange={set("note")} maxLength={EDIT_ITEM_LIMITS.note} rows={4} placeholder="Anything the customer should know about this edit" className={textareaClass} {...aria("note")} />
+                        {err("note")}
                     </div>
                 </ModalBody>
                 <ModalFooter>
-                    <button type="button" onClick={onClose} disabled={busy} className={`${secondaryBtn} !rounded-lg`}>
+                    <button type="button" onClick={onClose} disabled={busy} className={secondaryBtn}>
                         Cancel
                     </button>
-                    <button type="button" onClick={submit} disabled={busy} className={`${primaryBtn} !rounded-lg`}>
-                        {busy ? "Adding…" : "Add item"}
+                    <button type="submit" disabled={busy} className={primaryBtn}>
+                        <Plus size={15} aria-hidden="true" />
+                        {busy ? "Sharing…" : "Share edit"}
                     </button>
                 </ModalFooter>
-            </div>
+            </form>
         </Modal>
+    );
+}
+
+function RemoveEditDialog({ user, item, onClose, onToast }) {
+    const refresh = useRefreshBilling();
+    const [busy, setBusy] = useState(false);
+    const remove = async () => {
+        setBusy(true);
+        try {
+            await api(`/api/admin/edits/${item._id}`, { method: "DELETE" });
+            await refresh();
+            onToast({ type: "success", title: "Item removed", message: `“${item.title}” is no longer on ${displayName(user)}'s Your edits page.` });
+            onClose();
+        } catch (err) {
+            onToast({ type: "error", title: "Couldn't remove the item", message: friendlyError(err) });
+            setBusy(false);
+        }
+    };
+    return (
+        <ConfirmDialog title="Remove this edit?" tone="danger" icon={Trash2} confirmLabel="Remove" busyLabel="Removing…" busy={busy} onClose={onClose} onConfirm={remove}>
+            <p>
+                <span className="font-medium text-stone-900">“{item.title}”</span> is removed from {displayName(user)}&apos;s “Your edits” page. The file behind the link isn&apos;t
+                touched.
+            </p>
+        </ConfirmDialog>
     );
 }
 
@@ -376,226 +467,395 @@ function BlockDialog({ user, onClose, onToast }) {
             setBusy(false);
         }
     };
-    const btn = action === "block" ? primaryBtn.replace("bg-stone-900 text-stone-50 hover:bg-stone-800", "bg-red-600 text-white hover:bg-red-700") : primaryBtn;
     return (
-        <Modal onClose={() => !busy && onClose()} className="sm:max-w-md">
-            <div className={modalPanel}>
-                <ModalHeader title={action === "block" ? "Pause login?" : "Restore login?"} onClose={onClose} disabled={busy} />
-                <ModalBody>
-                    <div className="flex gap-3">
-                        <span className={`size-10 shrink-0 grid place-items-center rounded-full ${action === "block" ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"}`}>
-                            {action === "block" ? <LockKeyhole size={18} /> : <UnlockKeyhole size={18} />}
-                        </span>
-                        <p className="text-sm text-stone-600">
-                            {action === "block"
-                                ? `${displayName(user)} is signed out everywhere and can't log in until you restore access. Their data stays as it is.`
-                                : `${displayName(user)} can log in again with their current password.`}
-                        </p>
-                    </div>
-                </ModalBody>
-                <ModalFooter>
-                    <button type="button" onClick={onClose} disabled={busy} className={`${secondaryBtn} !rounded-lg`}>
-                        Cancel
-                    </button>
-                    <button type="button" onClick={submit} disabled={busy} className={`${btn} !rounded-lg`}>
-                        {action === "block" ? (busy ? "Pausing…" : "Pause login") : busy ? "Restoring…" : "Restore login"}
-                    </button>
-                </ModalFooter>
-            </div>
-        </Modal>
+        <ConfirmDialog
+            title={action === "block" ? "Pause login?" : "Restore login?"}
+            tone={action === "block" ? "danger" : "default"}
+            icon={action === "block" ? LockKeyhole : UnlockKeyhole}
+            confirmLabel={action === "block" ? "Pause login" : "Restore login"}
+            busyLabel={action === "block" ? "Pausing…" : "Restoring…"}
+            busy={busy}
+            onClose={onClose}
+            onConfirm={submit}
+        >
+            <p>
+                {action === "block"
+                    ? `${displayName(user)} is signed out everywhere and can't log in until you restore access. Their data stays as it is.`
+                    : `${displayName(user)} can log in again with their current password.`}
+            </p>
+        </ConfirmDialog>
     );
 }
 
+/* ---------- Detail ---------- */
+
 const MiniStat = ({ label, value }) => (
-    <div className="min-w-0 px-4 py-3">
+    <div className="min-w-0 bg-white px-4 py-3">
         <p className="text-xs text-stone-500 truncate">{label}</p>
         <p className="mt-1 text-xl font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</p>
     </div>
 );
 
-function UserDetail({ u, now, onCopy, onToast, onDialog }) {
-    const refresh = useRefreshBilling();
+function OverviewTab({ u, now, onCopy, onTab }) {
     const tel = u.phone.replace(/[^\d+]/g, "");
     const ob = u.onboarding;
-    const activeSubs = u.subscriptions.filter((s) => subscriptionState(s, now).key !== "cancelled").length;
+    const subs = subsWithState(u, now);
+    const current = subs.filter(({ state }) => state.key !== "cancelled");
+    return (
+        <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-200">
+                <MiniStat label="Lifetime paid" value={formatUsd(u.lifetimeTotal)} />
+                <MiniStat label="Active plans" value={current.length} />
+                <MiniStat label="Invoices" value={u.invoices.length} />
+                <MiniStat label="Edits shared" value={u.editItems.length} />
+            </div>
 
-    const removeItem = async (item) => {
-        try {
-            await api(`/api/admin/edits/${item._id}`, { method: "DELETE" });
-            await refresh();
-            onToast({ type: "success", title: "Item removed", message: `“${item.title}” is no longer on ${displayName(u)}'s Your edits page.` });
-        } catch (err) {
-            onToast({ type: "error", title: "Couldn't remove the item", message: friendlyError(err) });
-        }
-    };
+            <Block
+                title="Plans"
+                action={
+                    subs.length > 0 && (
+                        <button type="button" onClick={() => onTab("subscriptions")} className="inline-flex items-center gap-0.5 text-xs font-semibold text-stone-600 hover:text-stone-900 cursor-pointer rounded">
+                            Manage <ChevronRight size={14} aria-hidden="true" />
+                        </button>
+                    )
+                }
+            >
+                {current.length || u.packages.length ? (
+                    <ul className="divide-y divide-stone-100 -my-1">
+                        {current.map(({ s, state }) => (
+                            <li key={s._id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5">
+                                <div className="min-w-0">
+                                    <p className="text-sm font-medium text-stone-900 truncate">
+                                        {s.planName} <span className="font-normal text-stone-500">· {s.periodLabel}</span>
+                                    </p>
+                                    <p className={`text-xs mt-0.5 ${state.key === "renewal_due" || state.key === "expired" ? "text-red-600" : "text-stone-500"}`}>
+                                        {daysLeftText(state)}
+                                        {s.pendingChange && <span className="text-blue-700"> · changes to {s.pendingChange.planName.replace(/ Plan$/, "")} · {s.pendingChange.periodLabel}</span>}
+                                        {s.openRenewal && <span className="text-amber-700"> · renewal invoice open</span>}
+                                    </p>
+                                </div>
+                                <SubState state={state} />
+                            </li>
+                        ))}
+                        {u.packages.map((p) => (
+                            <li key={p._id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5">
+                                <div className="min-w-0">
+                                    <p className="text-sm font-medium text-stone-900 truncate">{p.itemName}</p>
+                                    <p className="text-xs text-stone-500 mt-0.5">
+                                        On Demand · {p.videosDelivered} of {p.videos} videos delivered
+                                    </p>
+                                </div>
+                                <Chip dot={p.videosDelivered >= p.videos ? "bg-stone-400" : "bg-emerald-500"}>{p.videosDelivered >= p.videos ? "Complete" : "In progress"}</Chip>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="text-sm text-stone-500">{subs.length ? "No active plans. Cancelled plans are under Subscriptions." : "No plans yet. A plan starts when its payment request is marked Paid."}</p>
+                )}
+            </Block>
 
+            <div className="grid gap-4 xl:grid-cols-2">
+                <Block title="Contact">
+                    <Rows
+                        rows={[
+                            ["Email", <CopyValue key="e" value={u.email} label="Email" href={`mailto:${u.email}`} onCopy={onCopy} />],
+                            ["Phone", u.phone ? <CopyValue key="p" value={u.phone} label="Phone" href={`tel:${tel}`} onCopy={onCopy} /> : <Muted key="p">Not provided</Muted>],
+                            [
+                                "Instagram",
+                                u.instagram ? (
+                                    <a key="i" href={`https://www.instagram.com/${u.instagram}/`} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                                        @{u.instagram}
+                                    </a>
+                                ) : (
+                                    <Muted key="i">Not provided</Muted>
+                                ),
+                            ],
+                        ]}
+                    />
+                </Block>
+                <Block title="Account">
+                    <Rows
+                        rows={[
+                            ["Login", u.blocked ? <Chip key="l" dot="bg-red-500">Paused</Chip> : <Chip key="l" dot="bg-emerald-500">Active</Chip>],
+                            ["Joined", formatDate(u.createdAt)],
+                            ["Last active", u.lastSeen ? formatRelative(u.lastSeen) : <Muted key="s">Hasn&apos;t logged in yet</Muted>],
+                            ["Signed in on", u.activeSessions > 0 ? plural(u.activeSessions, "device") : <Muted key="d">No devices</Muted>],
+                        ]}
+                    />
+                </Block>
+            </div>
+
+            <Block title="Onboarding form" action={<Onboarded user={u} />}>
+                {ob ? (
+                    <Rows
+                        rows={[
+                            ...YES_NO_QUESTIONS.map((q) => [q.label.replace(/^Do you want /, "").replace(/\?$/, "").replace(/^./, (c) => c.toUpperCase()), ob[q.id] ? "Yes" : "No"]),
+                            ["Google Drive", <ExternalLinkValue key="d" href={ob.driveLink} />],
+                            ["Inspiration video", <ExternalLinkValue key="i" href={ob.inspirationLink} />],
+                            ["Color theme", ob.colorTheme || <Muted key="c">Not provided</Muted>],
+                            ["Submitted", formatFull(ob.createdAt)],
+                        ]}
+                    />
+                ) : (
+                    <p className="text-sm text-stone-500">Not submitted yet. Their “Your edits” page stays locked until they fill it in.</p>
+                )}
+            </Block>
+        </div>
+    );
+}
+
+function SubscriptionsTab({ u, now, highlightSub, onDialog, onToast }) {
+    const subs = subsWithState(u, now);
+    const current = subs.filter(({ state }) => state.key !== "cancelled");
+    const cancelled = subs.filter(({ state }) => state.key === "cancelled");
+    const card = ({ s }) => <SubscriptionCard key={s._id} sub={s} now={now} highlight={s._id === highlightSub} onAction={(type, sub) => onDialog({ type, sub })} />;
+    return (
+        <div className="space-y-6">
+            <section>
+                <SectionTitle>Recurring subscriptions ({current.length})</SectionTitle>
+                {current.length ? (
+                    <ul className="space-y-3">{current.map(card)}</ul>
+                ) : (
+                    <p className="text-sm text-stone-500">None active. A subscription starts when its payment request is marked Paid.</p>
+                )}
+            </section>
+            {cancelled.length > 0 && (
+                <section>
+                    <SectionTitle>Cancelled ({cancelled.length})</SectionTitle>
+                    <ul className="space-y-3">{cancelled.map(card)}</ul>
+                </section>
+            )}
+            <section>
+                <SectionTitle>On Demand packages ({u.packages.length})</SectionTitle>
+                {u.packages.length ? (
+                    <ul className="space-y-3">
+                        {u.packages.map((p) => (
+                            <PackageRow key={p._id} pkg={p} onToast={onToast} />
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="text-sm text-stone-500">No paid packages. One-time packages show up here, separate from subscriptions.</p>
+                )}
+            </section>
+        </div>
+    );
+}
+
+function EditsTab({ u, onDialog }) {
+    return (
+        <div>
+            <SectionTitle
+                action={
+                    <button type="button" onClick={() => onDialog({ type: "addItem", user: u })} className={smallPrimaryBtn}>
+                        <Plus size={14} aria-hidden="true" />
+                        Share edit
+                    </button>
+                }
+            >
+                Delivered edits ({u.editItems.length})
+            </SectionTitle>
+            {!u.onboarding && (
+                <p className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden="true" />
+                    Onboarding isn&apos;t done yet. The customer sees these edits once they complete it.
+                </p>
+            )}
+            {u.editItems.length > 0 ? (
+                <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
+                    {u.editItems.map((item) => (
+                        <li key={item._id} className="flex items-start gap-3 px-4 py-3.5">
+                            <span className="mt-0.5 size-9 shrink-0 grid place-items-center rounded-lg bg-stone-100 text-stone-500" aria-hidden="true">
+                                <FileText size={16} />
+                            </span>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-stone-900 break-words">{item.title}</p>
+                                {item.note && <p className="text-[13px] text-stone-600 whitespace-pre-line break-words mt-0.5">{item.note}</p>}
+                                <p className="text-xs text-stone-400 mt-1 tabular-nums">Shared {formatDate(item.createdAt)}</p>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                                {item.link && (
+                                    <a href={item.link} target="_blank" rel="noopener noreferrer" className={iconBtn} title="Open link" aria-label={`Open link for ${item.title}`}>
+                                        <ExternalLink size={16} />
+                                    </a>
+                                )}
+                                <button type="button" onClick={() => onDialog({ type: "removeItem", user: u, item })} className={iconBtnDanger} title="Remove" aria-label={`Remove ${item.title}`}>
+                                    <Trash2 size={16} />
+                                </button>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <div className="rounded-xl border border-dashed border-stone-300 px-6 py-10 text-center">
+                    <p className="text-sm font-medium text-stone-900">Nothing shared yet</p>
+                    <p className="mt-1 text-sm text-stone-500">Share a finished video and it shows on the customer&apos;s “Your edits” page.</p>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function InvoicesTab({ u }) {
+    const [query, setQuery] = useState("");
+    const q = query.trim().toLowerCase();
+    const list = u.invoices.filter((r) => !q || [r.invoiceNumber, r.itemName, r.periodLabel, r.status].some((v) => String(v || "").toLowerCase().includes(q)));
+    if (!u.invoices.length) return <p className="text-sm text-stone-500">No invoices linked to this account.</p>;
+    return (
+        <div>
+            {u.invoices.length > 3 && (
+                <div className="mb-3 sm:max-w-xs">
+                    <SearchField value={query} onChange={setQuery} placeholder="Search invoice or plan" label="Search invoices" />
+                </div>
+            )}
+            {list.length ? (
+                <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
+                    <li aria-hidden="true" className="hidden sm:grid grid-cols-[minmax(0,1fr)_110px_96px_150px_76px] gap-4 px-4 py-2.5 text-xs font-medium text-stone-500 bg-stone-50/70 rounded-t-xl">
+                        <span>Invoice</span>
+                        <span>Date</span>
+                        <span className="text-right">Amount</span>
+                        <span>Status</span>
+                        <span />
+                    </li>
+                    {list.map((r) => (
+                        <li key={r._id} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_110px_96px_150px_76px] items-center gap-x-4 gap-y-1.5 px-4 py-3 text-sm">
+                            <div className="min-w-0">
+                                <p className="font-medium text-stone-900 truncate">
+                                    <span className="font-mono text-xs font-normal text-stone-600 bg-stone-100 rounded px-1.5 py-0.5 mr-2">{r.invoiceNumber || "—"}</span>
+                                    {r.itemName}
+                                </p>
+                                <p className="text-xs text-stone-500 mt-1 truncate">
+                                    {r.kind === "renewal" ? "Renewal · " : ""}
+                                    {requestBillingText(r)}
+                                </p>
+                            </div>
+                            <span className="text-right sm:text-left text-[13px] text-stone-600 tabular-nums whitespace-nowrap" title={r.paidAt ? `Paid ${formatShort(r.paidAt)}` : `Created ${formatShort(r.createdAt)}`}>
+                                <span className="sm:hidden text-stone-400">{r.paidAt ? "Paid " : ""}</span>
+                                {formatDate(r.paidAt || r.createdAt)}
+                            </span>
+                            <span className="sm:text-right font-semibold text-stone-900 tabular-nums">{formatUsd(r.total)}</span>
+                            <span className="justify-self-end sm:justify-self-start">
+                                <RequestChip status={r.status} />
+                            </span>
+                            <span className="col-span-2 sm:col-span-1 flex items-center gap-1 sm:justify-end">
+                                <Link href={requestHref(r._id)} className={iconBtn} title="View payment request" aria-label={`View payment request ${r.invoiceNumber || ""}`}>
+                                    <ReceiptText size={16} />
+                                </Link>
+                                <a href={`/api/admin/payment-requests/${r._id}/invoice`} download className={iconBtn} title="Download PDF" aria-label={`Download PDF ${r.invoiceNumber || ""}`}>
+                                    <Download size={16} />
+                                </a>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <NoMatches hint="Try a different search." onClear={() => setQuery("")} />
+            )}
+        </div>
+    );
+}
+
+// Recorded history only: subscription events, plus account, onboarding and shared-edit dates
+function ActivityTab({ u }) {
+    const items = [
+        ...u.subscriptions.flatMap((s) => (s.events || []).map((e) => ({ at: e.at, text: e.text, tag: s.planName }))),
+        { at: u.createdAt, text: "Dashboard account created" },
+        u.onboarding && { at: u.onboarding.createdAt, text: "Onboarding form submitted" },
+        ...u.editItems.map((e) => ({ at: e.createdAt, text: `Edit shared: “${e.title}”` })),
+    ]
+        .filter((e) => e && e.at)
+        .sort((a, b) => new Date(b.at) - new Date(a.at));
+    if (!items.length) return <p className="text-sm text-stone-500">No activity recorded yet.</p>;
+    return (
+        <ol className="relative">
+            {items.map((a, i) => (
+                <li key={`${a.at}-${i}`} className="relative flex gap-3 pb-5 last:pb-0">
+                    {i < items.length - 1 && <span aria-hidden="true" className="absolute left-[5px] top-4 bottom-0 w-px bg-stone-200" />}
+                    <span aria-hidden="true" className="relative mt-1.5 size-[11px] shrink-0 rounded-full bg-stone-300 ring-[3px] ring-white" />
+                    <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-x-4 gap-y-0.5">
+                        <span className="text-sm text-stone-700 min-w-0">
+                            {a.text}
+                            {a.tag && <span className="ml-2 inline-flex h-5 items-center rounded-md bg-stone-100 px-1.5 text-[11px] font-medium text-stone-600 align-middle">{a.tag}</span>}
+                        </span>
+                        <time dateTime={new Date(a.at).toISOString()} className="shrink-0 text-xs text-stone-400 tabular-nums">
+                            {formatShort(a.at)}
+                        </time>
+                    </div>
+                </li>
+            ))}
+        </ol>
+    );
+}
+
+const TAB_IDS = ["overview", "subscriptions", "edits", "invoices", "activity"];
+
+function UserDetail({ u, now, tab, onTab, highlightSub, onCopy, onToast, onDialog }) {
+    const tabs = [
+        { id: "overview", label: "Overview" },
+        { id: "subscriptions", label: "Subscriptions", count: u.subscriptions.length + u.packages.length },
+        { id: "edits", label: "Your edits", count: u.editItems.length },
+        { id: "invoices", label: "Invoices", count: u.invoices.length },
+        { id: "activity", label: "Activity" },
+    ];
+    const idPrefix = `user-${u.id}`;
     return (
         <div>
             {/* Header */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                     <Avatar text={displayName(u)} src={u.image} className="size-12 text-base" />
                     <div className="min-w-0">
                         <h2 className="text-lg font-semibold tracking-tight text-stone-900 truncate">{displayName(u)}</h2>
-                        <p className="text-sm text-stone-500 mt-0.5">
-                            Joined {formatDate(u.createdAt)} · {u.lastSeen ? `last active ${formatRelative(u.lastSeen)}` : "hasn't logged in yet"}
-                            {u.activeSessions > 0 && ` · ${u.activeSessions} device${u.activeSessions === 1 ? "" : "s"}`}
+                        <p className="text-sm text-stone-500 mt-0.5 truncate">
+                            {u.name ? `${u.email} · ` : ""}
+                            {u.lastSeen ? `active ${formatRelative(u.lastSeen)}` : "hasn't logged in yet"}
                         </p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                    {u.blocked ? <Chip dot="bg-red-500">Login paused</Chip> : <Chip dot="bg-emerald-500">Login active</Chip>}
-                    <button
-                        type="button"
-                        onClick={() => onDialog({ type: "block", user: u })}
-                        className={`${smallBtn} ${u.blocked ? "" : "hover:!text-red-600 hover:!border-red-200 hover:!bg-red-50"}`}
-                    >
-                        {u.blocked ? <UnlockKeyhole size={13} /> : <LockKeyhole size={13} />}
-                        {u.blocked ? "Restore login" : "Pause login"}
-                    </button>
-                </div>
-            </div>
-
-            <div className="mt-5 grid grid-cols-3 rounded-xl border border-stone-200 divide-x divide-stone-200 bg-stone-50">
-                <MiniStat label="Lifetime paid" value={formatUsd(u.lifetimeTotal)} />
-                <MiniStat label="Active plans" value={activeSubs} />
-                <MiniStat label="Invoices" value={u.invoices.length} />
-            </div>
-
-            <div className="mt-4 space-y-4">
-                <Block title={`Subscriptions (${u.subscriptions.length})`}>
-                    {u.subscriptions.length ? (
-                        <ul className="space-y-3">
-                            {u.subscriptions.map((s) => (
-                                <SubscriptionCard key={s._id} sub={s} now={now} onAction={(type, sub) => onDialog({ type, sub })} />
-                            ))}
-                        </ul>
-                    ) : (
-                        <p className="text-sm text-stone-500">None. A subscription starts when its payment request is marked Paid.</p>
-                    )}
-                </Block>
-
-                {u.packages.length > 0 && (
-                    <Block title="On Demand packages">
-                        <ul className="space-y-3">
-                            {u.packages.map((p) => (
-                                <PackageRow key={p._id} pkg={p} onToast={onToast} />
-                            ))}
-                        </ul>
-                    </Block>
-                )}
-
-                <Block
-                    title={`Your edits (${u.editItems.length})`}
-                    action={
-                        <button type="button" onClick={() => onDialog({ type: "addItem", user: u })} className={smallBtn}>
-                            <Plus size={13} />
-                            Add item
+                    {u.blocked ? (
+                        <button type="button" onClick={() => onDialog({ type: "block", user: u })} className={smallBtn}>
+                            <UnlockKeyhole size={14} aria-hidden="true" />
+                            Restore login
                         </button>
-                    }
-                >
-                    {u.editItems.length > 0 ? (
-                        <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
-                            {u.editItems.map((item) => (
-                                <li key={item._id} className="flex items-start gap-3 px-3 py-2.5 text-sm">
-                                    <div className="flex-1 min-w-0">
-                                        <p className="font-medium text-stone-900 break-words">{item.title}</p>
-                                        {item.note && <p className="text-xs text-stone-600 whitespace-pre-line break-words mt-0.5">{item.note}</p>}
-                                        <p className="text-xs text-stone-400 mt-0.5">{formatDate(item.createdAt)}</p>
-                                    </div>
-                                    {item.link && (
-                                        <a href={item.link} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-md text-stone-400 hover:text-stone-900 hover:bg-stone-100" title="Open link" aria-label="Open link">
-                                            <ExternalLink size={15} />
-                                        </a>
-                                    )}
-                                    <button type="button" onClick={() => removeItem(item)} className="p-1.5 rounded-md text-stone-400 hover:text-red-600 hover:bg-red-50 cursor-pointer" title="Remove" aria-label="Remove item">
-                                        <Trash2 size={15} />
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
                     ) : (
-                        <p className="text-sm text-stone-500">Nothing shared yet.</p>
+                        <OverflowMenu label="More actions for this customer" items={[{ label: "Pause login…", icon: LockKeyhole, danger: true, onClick: () => onDialog({ type: "block", user: u }) }]} />
                     )}
-                    {!ob && <p className="mt-2 text-xs text-stone-500">The customer sees these after completing onboarding.</p>}
-                </Block>
-
-                <div className="grid gap-4 xl:grid-cols-2">
-                    <Block title="Contact">
-                        <Rows
-                            rows={[
-                                ["Email", <CopyValue key="e" value={u.email} label="Email" href={`mailto:${u.email}`} onCopy={onCopy} />],
-                                ["Phone", u.phone ? <CopyValue key="p" value={u.phone} label="Phone" href={`tel:${tel}`} onCopy={onCopy} /> : <Muted key="p">Not provided</Muted>],
-                                [
-                                    "Instagram",
-                                    u.instagram ? (
-                                        <a key="i" href={`https://www.instagram.com/${u.instagram}/`} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                                            @{u.instagram}
-                                        </a>
-                                    ) : (
-                                        <Muted key="i">Not provided</Muted>
-                                    ),
-                                ],
-                            ]}
-                        />
-                    </Block>
-
-                    <Block title="Onboarding form" action={<Onboarded user={u} />}>
-                        {ob ? (
-                            <Rows
-                                rows={[
-                                    ...YES_NO_QUESTIONS.map((q) => [q.label.replace(/^Do you want /, "").replace(/\?$/, "").replace(/^./, (c) => c.toUpperCase()), ob[q.id] ? "Yes" : "No"]),
-                                    ["Google Drive", <ExternalLinkValue key="d" href={ob.driveLink} />],
-                                    ["Inspiration video", <ExternalLinkValue key="i" href={ob.inspirationLink} />],
-                                    ["Color theme", ob.colorTheme || <Muted key="c">Not provided</Muted>],
-                                    ["Submitted", formatFull(ob.createdAt)],
-                                ]}
-                            />
-                        ) : (
-                            <p className="text-sm text-stone-500">Not submitted yet. Their “Your edits” page stays locked until they fill it in.</p>
-                        )}
-                    </Block>
                 </div>
+            </div>
+            {u.blocked && (
+                <p className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                    <LockKeyhole size={14} className="mt-px shrink-0" aria-hidden="true" />
+                    Login paused. This customer is signed out and can&apos;t log in until you restore access.
+                </p>
+            )}
 
-                <Block title={`Invoices (${u.invoices.length})`}>
-                    {u.invoices.length ? (
-                        <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
-                            {u.invoices.map((r) => (
-                                <li key={r._id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-3 text-sm">
-                                    <div className="min-w-0">
-                                        <p className="text-stone-900 truncate font-medium">
-                                            <span className="font-mono text-xs font-normal text-stone-600 bg-stone-100 rounded px-1.5 py-0.5 mr-2">{r.invoiceNumber || "—"}</span>
-                                            {r.itemName}
-                                            {r.kind === "renewal" && <span className="ml-1.5 text-xs font-normal text-stone-500">(renewal)</span>}
-                                        </p>
-                                        <p className="text-xs text-stone-500 mt-1">
-                                            {requestBillingText(r)} · {formatDate(r.createdAt)}
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center gap-3 shrink-0">
-                                        <span className="font-semibold text-stone-900 tabular-nums">{formatUsd(r.total)}</span>
-                                        <Chip dot={REQUEST_DOT[r.status] || REQUEST_DOT.new}>{STATUS_LABEL[r.status] || "New"}</Chip>
-                                        <a
-                                            href={`/api/admin/payment-requests/${r._id}/invoice`}
-                                            download
-                                            className="p-1.5 rounded-md text-stone-400 hover:text-stone-900 hover:bg-stone-100"
-                                            title="Download PDF"
-                                            aria-label="Download PDF"
-                                        >
-                                            <Download size={15} />
-                                        </a>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <p className="text-sm text-stone-500">No invoices linked to this account.</p>
-                    )}
-                </Block>
+            <div className="mt-5">
+                <Tabs tabs={tabs} active={tab} onChange={onTab} label="Customer sections" idPrefix={idPrefix} />
+            </div>
+            <div id={`${idPrefix}-panel-${tab}`} role="tabpanel" aria-labelledby={`${idPrefix}-tab-${tab}`} className="pt-5 focus:outline-none" tabIndex={-1}>
+                {tab === "overview" && <OverviewTab u={u} now={now} onCopy={onCopy} onTab={onTab} />}
+                {tab === "subscriptions" && <SubscriptionsTab u={u} now={now} highlightSub={highlightSub} onDialog={onDialog} onToast={onToast} />}
+                {tab === "edits" && <EditsTab u={u} onDialog={onDialog} />}
+                {tab === "invoices" && <InvoicesTab key={u.id} u={u} />}
+                {tab === "activity" && <ActivityTab u={u} />}
             </div>
         </div>
     );
 }
+
+// Linked from another page, but not in the loaded list
+const MissingUser = ({ onClear }) => (
+    <div className="py-20 flex flex-col items-center text-center">
+        <span className="size-12 grid place-items-center rounded-full bg-stone-100 text-stone-500">
+            <SearchX size={20} strokeWidth={1.75} />
+        </span>
+        <p className="mt-4 text-sm font-semibold text-stone-900">Customer not found</p>
+        <p className="mt-1 max-w-xs text-sm text-stone-500">This account may have been removed, or it isn&apos;t a customer account.</p>
+        <button type="button" onClick={onClear} className={`${secondaryBtn} mt-4`}>
+            Close
+        </button>
+    </div>
+);
 
 /* ---------- Page ---------- */
 
@@ -604,8 +864,9 @@ const FILTERS = [
     { id: "active", label: "Active plan" },
     { id: "attention", label: "Renewal due / expired" },
     { id: "pending", label: "Onboarding pending" },
-    { id: "paused", label: "Paused" },
+    { id: "paused", label: "Login paused" },
 ];
+const FILTER_IDS = new Set(FILTERS.map((f) => f.id));
 
 export default function UsersPage() {
     const { data, error, isLoading, isValidating, mutate } = useUsers();
@@ -614,9 +875,17 @@ export default function UsersPage() {
     // One clock for the whole render, refreshed whenever the data refreshes
     const now = useMemo(() => (data ? new Date() : new Date(0)), [data]);
 
-    const [filter, setFilter] = useState("all");
+    // Selected customer, tab, highlighted plan and filter live in the URL (?user=…&tab=…&sub=…&filter=…)
+    const [params, setParams] = useUrlState();
+    const selectedId = params.get("user");
+    const tab = TAB_IDS.includes(params.get("tab")) ? params.get("tab") : "overview";
+    const highlightSub = params.get("sub");
+    const filter = FILTER_IDS.has(params.get("filter")) ? params.get("filter") : "all";
+    const setFilter = (id) => setParams({ filter: id === "all" ? null : id });
+    const setSelectedId = (id) => setParams({ user: id, sub: null });
+    const setTab = (id) => setParams({ tab: id === "overview" ? null : id, sub: null });
+
     const [query, setQuery] = useState("");
-    const [selectedId, setSelectedId] = useState(null);
     const [dialog, setDialog] = useState(null);
     const [toast, setToast] = useState(null);
     const closeToast = useCallback(() => setToast(null), []);
@@ -653,7 +922,9 @@ export default function UsersPage() {
             if (filter === "pending" && u.onboarding) return false;
             if (filter === "paused" && !u.blocked) return false;
             if (!q) return true;
-            return [u.name, u.email, u.phone, u.instagram, ...u.subscriptions.map((s) => s.planName)].some((v) => String(v || "").toLowerCase().includes(q));
+            return [u.name, u.email, u.phone, u.instagram, ...u.subscriptions.map((s) => s.planName), ...u.invoices.map((r) => r.invoiceNumber)].some((v) =>
+                String(v || "").toLowerCase().includes(q)
+            );
         });
     }, [users, filter, query, flags]);
 
@@ -680,9 +951,12 @@ export default function UsersPage() {
     };
 
     // Stat cards double as quick filters (click again to clear)
-    const toggleFilter = (id) => setFilter((f) => (f === id ? "all" : id));
+    const toggleFilter = (id) => setFilter(filter === id ? "all" : id);
 
-    const detail = selected && <UserDetail u={selected} now={now} onCopy={onCopy} onToast={setToast} onDialog={setDialog} />;
+    const detail = selected && (
+        <UserDetail u={selected} now={now} tab={tab} onTab={setTab} highlightSub={highlightSub} onCopy={onCopy} onToast={setToast} onDialog={setDialog} />
+    );
+    const missing = !selected && selectedId && data && <MissingUser onClear={() => setSelectedId(null)} />;
     const dialogProps = { onClose: closeDialog, onToast: setToast };
 
     return (
@@ -698,7 +972,7 @@ export default function UsersPage() {
             ) : (
                 data && (
                     <StatGrid>
-                        <StatCard icon={UsersIcon} label="Total users" value={num(counts.all)} note="Show all users" active={filter === "all"} onClick={() => setFilter("all")} />
+                        <StatCard icon={UsersIcon} label="Total users" value={num(counts.all)} note={`${num(counts.pending)} onboarding pending`} active={filter === "all"} onClick={() => setFilter("all")} />
                         <StatCard
                             icon={BadgeCheck}
                             label="With an active plan"
@@ -715,7 +989,7 @@ export default function UsersPage() {
                             active={filter === "attention"}
                             onClick={() => toggleFilter("attention")}
                         />
-                        <StatCard icon={DollarSign} label="Lifetime paid (all users)" value={formatUsd(lifetimeAll)} note={`${num(counts.pending)} onboarding pending`} />
+                        <StatCard icon={DollarSign} label="Lifetime paid (all users)" value={formatUsd(lifetimeAll)} note="Paid invoices, all time" />
                     </StatGrid>
                 )
             )}
@@ -728,7 +1002,7 @@ export default function UsersPage() {
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] items-start">
                     <Panel className="overflow-hidden min-w-0">
                         <div className="p-4 pb-3 border-b border-stone-100">
-                            <SearchField value={query} onChange={setQuery} placeholder="Search name, email, phone, plan" label="Search users" />
+                            <SearchField value={query} onChange={setQuery} placeholder="Search name, email, phone, plan, invoice" label="Search users" />
                             <FilterPills filters={FILTERS} active={filter} counts={counts} onChange={setFilter} label="Filter users" />
                         </div>
                         {isLoading ? (
@@ -760,17 +1034,17 @@ export default function UsersPage() {
 
                     {isDesktop && (
                         <Panel className="p-6 min-w-0">
-                            {detail || <SelectPrompt icon={CircleUserRound} title="Select a user" description="See their plans, renewals, onboarding, shared edits and invoices." />}
+                            {detail || missing || <SelectPrompt icon={CircleUserRound} title="Select a user" description="See their plans, renewals, onboarding, shared edits and invoices." />}
                         </Panel>
                     )}
                 </div>
             )}
 
-            {!isDesktop && selected && (
+            {!isDesktop && (selected || missing) && (
                 <Modal onClose={() => setSelectedId(null)} className="sm:max-w-2xl">
                     <div className={modalPanel}>
-                        <ModalHeader title="User" onClose={() => setSelectedId(null)} />
-                        <ModalBody>{detail}</ModalBody>
+                        <ModalHeader title="Customer" onClose={() => setSelectedId(null)} />
+                        <ModalBody>{detail || missing}</ModalBody>
                     </div>
                 </Modal>
             )}
@@ -781,6 +1055,7 @@ export default function UsersPage() {
             {dialog?.type === "cancel" && <CancelDialog sub={dialog.sub} {...dialogProps} />}
             {dialog?.type === "resume" && <ResumeDialog sub={dialog.sub} {...dialogProps} />}
             {dialog?.type === "addItem" && <AddEditItemDialog user={dialog.user} {...dialogProps} />}
+            {dialog?.type === "removeItem" && <RemoveEditDialog user={dialog.user} item={dialog.item} {...dialogProps} />}
             {dialog?.type === "block" && <BlockDialog user={dialog.user} {...dialogProps} />}
 
             <Snackbar toast={toast} onClose={closeToast} />

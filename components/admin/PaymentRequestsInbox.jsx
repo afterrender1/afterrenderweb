@@ -1,25 +1,34 @@
 "use client";
 import React, { useCallback, useMemo, useState } from "react";
+import Link from "next/link";
 import {
     AlertCircle,
+    Ban,
     Check,
+    CircleDot,
+    Clock,
+    DollarSign,
     Download,
     Inbox,
     KeyRound,
+    Mail,
     MailCheck,
     MailOpen,
-    Mail,
-    ReceiptText,
+    Minus,
+    Repeat,
+    RotateCcw,
     Send,
+    SearchX,
     Trash2,
+    Undo2,
+    UserCheck,
+    UserPlus,
+    UserRound,
+    Wallet,
     X,
-    DollarSign,
-    Clock,
-    CircleDot,
 } from "lucide-react";
 import {
     Panel,
-    Chip,
     Avatar,
     PageTitle,
     RefreshButton,
@@ -37,19 +46,18 @@ import {
     Modal,
     ModalHeader,
     ModalBody,
-    ModalFooter,
     modalPanel,
-    selectClass,
     primaryBtn,
     secondaryBtn,
-    ghostBtn,
+    ConfirmDialog,
+    OverflowMenu,
     api,
     friendlyError,
 } from "./ui";
 import { useSWRConfig } from "swr";
-import { KEYS, usePaymentRequests, useUserPhotos } from "./hooks";
-import { formatFull, formatShort, formatRelative, useIsDesktop } from "./shared";
-import { STATUS_LABEL, Rows, CopyValue } from "./detail";
+import { KEYS, usePaymentRequests, useUserPhotos, useUsers } from "./hooks";
+import { customerHref, formatFull, formatShort, formatRelative, useIsDesktop, useUrlState } from "./shared";
+import { REQUEST_LABEL, RequestChip, Rows, CopyValue } from "./detail";
 import SendPaymentLinkModal from "./SendPaymentLinkModal";
 import SendAccessModal from "./SendAccessModal";
 import { REQUEST_STATUSES, formatUsd, requestBillingText } from "@/app/lib/checkout";
@@ -59,9 +67,33 @@ import { REQUEST_STATUSES, formatUsd, requestBillingText } from "@/app/lib/check
 const fullName = (r) => `${r.firstName} ${r.lastName}`.trim();
 const num = (n) => Number(n || 0).toLocaleString("en-US");
 const plural = (n, word) => `${num(n)} ${word}${n === 1 ? "" : "s"}`;
+const last = (list) => (list?.length ? list[list.length - 1] : null);
 
-const STATUS_DOT = { new: "bg-blue-500", link_sent: "bg-amber-500", paid: "bg-emerald-500", cancelled: "bg-stone-400" };
-const StatusChip = ({ status }) => <Chip dot={STATUS_DOT[status] || STATUS_DOT.new}>{STATUS_LABEL[status] || "New"}</Chip>;
+// New customer, existing customer or renewal. Paid orders use what was recorded when they were paid;
+// open ones check for a dashboard account (by user id or the exact account email). null while accounts load.
+const TYPE_META = {
+    new: { label: "New customer", icon: UserPlus },
+    existing: { label: "Existing customer", icon: UserCheck },
+    renewal: { label: "Renewal", icon: Repeat },
+};
+const purchaseType = (r, hasAccount, accountsReady) => {
+    if (r.kind === "renewal") return "renewal";
+    if (r.status === "paid") return r.existingAccount || (r.accessEmails || []).some((e) => e.confirmation) ? "existing" : "new";
+    if (hasAccount) return "existing";
+    return accountsReady ? "new" : null;
+};
+
+const TypeLabel = ({ type, className = "" }) => {
+    const meta = TYPE_META[type];
+    if (!meta) return null;
+    const Icon = meta.icon;
+    return (
+        <span className={`inline-flex items-center gap-1 font-medium text-stone-700 ${className}`}>
+            <Icon size={13} strokeWidth={2} className="shrink-0 text-stone-500" aria-hidden="true" />
+            {meta.label}
+        </span>
+    );
+};
 
 // Everything that happened to a request, oldest first
 const activityOf = (r) => {
@@ -80,55 +112,76 @@ const activityOf = (r) => {
     return items.sort((a, b) => new Date(a.at) - new Date(b.at));
 };
 
-// The one thing to do next for a request
-const nextStep = (r) => {
+// Where the request is in the flow, from data the request already carries (display only)
+const progressOf = (r, type) => {
     const access = r.accessEmails || [];
     const links = r.linkEmails || [];
-    if (r.status === "cancelled") return { text: "This request was cancelled." };
-    if (r.status === "paid" && r.kind === "renewal") return { text: "Paid. The subscription was extended automatically and the customer got a confirmation email." };
-    // The customer already had a dashboard login: they get a confirmation, never a new password
+    const paid = r.status === "paid";
+    const linkSent = links.length > 0 || r.status === "link_sent";
     const confirmations = access.filter((e) => e.confirmation);
-    if (r.status === "paid" && (r.existingAccount || confirmations.length)) {
-        return confirmations.length
-            ? { text: `Customer already had a login. Order confirmation emailed ${formatShort(confirmations[confirmations.length - 1].sentAt)}.`, action: "confirm", label: "Resend confirmation" }
-            : { text: "Customer already has a login, but the confirmation email didn't go out.", action: "confirm", label: "Send confirmation" };
-    }
-    if (r.status === "paid") {
-        return access.length
-            ? { text: `Login sent ${formatShort(access[access.length - 1].sentAt)}.`, action: "access", label: "Resend login" }
-            : { text: "Payment received. Send the customer their login.", action: "access", label: "Send login & confirmation" };
-    }
-    return links.length
-        ? { text: `Payment link sent ${formatShort(links[links.length - 1].sentAt)}. Waiting for payment.`, action: "link", label: "Send link again" }
-        : { text: "Send the customer a payment link.", action: "link", label: "Send payment link" };
+    const logins = access.filter((e) => !e.confirmation);
+
+    const final =
+        type === "renewal"
+            ? { label: "Plan extended", done: paid, at: paid ? r.paidAt : null }
+            : type === "existing"
+              ? { label: "Confirmation sent", done: confirmations.length > 0, at: last(confirmations)?.sentAt }
+              : { label: "Login sent", done: logins.length > 0, at: last(logins)?.sentAt };
+    return [
+        { label: "Request received", done: true, at: r.createdAt },
+        // Paid without a link (paid some other way): the step was skipped, not done
+        paid && !linkSent ? { label: "Payment link sent", skipped: true } : { label: "Payment link sent", done: linkSent || paid, at: last(links)?.sentAt },
+        { label: "Paid", done: paid, at: r.paidAt },
+        final,
+    ];
 };
 
-// Where the request is in the flow, from data the request already carries (display only)
-const progressOf = (r) => {
+// What to do next: one primary action (or none) plus secondary ones, by stage
+const stageOf = (r, type, hasAccount) => {
     const access = r.accessEmails || [];
-    const paid = r.status === "paid";
-    const linkSent = (r.linkEmails || []).length > 0 || r.status === "link_sent" || paid;
-    const existing = r.existingAccount || access.some((e) => e.confirmation);
-
-    const last =
-        r.kind === "renewal"
-            ? { label: "Plan extended", done: paid }
-            : existing
-              ? { label: "Confirmation sent", done: access.some((e) => e.confirmation) }
-              : { label: "Login sent", done: access.some((e) => !e.confirmation) };
-    return [
-        { label: "Request received", done: true },
-        { label: "Payment link sent", done: linkSent },
-        { label: "Paid", done: paid },
-        last,
-    ];
+    const links = r.linkEmails || [];
+    const lastLink = last(links);
+    if (r.status === "cancelled") {
+        return { title: "Cancelled", text: "This request was cancelled. Reopen it to continue.", primary: { id: "reopen", label: "Reopen request", icon: RotateCcw } };
+    }
+    if (r.status === "new") {
+        return {
+            title: "Next step",
+            text: "Send the customer a payment link.",
+            primary: { id: "link", label: "Send payment link", icon: Send },
+            secondary: [{ id: "paid", label: "Mark as paid", icon: Check }],
+        };
+    }
+    if (r.status === "link_sent") {
+        return {
+            title: "Waiting for payment",
+            text: lastLink ? `Payment link sent ${formatShort(lastLink.sentAt)} to ${lastLink.to}. Mark it paid once the payment comes in.` : "Marked as awaiting payment. Mark it paid once the payment comes in.",
+            primary: { id: "paid", label: "Mark as paid", icon: Check },
+            secondary: [{ id: "link", label: links.length ? "Resend payment link" : "Send payment link", icon: Send }],
+        };
+    }
+    // Paid
+    if (type === "renewal") {
+        return { title: "Complete", text: `Paid ${formatShort(r.paidAt)}. The subscription was extended automatically and the customer got a confirmation email.` };
+    }
+    if (type === "existing") {
+        const sent = last(access.filter((e) => e.confirmation));
+        return sent
+            ? { title: "Complete", text: `The customer already had a login. Order confirmation emailed ${formatShort(sent.sentAt)}.`, secondary: [{ id: "confirm", label: "Resend confirmation", icon: MailCheck }] }
+            : { title: "Next step", text: "The customer already has a login, but the confirmation email didn't go out.", primary: { id: "confirm", label: "Send confirmation", icon: MailCheck } };
+    }
+    const login = last(access.filter((e) => !e.confirmation));
+    // Login details always set a new password, so any account that already exists gets a warning first
+    const reset = Boolean(login) || hasAccount;
+    return login
+        ? { title: "Complete", text: `Login sent ${formatShort(login.sentAt)} to ${login.to}.`, secondary: [{ id: "access", label: "Resend login", icon: KeyRound, reset }] }
+        : { title: "Next step", text: "Payment received. Send the customer their login.", primary: { id: "access", label: "Send login & confirmation", icon: KeyRound, reset } };
 };
 
 /* ---------- Pieces ---------- */
 
-const ListItem = ({ r, active, onSelect, photo }) => {
+const ListItem = ({ r, type, active, onSelect, photo }) => {
     const name = fullName(r);
-
     return (
         <li>
             <button
@@ -153,14 +206,14 @@ const ListItem = ({ r, active, onSelect, photo }) => {
                     </span>
                     <span className="mt-0.5 flex items-center justify-between gap-3">
                         <span className="truncate text-xs text-stone-500">
-                            {r.kind === "renewal" && <span className="mr-1 font-medium text-stone-700">Renewal ·</span>}
                             {r.itemName}
                             {r.itemType === "subscription" ? ` · ${r.periodLabel}` : ""}
                         </span>
                         <span className="shrink-0 text-sm font-semibold text-stone-900 tabular-nums">{formatUsd(r.total)}</span>
                     </span>
-                    <span className="mt-2 block">
-                        <StatusChip status={r.status} />
+                    <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <RequestChip status={r.status} />
+                        <TypeLabel type={type} className="text-xs" />
                     </span>
                 </span>
             </button>
@@ -169,38 +222,42 @@ const ListItem = ({ r, active, onSelect, photo }) => {
 };
 
 // Horizontal steps: done steps are filled, the first open one is "current"
-const Progress = ({ r }) => {
+const Progress = ({ r, type }) => {
     if (r.status === "cancelled") {
         return (
             <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-600">
                 <X size={16} className="text-stone-400" aria-hidden="true" />
-                This request was cancelled. Change the status to reopen it.
+                This request was cancelled. Nothing more happens unless you reopen it.
             </div>
         );
     }
-
-    const steps = progressOf(r);
-    const current = steps.findIndex((s) => !s.done);
-
+    const steps = progressOf(r, type);
+    const current = steps.findIndex((s) => !s.done && !s.skipped);
     return (
         <ol className="grid grid-cols-2 sm:grid-cols-4 gap-x-2 gap-y-4" aria-label="Progress">
             {steps.map((s, i) => {
                 const isCurrent = i === current;
+                const filled = s.done || s.skipped;
                 return (
                     <li key={s.label} className="relative flex flex-col gap-2 min-w-0">
                         <span className="flex items-center gap-2">
                             <span
                                 className={`size-6 shrink-0 grid place-items-center rounded-full text-[11px] font-semibold ${
-                                    s.done ? "bg-stone-900 text-white" : isCurrent ? "bg-white text-stone-900 ring-2 ring-stone-900" : "bg-stone-100 text-stone-400"
+                                    s.done ? "bg-stone-900 text-white" : s.skipped ? "bg-stone-200 text-stone-500" : isCurrent ? "bg-white text-stone-900 ring-2 ring-stone-900" : "bg-stone-100 text-stone-400"
                                 }`}
                             >
-                                {s.done ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : i + 1}
+                                {s.done ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : s.skipped ? <Minus size={13} strokeWidth={3} aria-hidden="true" /> : i + 1}
                             </span>
-                            {i < steps.length - 1 && <span aria-hidden="true" className={`hidden sm:block h-0.5 flex-1 rounded-full ${s.done ? "bg-stone-900" : "bg-stone-200"}`} />}
+                            {i < steps.length - 1 && <span aria-hidden="true" className={`hidden sm:block h-0.5 flex-1 rounded-full ${filled ? "bg-stone-900" : "bg-stone-200"}`} />}
                         </span>
-                        <span className={`text-xs leading-snug ${s.done ? "text-stone-900 font-semibold" : isCurrent ? "text-stone-900 font-medium" : "text-stone-400"}`}>
-                            {s.label}
-                            <span className="sr-only">{s.done ? " (done)" : isCurrent ? " (next)" : ""}</span>
+                        <span className="min-w-0">
+                            <span className={`block text-xs leading-snug ${s.done ? "text-stone-900 font-semibold" : isCurrent ? "text-stone-900 font-medium" : "text-stone-400"}`}>
+                                {s.label}
+                                <span className="sr-only">{s.done ? " (done)" : s.skipped ? " (skipped)" : isCurrent ? " (current)" : ""}</span>
+                            </span>
+                            <span className="block mt-0.5 text-[11px] text-stone-400 tabular-nums truncate">
+                                {s.skipped ? "Skipped" : s.done && s.at ? formatShort(s.at) : isCurrent ? "Current step" : " "}
+                            </span>
                         </span>
                     </li>
                 );
@@ -209,12 +266,35 @@ const Progress = ({ r }) => {
     );
 };
 
-function RequestDetail({ r, photo, busy, onStatus, onToggleRead, onDelete, onCopy, onSendLink, onSendAccess, onConfirm }) {
-    const step = nextStep(r);
-    const link = r.paymentLink || r.linkEmails?.[r.linkEmails.length - 1]?.paymentUrl;
+const Summary = ({ items }) => (
+    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-200">
+        {items.map(([label, value]) => (
+            <div key={label} className="min-w-0 bg-white px-4 py-3">
+                <dt className="text-xs text-stone-500 truncate">{label}</dt>
+                <dd className="mt-1 text-sm font-semibold text-stone-900 truncate">{value}</dd>
+            </div>
+        ))}
+    </dl>
+);
+
+function RequestDetail({ r, type, customerId, hasAccount, photo, busy, onAction, onCopy }) {
+    const link = r.paymentLink || last(r.linkEmails)?.paymentUrl;
     const tel = r.phone.replace(/[^\d+]/g, "");
     const name = fullName(r);
     const activity = activityOf(r);
+    const stage = stageOf(r, type, hasAccount);
+    const sub = r.itemType === "subscription";
+
+    const menu = [
+        { label: r.read ? "Mark as unread" : "Mark as read", icon: r.read ? Mail : MailOpen, onClick: () => onAction("read", r) },
+        r.status === "new" && { label: "Mark as awaiting payment", icon: Clock, onClick: () => onAction("awaiting", r) },
+        r.status === "link_sent" && { label: "Move back to Needs link", icon: Undo2, onClick: () => onAction("toNew", r) },
+        "divider",
+        r.status === "paid" && { label: "Reverse payment…", icon: Undo2, danger: true, onClick: () => onAction("revert", r) },
+        (r.status === "new" || r.status === "link_sent") && { label: "Cancel request…", icon: Ban, danger: true, onClick: () => onAction("cancel", r) },
+        // Paid requests carry a subscription or package: they're reversed first, never deleted directly
+        r.status !== "paid" && { label: "Delete request…", icon: Trash2, danger: true, onClick: () => onAction("delete", r) },
+    ];
 
     return (
         <div>
@@ -224,58 +304,67 @@ function RequestDetail({ r, photo, busy, onStatus, onToggleRead, onDelete, onCop
                     <Avatar text={name || r.email} src={photo} className="size-12 text-base" />
                     <div className="min-w-0">
                         <h2 className="text-lg font-semibold tracking-tight text-stone-900 truncate">{name}</h2>
-                        <p className="text-sm text-stone-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                            {r.invoiceNumber && <span className="font-mono text-xs text-stone-600 bg-stone-100 rounded px-1.5 py-0.5">{r.invoiceNumber}</span>}
+                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-stone-500">
+                            <RequestChip status={r.status} />
+                            <TypeLabel type={type} className="text-[13px]" />
                             <span>
-                                {r.kind === "renewal" ? "Renewal requested" : "Requested"} <time dateTime={r.createdAt}>{formatFull(r.createdAt)}</time>
+                                {r.kind === "renewal" ? "Renewal requested" : "Requested"} <time dateTime={r.createdAt}>{formatShort(r.createdAt)}</time>
                             </span>
                         </p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                    <a href={`/api/admin/payment-requests/${r._id}/invoice`} download className={`${secondaryBtn} !rounded-lg`} title="Download invoice PDF">
-                        <Download size={15} />
+                    {customerId && (
+                        <Link href={customerHref(customerId)} className={`${secondaryBtn} !h-10 flex-1 sm:flex-none`}>
+                            <UserRound size={15} aria-hidden="true" />
+                            View customer
+                        </Link>
+                    )}
+                    <a href={`/api/admin/payment-requests/${r._id}/invoice`} download className={`${secondaryBtn} !h-10 flex-1 sm:flex-none`} title="Download invoice PDF">
+                        <Download size={15} aria-hidden="true" />
                         Invoice
                     </a>
-                    <div className="w-44">
-                        <label htmlFor={`status-${r._id}`} className="sr-only">
-                            Status
-                        </label>
-                        <select id={`status-${r._id}`} value={r.status} disabled={busy} onChange={(e) => onStatus(r, e.target.value)} className={`${selectClass} !rounded-lg font-medium`}>
-                            {REQUEST_STATUSES.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                    {s.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                    <OverflowMenu label="More actions for this request" items={menu} />
                 </div>
             </div>
-            {/* Progress */}
+
             <div className="mt-6">
-                <Progress r={r} />
+                <Summary
+                    items={[
+                        ["Plan", r.itemName],
+                        ["Billing", sub ? r.periodLabel || requestBillingText(r) : "One-time"],
+                        ["Total", <span key="t" className="tabular-nums">{formatUsd(r.total)}</span>],
+                        ["Invoice", r.invoiceNumber ? <span key="i" className="font-mono text-[13px]">{r.invoiceNumber}</span> : <span key="i" className="text-stone-400 font-normal">Not numbered</span>],
+                    ]}
+                />
             </div>
+
+            <div className="mt-6">
+                <Progress r={r} type={type} />
+            </div>
+
             {/* Next step */}
-            <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl bg-stone-50 border border-stone-200 p-4">
-                <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">{step.action ? "Next step" : "Status"}</p>
-                    <p className="mt-1 text-sm text-stone-800">{step.text}</p>
-                    <p className="mt-2 text-2xl font-semibold tracking-tight text-stone-900 tabular-nums">
-                        {formatUsd(r.total)} <span className="text-sm font-normal text-stone-500">· {r.itemName}</span>
-                    </p>
-                </div>
-                {step.action && (
-                    <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => (step.action === "access" ? onSendAccess(r) : step.action === "confirm" ? onConfirm(r) : onSendLink(r))}
-                        className={`${primaryBtn} !h-11 !px-5 !rounded-lg w-full sm:w-auto`}
-                    >
-                        {step.action === "access" ? <KeyRound size={16} /> : step.action === "confirm" ? <MailCheck size={16} /> : <Send size={16} />}
-                        {busy && step.action === "confirm" ? "Sending…" : step.label}
-                    </button>
+            <div className="mt-6 rounded-xl bg-stone-50 border border-stone-200 p-4 sm:p-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">{stage.title}</p>
+                <p className="mt-1 text-sm text-stone-800">{stage.text}</p>
+                {(stage.primary || stage.secondary?.length) && (
+                    <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                        {stage.primary && (
+                            <button type="button" disabled={busy} onClick={() => onAction(stage.primary.id, r, stage.primary)} className={`${primaryBtn} !h-11 !px-5 w-full sm:w-auto sm:order-first`}>
+                                <stage.primary.icon size={16} aria-hidden="true" />
+                                {busy && stage.primary.id === "confirm" ? "Sending…" : stage.primary.label}
+                            </button>
+                        )}
+                        {stage.secondary?.map((a) => (
+                            <button key={a.id} type="button" disabled={busy} onClick={() => onAction(a.id, r, a)} className={`${secondaryBtn} !h-11 w-full sm:w-auto`}>
+                                <a.icon size={15} aria-hidden="true" />
+                                {busy && a.id === "confirm" ? "Sending…" : a.label}
+                            </button>
+                        ))}
+                    </div>
                 )}
             </div>
+
             <div className="mt-4 grid gap-4 xl:grid-cols-2">
                 <Block title="Customer">
                     <Rows
@@ -294,24 +383,25 @@ function RequestDetail({ r, photo, busy, onStatus, onToggleRead, onDelete, onCop
                                     </span>
                                 ),
                             ],
+                            ["Account", customerId ? "Dashboard login exists" : <span key="a" className="text-stone-400">No dashboard login yet</span>],
                         ]}
                     />
                 </Block>
-                <Block title="Order">
+                <Block title="Pricing">
                     <Rows
                         rows={[
-                            ["Plan", r.itemName],
-                            ["Type", r.itemType === "subscription" ? "Subscription" : "On Demand package"],
+                            ["Type", sub ? "Subscription" : "On Demand package"],
                             ["Billing", requestBillingText(r)],
-                            r.itemType === "subscription" && r.discountPercent > 0 && ["Regular price", `${formatUsd(r.basePrice)}/mo (${r.discountPercent}% off)`],
-                            r.itemType === "subscription" && ["Monthly price", `${formatUsd(r.unitPrice)}/mo`],
-                            r.itemType === "subscription" && r.months > 1 && ["Calculation", `${formatUsd(r.unitPrice)} × ${r.months} months`],
+                            sub && r.discountPercent > 0 && ["Regular price", `${formatUsd(r.basePrice)}/mo (${r.discountPercent}% off)`],
+                            sub && ["Monthly price", `${formatUsd(r.unitPrice)}/mo`],
+                            sub && r.months > 1 && ["Calculation", `${formatUsd(r.unitPrice)} × ${r.months} months`],
                             ["Total", <span key="t" className="font-semibold tabular-nums">{formatUsd(r.total)}</span>],
                             link && ["Payment link", <CopyValue key="l" value={link} label="Payment link" href={link} onCopy={onCopy} mono />],
                         ]}
                     />
                 </Block>
             </div>
+
             <div className="mt-4">
                 <Block title="Activity">
                     <ol className="relative">
@@ -330,53 +420,78 @@ function RequestDetail({ r, photo, busy, onStatus, onToggleRead, onDelete, onCop
                     </ol>
                 </Block>
             </div>
-            <div className="pt-4 mt-5 border-t border-stone-200 flex items-center justify-between gap-2">
-                <button type="button" disabled={busy} onClick={() => onToggleRead(r)} className={`${ghostBtn} !rounded-lg`}>
-                    {r.read ? <Mail size={15} /> : <MailOpen size={15} />}
-                    {r.read ? "Mark as unread" : "Mark as read"}
-                </button>
-                <button type="button" disabled={busy} onClick={() => onDelete(r)} className={`${dangerGhostBtn} !rounded-lg`}>
-                    <Trash2 size={15} />
-                    Delete
-                </button>
-            </div>
         </div>
     );
 }
 
+// Linked from another page, but not in the loaded list
+const MissingRequest = ({ onClear }) => (
+    <div className="py-20 flex flex-col items-center text-center">
+        <span className="size-12 grid place-items-center rounded-full bg-stone-100 text-stone-500">
+            <SearchX size={20} strokeWidth={1.75} />
+        </span>
+        <p className="mt-4 text-sm font-semibold text-stone-900">Request not found</p>
+        <p className="mt-1 max-w-xs text-sm text-stone-500">It may have been deleted, or it&apos;s older than the latest 500 requests shown here.</p>
+        <button type="button" onClick={onClear} className={`${secondaryBtn} mt-4`}>
+            Close
+        </button>
+    </div>
+);
+
 /* ---------- Page ---------- */
 
-const FILTERS = [{ id: "all", label: "All" }, { id: "unread", label: "Unread" }, ...REQUEST_STATUSES.map((s) => ({ ...s, label: s.id === "link_sent" ? "Link sent" : s.label }))];
-const dangerGhostBtn = ghostBtn.replace("text-stone-700 hover:bg-stone-100", "text-red-600 hover:bg-red-50");
-const dangerSolidBtn = primaryBtn.replace("bg-stone-900 text-stone-50 hover:bg-stone-800", "bg-red-600 text-white hover:bg-red-700");
+const FILTERS = [{ id: "all", label: "All" }, { id: "unread", label: "Unread" }, ...REQUEST_STATUSES.map((s) => ({ id: s.id, label: REQUEST_LABEL[s.id] }))];
+const FILTER_IDS = new Set(FILTERS.map((f) => f.id));
 
 export default function PaymentRequestsInbox() {
     const { data, error, isLoading, isValidating, mutate } = usePaymentRequests();
+    const { data: usersData } = useUsers();
     const photoOf = useUserPhotos();
     const { mutate: globalMutate } = useSWRConfig();
     const requests = useMemo(() => data?.requests ?? [], [data]);
     const isDesktop = useIsDesktop();
 
-    const [filter, setFilter] = useState("all");
+    // Selected request and filter live in the URL (?request=…&filter=…), so other pages can link here
+    const [params, setParams] = useUrlState();
+    const selectedId = params.get("request");
+    const filter = FILTER_IDS.has(params.get("filter")) ? params.get("filter") : "all";
+    const setFilter = (id) => setParams({ filter: id === "all" ? null : id });
+    const setSelectedId = (id) => setParams({ request: id });
+
     const [query, setQuery] = useState("");
-    const [selectedId, setSelectedId] = useState(null);
     const [busyId, setBusyId] = useState(null);
-    const [confirmDelete, setConfirmDelete] = useState(null);
+    const [confirm, setConfirm] = useState(null); // { type: "paid" | "revert" | "cancel" | "delete" | "reset", r }
     const [sendFor, setSendFor] = useState(null);
     const [accessFor, setAccessFor] = useState(null);
     const [toast, setToast] = useState(null);
     const closeToast = useCallback(() => setToast(null), []);
 
-    const counts = useMemo(() => {
+    // Dashboard accounts, to link a request to its customer: by user id, or by the exact account email
+    const accounts = useMemo(() => {
+        const byId = new Set();
+        const byEmail = new Map();
+        for (const u of usersData?.users || []) {
+            byId.add(String(u.id));
+            byEmail.set(String(u.email || "").toLowerCase(), String(u.id));
+        }
+        return { byId, byEmail, ready: Boolean(usersData) };
+    }, [usersData]);
+    const customerIdOf = useCallback((r) => (r.userId ? String(r.userId) : accounts.byEmail.get(String(r.email || "").toLowerCase()) || null), [accounts]);
+    const typeOf = useCallback((r) => purchaseType(r, Boolean(customerIdOf(r)), accounts.ready), [customerIdOf, accounts.ready]);
+
+    const { counts, paidRevenue, outstanding } = useMemo(() => {
         const c = { all: requests.length, unread: 0 };
         for (const s of REQUEST_STATUSES) c[s.id] = 0;
+        let paid = 0;
+        let open = 0;
         for (const r of requests) {
             if (!r.read) c.unread += 1;
             c[r.status] = (c[r.status] || 0) + 1;
+            if (r.status === "paid") paid += r.total || 0;
+            if (r.status === "link_sent") open += r.total || 0;
         }
-        return c;
+        return { counts: c, paidRevenue: paid, outstanding: open };
     }, [requests]);
-    const paidRevenue = useMemo(() => requests.filter((r) => r.status === "paid").reduce((sum, r) => sum + (r.total || 0), 0), [requests]);
 
     const visible = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -384,7 +499,7 @@ export default function PaymentRequestsInbox() {
             if (filter === "unread" && r.read) return false;
             if (filter !== "all" && filter !== "unread" && r.status !== filter) return false;
             if (!q) return true;
-            return [fullName(r), r.email, r.phone, r.instagram, r.itemName].some((v) => String(v || "").toLowerCase().includes(q));
+            return [fullName(r), r.email, r.phone, r.instagram, r.itemName, r.invoiceNumber].some((v) => String(v || "").toLowerCase().includes(q));
         });
     }, [requests, filter, query]);
     const selected = requests.find((r) => r._id === selectedId) || null;
@@ -431,7 +546,7 @@ export default function PaymentRequestsInbox() {
 
     const onStatus = async (r, status) => {
         const sub = r.itemType === "subscription";
-        const label = STATUS_LABEL[status];
+        const label = REQUEST_LABEL[status];
         const message =
             status === "paid" && sub
                 ? r.kind === "renewal"
@@ -456,7 +571,6 @@ export default function PaymentRequestsInbox() {
         globalMutate(KEYS.users);
         globalMutate(KEYS.renewals);
     };
-
     const onToggleRead = (r) =>
         save(r, { read: !r.read }, r.read ? { title: "Marked as unread", message: "It's back at the top of your Unread list." } : { title: "Marked as read" });
     const onCopy = async (text, label) => {
@@ -467,13 +581,11 @@ export default function PaymentRequestsInbox() {
             setToast({ type: "error", title: "Copy failed", message: "Your browser blocked the clipboard. Select the text and copy it manually." });
         }
     };
-
     const onLinkSent = (updated, to) => {
         replaceLocal(updated._id, updated);
         setSendFor(null);
         setToast({ type: "success", title: "Payment link sent", message: `Emailed to ${to}. Mark it Paid once the payment comes in.` });
     };
-
     const onConfirm = async (r) => {
         setBusyId(r._id);
         try {
@@ -486,7 +598,6 @@ export default function PaymentRequestsInbox() {
             setBusyId(null);
         }
     };
-
     const onAccessSent = (updated, to, created) => {
         replaceLocal(updated._id, updated);
         setAccessFor(null);
@@ -497,9 +608,7 @@ export default function PaymentRequestsInbox() {
         );
     };
 
-    const doDelete = async () => {
-        const r = confirmDelete;
-        if (!r) return;
+    const doDelete = async (r) => {
         setBusyId(r._id);
         try {
             await api(`/api/admin/payment-requests/${r._id}`, { method: "DELETE" });
@@ -514,13 +623,34 @@ export default function PaymentRequestsInbox() {
                 { revalidate: false }
             );
             if (selectedId === r._id) setSelectedId(null);
-            setConfirmDelete(null);
+            setConfirm(null);
             setToast({ type: "success", title: "Request deleted", message: `${fullName(r)}'s request was removed.` });
         } catch (err) {
             setToast({ type: "error", title: "Delete failed", message: friendlyError(err, "Couldn't delete the request.") });
         } finally {
             setBusyId(null);
         }
+    };
+
+    // Where an unpaid request goes back to: awaiting payment if a link went out, otherwise Needs link
+    const openStatusOf = (r) => ((r.linkEmails || []).length ? "link_sent" : "new");
+
+    // Every button in the detail pane comes through here
+    const onAction = (id, r, meta) => {
+        if (id === "link") return setSendFor(r);
+        if (id === "access") return meta?.reset ? setConfirm({ type: "reset", r }) : setAccessFor(r);
+        if (id === "confirm") return onConfirm(r);
+        if (id === "read") return onToggleRead(r);
+        if (id === "awaiting") return onStatus(r, "link_sent");
+        if (id === "toNew") return onStatus(r, "new");
+        if (id === "reopen") return onStatus(r, openStatusOf(r));
+        if (["paid", "revert", "cancel", "delete"].includes(id)) setConfirm({ type: id, r });
+    };
+
+    // Confirmed status changes close the dialog when done (errors show as a toast)
+    const confirmStatus = async (status) => {
+        await onStatus(confirm.r, status);
+        setConfirm(null);
     };
 
     const refresh = async () => {
@@ -534,30 +664,31 @@ export default function PaymentRequestsInbox() {
     };
 
     // Stat cards double as quick filters (click again to clear)
-    const toggleFilter = (id) => setFilter((f) => (f === id ? "all" : id));
+    const toggleFilter = (id) => setFilter(filter === id ? "all" : id);
 
     const detail = selected && (
         <RequestDetail
             r={selected}
+            type={typeOf(selected)}
+            customerId={customerIdOf(selected)}
+            hasAccount={Boolean(customerIdOf(selected))}
             photo={photoOf(selected)}
             busy={busyId === selected._id}
-            onStatus={onStatus}
-            onToggleRead={onToggleRead}
-            onDelete={setConfirmDelete}
+            onAction={onAction}
             onCopy={onCopy}
-            onSendLink={setSendFor}
-            onSendAccess={setAccessFor}
-            onConfirm={onConfirm}
         />
     );
+    const missing = !selected && selectedId && data && <MissingRequest onClear={() => setSelectedId(null)} />;
 
     const refreshButton = (label = "Refresh") => <RefreshButton onClick={refresh} spinning={isValidating} label={label} />;
+    const c = confirm?.r;
+    const confirmBusy = Boolean(c) && busyId === c._id;
 
     return (
         <div>
             <PageTitle
                 title="Payment requests"
-                description="Orders from the checkout page. Send the payment link, mark it paid, then send the customer's login."
+                description="Orders from the checkout page. Send the payment link, mark it paid, then send the customer's login or confirmation."
                 actions={refreshButton()}
             />
             {/* Totals (click to filter) */}
@@ -566,31 +697,31 @@ export default function PaymentRequestsInbox() {
             ) : (
                 data && (
                     <StatGrid>
-                        <StatCard icon={ReceiptText} label="Total requests" value={num(data.total ?? requests.length)} note="Show all requests" active={filter === "all"} onClick={() => setFilter("all")} />
                         <StatCard
                             icon={Inbox}
                             label="Unread"
                             value={num(data.unread ?? counts.unread)}
-                            note={counts.unread ? "Click to see only unread" : "All caught up"}
+                            note={counts.unread ? "Not opened yet" : "All caught up"}
                             active={filter === "unread"}
                             onClick={() => toggleFilter("unread")}
                         />
                         <StatCard
-                            icon={Clock}
-                            label="Waiting for payment link"
+                            icon={Send}
+                            label="Needs payment link"
                             value={num(counts.new)}
-                            note={counts.new ? "Needs a payment link" : "Nothing waiting"}
+                            note={counts.new ? "Send these a payment link" : "Nothing waiting"}
                             active={filter === "new"}
                             onClick={() => toggleFilter("new")}
                         />
                         <StatCard
-                            icon={DollarSign}
-                            label="Paid"
-                            value={num(counts.paid)}
-                            note={`${formatUsd(paidRevenue)} collected`}
-                            active={filter === "paid"}
-                            onClick={() => toggleFilter("paid")}
+                            icon={Wallet}
+                            label="Awaiting payment"
+                            value={num(counts.link_sent)}
+                            note={counts.link_sent ? `${formatUsd(outstanding)} outstanding` : "No open links"}
+                            active={filter === "link_sent"}
+                            onClick={() => toggleFilter("link_sent")}
                         />
+                        <StatCard icon={DollarSign} label="Paid" value={num(counts.paid)} note={`${formatUsd(paidRevenue)} collected`} active={filter === "paid"} onClick={() => toggleFilter("paid")} />
                     </StatGrid>
                 )
             )}
@@ -603,13 +734,13 @@ export default function PaymentRequestsInbox() {
                     {/* List */}
                     <Panel className="overflow-hidden min-w-0">
                         <div className="p-4 pb-3 border-b border-stone-100">
-                            <SearchField value={query} onChange={setQuery} placeholder="Search name, email, phone, plan" label="Search payment requests" />
+                            <SearchField value={query} onChange={setQuery} placeholder="Search name, email, phone, plan, invoice" label="Search payment requests" />
                             <FilterPills filters={FILTERS} active={filter} counts={counts} onChange={setFilter} label="Filter payment requests" />
                         </div>
                         {isLoading ? (
                             <div className="p-3 space-y-2" aria-hidden="true">
                                 {Array.from({ length: 6 }, (_, i) => (
-                                    <Skeleton key={i} className="h-[84px] rounded-xl" />
+                                    <Skeleton key={i} className="h-[92px] rounded-xl" />
                                 ))}
                             </div>
                         ) : visible.length === 0 ? (
@@ -627,7 +758,7 @@ export default function PaymentRequestsInbox() {
                         ) : (
                             <ul className="p-2 space-y-0.5">
                                 {visible.map((r) => (
-                                    <ListItem key={r._id} r={r} photo={photoOf(r)} active={r._id === selectedId} onSelect={select} />
+                                    <ListItem key={r._id} r={r} type={typeOf(r)} photo={photoOf(r)} active={r._id === selectedId} onSelect={select} />
                                 ))}
                             </ul>
                         )}
@@ -635,52 +766,129 @@ export default function PaymentRequestsInbox() {
                     {/* Detail (desktop) */}
                     {isDesktop && (
                         <Panel className="p-6 min-w-0 lg:sticky lg:top-6">
-                            {detail || <SelectPrompt icon={CircleDot} title="Select a request" description="See the customer, the order and the next step, all in one place." />}
+                            {detail || missing || <SelectPrompt icon={CircleDot} title="Select a request" description="See the customer, the order and the next step, all in one place." />}
                         </Panel>
                     )}
                 </div>
             )}
             {/* Detail (phones / tablets) */}
-            {!isDesktop && selected && (
+            {!isDesktop && (selected || missing) && (
                 <Modal onClose={() => setSelectedId(null)} className="sm:max-w-2xl">
                     <div className={modalPanel}>
                         <ModalHeader title="Payment request" onClose={() => setSelectedId(null)} />
-                        <ModalBody>{detail}</ModalBody>
+                        <ModalBody>{detail || missing}</ModalBody>
                     </div>
                 </Modal>
             )}
             {sendFor && <SendPaymentLinkModal request={sendFor} onClose={() => setSendFor(null)} onSent={onLinkSent} />}
             {accessFor && <SendAccessModal request={accessFor} onClose={() => setAccessFor(null)} onSent={onAccessSent} />}
-            {confirmDelete && (
-                <Modal onClose={() => busyId !== confirmDelete._id && setConfirmDelete(null)} className="sm:max-w-md">
-                    <div className={modalPanel}>
-                        <ModalHeader title="Delete payment request?" onClose={() => setConfirmDelete(null)} disabled={busyId === confirmDelete._id} />
-                        <ModalBody>
-                            <div className="flex gap-3">
-                                <span className="size-10 shrink-0 grid place-items-center rounded-full bg-red-50 text-red-600">
-                                    <Trash2 size={18} />
-                                </span>
-                                <p className="text-sm text-stone-600">
-                                    The request from <span className="font-medium text-stone-900">{fullName(confirmDelete)}</span> for{" "}
-                                    <span className="font-medium text-stone-900">{confirmDelete.itemName}</span> will be removed permanently. Emails already sent and
-                                    the customer&apos;s dashboard account are not affected.
-                                </p>
-                            </div>
-                        </ModalBody>
-                        <ModalFooter>
-                            <button type="button" onClick={() => setConfirmDelete(null)} disabled={busyId === confirmDelete._id} className={`${secondaryBtn} !rounded-lg`}>
-                                Cancel
-                            </button>
-                            <button type="button" onClick={doDelete} disabled={busyId === confirmDelete._id} className={`${dangerSolidBtn} !rounded-lg`}>
-                                <Trash2 size={15} />
-                                {busyId === confirmDelete._id ? "Deleting…" : "Delete"}
-                            </button>
-                        </ModalFooter>
-                    </div>
-                </Modal>
+
+            {confirm?.type === "paid" && (
+                <ConfirmDialog
+                    title="Mark as paid?"
+                    icon={Check}
+                    confirmLabel="Mark as paid"
+                    busyLabel="Saving…"
+                    busy={confirmBusy}
+                    onClose={() => setConfirm(null)}
+                    onConfirm={() => confirmStatus("paid")}
+                >
+                    <p>
+                        <span className="font-medium text-stone-900">{fullName(c)}</span> · {c.itemName}
+                        {c.itemType === "subscription" ? ` · ${c.periodLabel}` : ""} · <span className="font-medium text-stone-900 tabular-nums">{formatUsd(c.total)}</span>
+                        {c.invoiceNumber ? ` · ${c.invoiceNumber}` : ""}
+                    </p>
+                    <ul className="list-disc pl-4 space-y-1">
+                        {c.itemType === "subscription" && c.kind === "renewal" && <li>Extends the customer&apos;s subscription for another {c.periodLabel || "period"} and emails them a confirmation.</li>}
+                        {c.itemType === "subscription" && c.kind !== "renewal" && <li>Starts the subscription now.</li>}
+                        {c.itemType !== "subscription" && <li>Records the On Demand package as paid.</li>}
+                        {c.kind !== "renewal" &&
+                            (typeOf(c) === "existing" ? (
+                                <li>The customer already has a login, so their order confirmation is emailed automatically.</li>
+                            ) : (
+                                <li>Next, you&apos;ll send the customer their login.</li>
+                            ))}
+                        <li>The payment date is set to now. Only confirm once the money has arrived.</li>
+                    </ul>
+                </ConfirmDialog>
+            )}
+            {confirm?.type === "revert" && (
+                <ConfirmDialog
+                    title="Reverse this payment?"
+                    tone="danger"
+                    icon={Undo2}
+                    confirmLabel={`Move to ${REQUEST_LABEL[openStatusOf(c)]}`}
+                    busyLabel="Reversing…"
+                    busy={confirmBusy}
+                    onClose={() => setConfirm(null)}
+                    onConfirm={() => confirmStatus(openStatusOf(c))}
+                >
+                    <p>
+                        {c.invoiceNumber || "This request"} for <span className="font-medium text-stone-900">{fullName(c)}</span> goes back to “{REQUEST_LABEL[openStatusOf(c)]}” and its
+                        payment date is cleared.
+                    </p>
+                    {c.itemType === "subscription" && (
+                        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+                            {c.kind === "renewal" ? "The extension this renewal gave the subscription is undone." : "The subscription this payment started is undone."}
+                        </p>
+                    )}
+                    <p>Emails already sent can&apos;t be unsent. Only do this if the payment didn&apos;t go through.</p>
+                </ConfirmDialog>
+            )}
+            {confirm?.type === "cancel" && (
+                <ConfirmDialog
+                    title="Cancel this request?"
+                    tone="danger"
+                    icon={Ban}
+                    confirmLabel="Cancel request"
+                    busyLabel="Cancelling…"
+                    busy={confirmBusy}
+                    onClose={() => setConfirm(null)}
+                    onConfirm={() => confirmStatus("cancelled")}
+                >
+                    <p>
+                        <span className="font-medium text-stone-900">{fullName(c)}</span>&apos;s request for {c.itemName} is marked Cancelled. Nothing is emailed to the customer, and you can
+                        reopen it later.
+                    </p>
+                    {(c.linkEmails || []).length > 0 && <p>A payment link was already sent. If they pay it anyway, reopen the request and mark it paid.</p>}
+                </ConfirmDialog>
+            )}
+            {confirm?.type === "delete" && (
+                <ConfirmDialog
+                    title="Delete payment request?"
+                    tone="danger"
+                    icon={Trash2}
+                    confirmLabel="Delete"
+                    busyLabel="Deleting…"
+                    busy={confirmBusy}
+                    onClose={() => setConfirm(null)}
+                    onConfirm={() => doDelete(c)}
+                >
+                    <p>
+                        The request from <span className="font-medium text-stone-900">{fullName(c)}</span> for <span className="font-medium text-stone-900">{c.itemName}</span> will be
+                        removed permanently. Emails already sent and the customer&apos;s dashboard account are not affected.
+                    </p>
+                </ConfirmDialog>
+            )}
+            {confirm?.type === "reset" && (
+                <ConfirmDialog
+                    title="Send new login details?"
+                    tone="danger"
+                    icon={KeyRound}
+                    confirmLabel="Continue"
+                    onClose={() => setConfirm(null)}
+                    onConfirm={() => {
+                        setConfirm(null);
+                        setAccessFor(c);
+                    }}
+                >
+                    <p>
+                        <span className="font-medium text-stone-900">{c.email}</span> already has a dashboard login. Sending login details sets a{" "}
+                        <span className="font-medium text-stone-900">new password</span> and signs the customer out of every device. Their current password stops working.
+                    </p>
+                </ConfirmDialog>
             )}
             <Snackbar toast={toast} onClose={closeToast} />
         </div>
     );
 }
-

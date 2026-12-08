@@ -2,7 +2,7 @@
 // Detail-pane building blocks shared by the admin Payment requests and Users pages
 import React from "react";
 import { Copy } from "lucide-react";
-import { Skeleton } from "./ui";
+import { Chip, Skeleton } from "./ui";
 import { REQUEST_STATUSES } from "@/app/lib/checkout";
 
 const STATUS_DOT = {
@@ -19,6 +19,15 @@ export const Dot = ({ className, children }) => (
         <span aria-hidden="true" className={`size-1.5 rounded-full ${className}`} />
         {children}
     </span>
+);
+
+// Payment request status as the Payment requests, Users and Renewals pages name it
+export const REQUEST_LABEL = { new: "Needs link", link_sent: "Awaiting payment", paid: "Paid", cancelled: "Cancelled" };
+export const RequestChip = ({ status, children }) => (
+    <Chip dot={STATUS_DOT[status] || STATUS_DOT.new}>
+        {REQUEST_LABEL[status] || REQUEST_LABEL.new}
+        {children}
+    </Chip>
 );
 
 export const RequestStatus = ({ status }) => <Dot className={STATUS_DOT[status] || STATUS_DOT.new}>{STATUS_LABEL[status] || "New"}</Dot>;

@@ -1,8 +1,8 @@
 "use client";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { avatarSrc } from "@/app/lib/cloudinaryUrl";
-import { X, Inbox, CheckCircle2, AlertTriangle, Info, RefreshCw, Search, ExternalLink } from "lucide-react";
+import { X, Inbox, CheckCircle2, AlertTriangle, Info, RefreshCw, Search, ExternalLink, Loader2, MoreHorizontal } from "lucide-react";
 
 /* ---------- Design tokens: stone palette, compact controls ----------
    text-base on mobile keeps iOS from zooming on focus; sm+ goes compact. */
@@ -22,6 +22,7 @@ export const primaryBtn = `${btnBase} bg-stone-900 text-stone-50 hover:bg-stone-
 export const secondaryBtn = `${btnBase} bg-white border border-stone-200 text-stone-900 hover:bg-stone-50`;
 export const ghostBtn = `${btnBase} text-stone-700 hover:bg-stone-100`;
 export const dangerBtn = `${btnBase} bg-white border border-stone-200 text-red-600 hover:bg-red-50 hover:border-red-200`;
+export const dangerSolidBtn = `${btnBase} bg-red-600 text-white hover:bg-red-700`;
 export const iconBtn =
     "size-9 shrink-0 grid place-items-center rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition-colors disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 cursor-pointer";
 export const iconBtnDanger = iconBtn.replace("hover:bg-stone-100 hover:text-stone-900", "hover:bg-red-50 hover:text-red-600");
@@ -412,3 +413,167 @@ export const api = async (url, options = {}) => {
 };
 
 export const fetcher = (url) => api(url);
+
+/* ---------- Confirmation dialog ----------
+   tone "danger" uses a red confirm button and icon. `children` explains what will happen. */
+export const ConfirmDialog = ({ title, children, confirmLabel, busyLabel, onConfirm, onClose, busy = false, tone = "default", icon: Icon = AlertTriangle }) => {
+    const danger = tone === "danger";
+    return (
+        <Modal onClose={() => !busy && onClose()} className="sm:max-w-md">
+            <div className={modalPanel}>
+                <ModalHeader title={title} onClose={onClose} disabled={busy} />
+                <ModalBody>
+                    <div className="flex gap-3">
+                        <span className={`size-10 shrink-0 grid place-items-center rounded-full ${danger ? "bg-red-50 text-red-600" : "bg-stone-100 text-stone-700"}`}>
+                            <Icon size={18} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1 space-y-3 text-sm text-stone-600">{children}</div>
+                    </div>
+                </ModalBody>
+                <ModalFooter>
+                    <button type="button" onClick={onClose} disabled={busy} className={secondaryBtn}>
+                        Cancel
+                    </button>
+                    <button type="button" onClick={onConfirm} disabled={busy} className={danger ? dangerSolidBtn : primaryBtn}>
+                        {busy && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
+                        {busy && busyLabel ? busyLabel : confirmLabel}
+                    </button>
+                </ModalFooter>
+            </div>
+        </Modal>
+    );
+};
+
+/* ---------- Overflow ("more") menu ----------
+   items: { label, icon?, onClick?, href?, download?, danger?, disabled? } or "divider"; falsy items are skipped. */
+export const OverflowMenu = ({ items, label = "More actions", className = "" }) => {
+    const [open, setOpen] = useState(false);
+    const rootRef = useRef(null);
+    const triggerRef = useRef(null);
+    const menuId = useId();
+    const list = items.filter(Boolean).filter((it, i, arr) => it !== "divider" || (i > 0 && i < arr.length - 1 && arr[i - 1] !== "divider"));
+
+    useEffect(() => {
+        if (!open) return;
+        const onDown = (e) => rootRef.current && !rootRef.current.contains(e.target) && setOpen(false);
+        document.addEventListener("pointerdown", onDown);
+        return () => document.removeEventListener("pointerdown", onDown);
+    }, [open]);
+
+    if (!list.length) return null;
+    const close = () => {
+        setOpen(false);
+        triggerRef.current?.focus();
+    };
+    return (
+        <div
+            ref={rootRef}
+            className={`relative ${className}`}
+            onKeyDown={(e) => {
+                if (e.key === "Escape" && open) {
+                    // Keeps a surrounding dialog open
+                    e.stopPropagation();
+                    close();
+                }
+            }}
+        >
+            <button
+                ref={triggerRef}
+                type="button"
+                onClick={() => setOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                aria-controls={open ? menuId : undefined}
+                aria-label={label}
+                title={label}
+                className={`${iconBtn} border border-stone-200 bg-white !size-10`}
+            >
+                <MoreHorizontal size={17} aria-hidden="true" />
+            </button>
+            {open && (
+                <div
+                    id={menuId}
+                    role="menu"
+                    aria-label={label}
+                    className="absolute right-0 top-full mt-1.5 z-40 min-w-[230px] max-w-[min(300px,calc(100vw-2rem))] rounded-xl border border-stone-200 bg-white p-1 shadow-[0_12px_32px_-8px_rgba(28,25,23,0.18),0_2px_6px_rgba(28,25,23,0.06)]"
+                >
+                    {list.map((it, i) => {
+                        if (it === "divider") return <div key={`d${i}`} role="separator" className="my-1 h-px bg-stone-100" />;
+                        const Icon = it.icon;
+                        const cls = `w-full flex items-center gap-2.5 px-3 h-9 rounded-lg text-sm text-left whitespace-nowrap transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none ${
+                            it.danger ? "text-red-600 hover:bg-red-50 focus-visible:bg-red-50" : "text-stone-700 hover:bg-stone-100 focus-visible:bg-stone-100"
+                        }`;
+                        const body = (
+                            <>
+                                {Icon && <Icon size={15} className="shrink-0" aria-hidden="true" />}
+                                <span className="truncate">{it.label}</span>
+                            </>
+                        );
+                        return it.href ? (
+                            <a key={it.label} role="menuitem" href={it.href} download={it.download || undefined} onClick={() => setOpen(false)} className={cls}>
+                                {body}
+                            </a>
+                        ) : (
+                            <button
+                                key={it.label}
+                                type="button"
+                                role="menuitem"
+                                disabled={it.disabled}
+                                onClick={() => {
+                                    setOpen(false);
+                                    it.onClick?.();
+                                }}
+                                className={cls}
+                            >
+                                {body}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+};
+
+/* ---------- Tabs (underlined; arrow keys move between tabs) ----------
+   tabs: { id, label, count? }. Give each panel id `${idPrefix}-panel-${id}` and aria-labelledby `${idPrefix}-tab-${id}`. */
+export const Tabs = ({ tabs, active, onChange, label, idPrefix }) => {
+    const onKey = (e) => {
+        const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const i = tabs.findIndex((t) => t.id === active);
+        const next = tabs[(i + step + tabs.length) % tabs.length];
+        onChange(next.id);
+        document.getElementById(`${idPrefix}-tab-${next.id}`)?.focus();
+    };
+    return (
+        <div role="tablist" aria-label={label} onKeyDown={onKey} className="flex gap-6 overflow-x-auto border-b border-stone-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {tabs.map((t) => {
+                const isActive = t.id === active;
+                return (
+                    <button
+                        key={t.id}
+                        id={`${idPrefix}-tab-${t.id}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-controls={`${idPrefix}-panel-${t.id}`}
+                        tabIndex={isActive ? 0 : -1}
+                        onClick={() => onChange(t.id)}
+                        className={`shrink-0 -mb-px inline-flex items-center gap-1.5 h-11 border-b-2 text-sm whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:text-stone-900 ${
+                            isActive ? "border-stone-900 text-stone-900 font-semibold" : "border-transparent text-stone-500 font-medium hover:text-stone-900"
+                        }`}
+                    >
+                        {t.label}
+                        {t.count !== undefined && <span className={`tabular-nums text-xs ${isActive ? "text-stone-500" : "text-stone-400"}`}>{t.count}</span>}
+                    </button>
+                );
+            })}
+        </div>
+    );
+};
+
+// Small text link with an arrow, for "View customer" / "View payment request"
+export const linkBtn =
+    "inline-flex items-center gap-1 text-[13px] font-semibold text-stone-900 underline-offset-4 decoration-stone-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 rounded";
