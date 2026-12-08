@@ -8,38 +8,34 @@ import { validateAccessEmail } from "@/app/lib/account";
 import { buildAccessEmail } from "@/app/lib/accountEmails";
 import { sendMail } from "@/app/lib/mailer";
 import { loginUrl } from "@/app/lib/appUrl";
-import { linkSubscriptionsToUser } from "@/app/lib/billing";
+import { linkSubscriptionsToUser, sendOrderConfirmation, BillingError } from "@/app/lib/billing";
 
 export const dynamic = "force-dynamic";
 
 const fail = (status, error, extra) => NextResponse.json({ success: false, error, ...extra }, { status });
 
-// Creates the customer's dashboard account (or sets a new password on the existing one),
-// signs out any of its other sessions, then emails the payment confirmation + login details.
-async function upsertCustomerAccount({ email, name, password }) {
-    const ctx = await auth.$context;
-    const hash = await ctx.password.hash(password);
-    const existing = await ctx.internalAdapter.findUserByEmail(email);
+// What the admin can do from "Send login":
+//   create         (default) a NEW customer: creates the dashboard account with this password and emails it
+//   instructions   an EXISTING account: emails the order confirmation with the login link and the self-service
+//                  "forgot password" link. Password, sessions and credentials are not touched.
+//   reset_password an EXISTING account, only with confirmReset: true: sets this password, signs out every session
+//                  and emails the new login details (an explicit, separate admin action)
+const MODES = ["create", "instructions", "reset_password"];
 
-    // The admin account is never turned into (or reset as) a customer login
-    if (existing?.user?.role === "admin") {
-        throw Object.assign(new Error("admin-email"), { adminEmail: true });
-    }
-    if (existing?.user) {
-        const userId = existing.user.id;
-        if (await ctx.internalAdapter.findCredentialAccount(userId)) {
-            await ctx.internalAdapter.updatePassword(userId, hash);
-        } else {
-            await ctx.internalAdapter.createAccount({ userId, providerId: "credential", accountId: userId, password: hash });
-        }
-        await ctx.internalAdapter.deleteUserSessions(userId);
-        return { userId, created: false };
-    }
+const isDuplicateEmail = (err) => err?.code === 11000 || /duplicate|already exists/i.test(String(err?.message || ""));
 
+async function createCustomerAccount(ctx, { email, name, password }) {
     // The team checked the payment, so the email counts as verified
     const user = await ctx.internalAdapter.createUser({ email, name, emailVerified: true }, { method: "admin" });
-    await ctx.internalAdapter.linkAccount({ userId: user.id, providerId: "credential", accountId: user.id, password: hash });
-    return { userId: user.id, created: true };
+    await ctx.internalAdapter.linkAccount({ userId: user.id, providerId: "credential", accountId: user.id, password: await ctx.password.hash(password) });
+    return user.id;
+}
+
+async function resetCustomerPassword(ctx, userId, password) {
+    const hash = await ctx.password.hash(password);
+    if (await ctx.internalAdapter.findCredentialAccount(userId)) await ctx.internalAdapter.updatePassword(userId, hash);
+    else await ctx.internalAdapter.createAccount({ userId, providerId: "credential", accountId: userId, password: hash });
+    await ctx.internalAdapter.deleteUserSessions(userId);
 }
 
 export async function POST(req, { params }) {
@@ -50,8 +46,14 @@ export async function POST(req, { params }) {
         if (!mongoose.isValidObjectId(id)) return fail(404, "Payment request not found");
 
         const body = await req.json().catch(() => ({}));
+        const mode = MODES.includes(body.mode) ? body.mode : "create";
         const { data, errors } = validateAccessEmail(body);
-        if (Object.keys(errors).length) return fail(400, "Please check the highlighted fields.", { errors });
+        // Login instructions only need the address (the email itself is the standard order confirmation)
+        const relevant = mode === "instructions" ? (errors.to ? { to: errors.to } : {}) : errors;
+        if (Object.keys(relevant).length) return fail(400, "Please check the highlighted fields.", { errors: relevant });
+        if (mode === "reset_password" && body.confirmReset !== true) {
+            return fail(400, "Confirm that you want to replace this customer's password.", { code: "confirm_reset" });
+        }
 
         await dbConnect();
         const request = await PaymentRequest.findById(id).lean();
@@ -59,9 +61,47 @@ export async function POST(req, { params }) {
         if (request.status !== "paid") return fail(400, "Mark the request as Paid before sending login details.");
         if (request.kind === "renewal") return fail(400, "This is a renewal: the customer already has a login.");
 
+        const ctx = await auth.$context;
+        const existing = await ctx.internalAdapter.findUserByEmail(data.to);
+        // The admin account is never turned into (or reset as) a customer login
+        if (existing?.user?.role === "admin") return fail(400, "This email belongs to the admin account. Use a different email for the customer.");
+
+        if (mode === "instructions") {
+            if (!existing?.user) return fail(409, "No dashboard login exists for this email yet. Send login details to create one.", { code: "no_account" });
+            const userId = existing.user.id;
+            await PaymentRequest.updateOne({ _id: id }, { $set: { userId } });
+            await linkSubscriptionsToUser({ userId, email: data.to, requestId: request._id });
+            try {
+                const updated = await sendOrderConfirmation(id, data.to);
+                return NextResponse.json({ success: true, created: false, mode, request: updated.toObject ? updated.toObject() : updated });
+            } catch (err) {
+                if (err instanceof BillingError) return fail(err.status, err.message);
+                console.error("Send access: instructions email failed:", err);
+                return fail(502, "The login instructions email couldn't be sent. Try again in a moment.");
+            }
+        }
+
         // 1) Account first, so the emailed password always works
-        const name = `${request.firstName} ${request.lastName}`.trim();
-        const { userId, created } = await upsertCustomerAccount({ email: data.to, name, password: data.password });
+        let userId;
+        let created = false;
+        if (mode === "create") {
+            if (existing?.user) {
+                return fail(409, "This email already has a dashboard login. Its password won't be changed: send login instructions instead.", { code: "existing_account" });
+            }
+            const name = `${request.firstName} ${request.lastName}`.trim();
+            try {
+                userId = await createCustomerAccount(ctx, { email: data.to, name, password: data.password });
+                created = true;
+            } catch (err) {
+                // Created by another request a moment ago: treat it as the existing account it now is
+                if (isDuplicateEmail(err)) return fail(409, "This email already has a dashboard login. Its password won't be changed: send login instructions instead.", { code: "existing_account" });
+                throw err;
+            }
+        } else {
+            if (!existing?.user) return fail(409, "No dashboard login exists for this email yet. Send login details to create one.", { code: "no_account" });
+            userId = existing.user.id;
+            await resetCustomerPassword(ctx, userId, data.password);
+        }
         await PaymentRequest.updateOne({ _id: id }, { $set: { userId } });
         await linkSubscriptionsToUser({ userId, email: data.to, requestId: request._id });
 
@@ -76,7 +116,7 @@ export async function POST(req, { params }) {
             await sendMail({ to: data.to, subject: data.subject, html, text });
         } catch (err) {
             console.error("Send access: email failed:", err);
-            return fail(502, "The account is ready but the email couldn't be sent. Click Send again (it sets a new password).");
+            return fail(502, "The login is ready but the email couldn't be sent. Send login instructions instead: the customer can set a password with the reset link.");
         }
 
         const updated = await PaymentRequest.findByIdAndUpdate(
@@ -85,10 +125,9 @@ export async function POST(req, { params }) {
             { new: true }
         ).lean();
 
-        return NextResponse.json({ success: true, created, request: updated });
+        return NextResponse.json({ success: true, created, mode, request: updated });
     } catch (err) {
-        if (err?.adminEmail) return fail(400, "This email belongs to the admin account. Use a different email for the customer.");
         console.error("Error in POST /api/admin/payment-requests/[id]/send-access:", err);
-        return fail(500, "Couldn't create the account. Please try again.");
+        return fail(500, "Couldn't send the login details. Please try again.");
     }
 }

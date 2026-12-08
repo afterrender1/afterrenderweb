@@ -2,7 +2,7 @@
 // one), undoing that, renewals and the admin's subscription actions. Server only.
 import mongoose from "mongoose";
 import dbConnect from "@/app/lib/db";
-import PaymentRequest from "@/app/models/PaymentRequest";
+import PaymentRequest, { INDEX_NAMES, OPEN_STATUSES, isDuplicateKey } from "@/app/models/PaymentRequest";
 import Subscription from "@/app/models/Subscription";
 import Counter from "@/app/models/Counter";
 import { getActiveEvent } from "@/app/lib/heroEvents";
@@ -23,10 +23,20 @@ export class BillingError extends Error {
 
 /* ---------- Invoice numbers ---------- */
 
+// One atomic $inc on a single counter document: every caller, on any server, gets a different number.
+// The very first call creates the counter; if two servers create it at once, the loser retries once.
+// (Gaps are fine: a number taken by an order that then fails to save is simply skipped.)
 export async function nextInvoiceNumber() {
     await dbConnect();
-    const { seq } = await Counter.findOneAndUpdate({ _id: "invoice" }, { $inc: { seq: 1 } }, { upsert: true, new: true });
-    return `AR-${String(seq).padStart(5, "0")}`;
+    const bump = () => Counter.findOneAndUpdate({ _id: "invoice" }, { $inc: { seq: 1 } }, { upsert: true, new: true });
+    let doc;
+    try {
+        doc = await bump();
+    } catch (err) {
+        if (err?.code !== 11000) throw err;
+        doc = await bump();
+    }
+    return `AR-${String(doc.seq).padStart(5, "0")}`;
 }
 
 // Gives older requests (created before invoice numbers existed) a number, oldest first
@@ -128,8 +138,8 @@ const planFields = (request) => ({
 });
 
 // Called when a request becomes Paid. Subscriptions start (or continue) from here; packages need nothing.
-// Returns the subscription it touched, or null.
-export async function applyPaid(requestId) {
+// Returns the subscription it touched, or null. `notify: false` skips the renewal email (used to put back a change).
+export async function applyPaid(requestId, { notify = true } = {}) {
     await dbConnect();
     // Claim the request first so two calls at once can't both create a subscription
     const request = await PaymentRequest.findOneAndUpdate(
@@ -140,14 +150,14 @@ export async function applyPaid(requestId) {
     if (!request) return null;
 
     try {
-        return await applyClaimed(request);
+        return await applyClaimed(request, notify);
     } catch (err) {
         await PaymentRequest.updateOne({ _id: request._id }, { $set: { subscriptionEffect: null } });
         throw err;
     }
 }
 
-async function applyClaimed(request) {
+async function applyClaimed(request, notify = true) {
     const paidAt = request.paidAt || new Date();
     if (!request.invoiceNumber) request.invoiceNumber = await nextInvoiceNumber();
     let sub = request.kind === "renewal" && request.renewsSubscriptionId ? await Subscription.findById(request.renewsSubscriptionId) : null;
@@ -201,7 +211,7 @@ async function applyClaimed(request) {
     await request.save();
 
     // Renewal confirmation to the customer (first orders get the login email from the admin instead)
-    if (!effect.created) {
+    if (!effect.created && notify) {
         try {
             const { subject, html, text } = buildRenewedEmail(sub, request, appOrigin());
             await sendMail({ to: sub.email, subject, html, text });
@@ -217,7 +227,9 @@ export async function revertPaid(requestId) {
     await dbConnect();
     const request = await PaymentRequest.findById(requestId);
     const effect = request?.subscriptionEffect;
-    if (!effect || effect.pending) return;
+    if (!effect) return;
+    // Still being applied by another call: undoing now would leave the subscription half-changed
+    if (effect.pending) throw new BillingError("This payment is still being applied. Try again in a moment.", 409);
 
     const sub = await Subscription.findById(effect.subscriptionId);
     if (sub) {
@@ -242,9 +254,25 @@ export async function revertPaid(requestId) {
     await request.save();
 }
 
-/* ---------- Renewals ---------- */
+/* ---------- Open requests ---------- */
 
-const OPEN_STATUSES = ["new", "link_sent"];
+// Moving a request back to an open status must not create a second open order for the same plan,
+// or a second open renewal for the same subscription (the database refuses it too). Returns a message or null.
+export async function openRequestConflict(request, nextStatus) {
+    if (!OPEN_STATUSES.includes(nextStatus) || OPEN_STATUSES.includes(request.status)) return null;
+    const others = { _id: { $ne: request._id }, status: { $in: OPEN_STATUSES } };
+    if (request.kind === "renewal" && request.renewsSubscriptionId) {
+        const open = await PaymentRequest.exists({ ...others, kind: "renewal", renewsSubscriptionId: request.renewsSubscriptionId });
+        return open ? "Another renewal invoice for this subscription is already open. Cancel it first." : null;
+    }
+    if (request.kind !== "renewal" && request.itemType === "subscription") {
+        const open = await PaymentRequest.exists({ ...others, kind: "new", itemType: "subscription", email: request.email, itemId: request.itemId });
+        return open ? "This customer already has another open order for this plan. Cancel it first." : null;
+    }
+    return null;
+}
+
+/* ---------- Renewals ---------- */
 
 export const findOpenRenewal = (subscriptionId) =>
     PaymentRequest.findOne({ renewsSubscriptionId: subscriptionId, status: { $in: OPEN_STATUSES } }).sort({ createdAt: -1 });
@@ -268,30 +296,40 @@ export async function createRenewalRequest(subscriptionId, { planId, periodId },
     const base = await PaymentRequest.findOne({ _id: { $in: sub.requestIds } }).sort({ createdAt: -1 }).lean();
     const [firstName, ...rest] = (sub.customerName || "").split(" ");
 
-    const request = await PaymentRequest.create({
-        firstName: base?.firstName || firstName || "Customer",
-        lastName: base?.lastName || rest.join(" ") || "-",
-        email: sub.email,
-        phone: base?.phone || "-",
-        instagram: base?.instagram || "",
-        userId: sub.userId || base?.userId || null,
-        itemType: "subscription",
-        itemId: item.id,
-        itemName: item.name,
-        periodId: item.periodId,
-        periodLabel: item.periodLabel,
-        billingCycle: item.billingCycle,
-        months: item.months,
-        basePrice: item.basePrice,
-        discountPercent: item.discountPercent,
-        unitPrice: item.unitPrice,
-        total: item.total,
-        kind: "renewal",
-        renewsSubscriptionId: sub._id,
-        invoiceNumber: await nextInvoiceNumber(),
-        // Requests the admin creates are already "seen"
-        read: source === "admin",
-    });
+    let request;
+    try {
+        request = await PaymentRequest.create({
+            firstName: base?.firstName || firstName || "Customer",
+            lastName: base?.lastName || rest.join(" ") || "-",
+            email: sub.email,
+            phone: base?.phone || "-",
+            instagram: base?.instagram || "",
+            userId: sub.userId || base?.userId || null,
+            itemType: "subscription",
+            itemId: item.id,
+            itemName: item.name,
+            periodId: item.periodId,
+            periodLabel: item.periodLabel,
+            billingCycle: item.billingCycle,
+            months: item.months,
+            basePrice: item.basePrice,
+            discountPercent: item.discountPercent,
+            unitPrice: item.unitPrice,
+            total: item.total,
+            kind: "renewal",
+            renewsSubscriptionId: sub._id,
+            invoiceNumber: await nextInvoiceNumber(),
+            // Requests the admin creates are already "seen"
+            read: source === "admin",
+        });
+    } catch (err) {
+        // Another call (double-click, the customer and the team at once, another server) created it first:
+        // the database allows one open renewal per subscription, so hand back that one
+        if (!isDuplicateKey(err, INDEX_NAMES.openRenewal)) throw err;
+        const winner = await findOpenRenewal(sub._id);
+        if (!winner) throw new BillingError("A renewal invoice was just created for this subscription. Refresh and try again.", 409);
+        return { request: winner, existing: true };
+    }
 
     sub.events.push({ text: `Renewal ${request.invoiceNumber} requested by ${source === "admin" ? "the team" : "the customer"} (${item.name}, ${item.periodLabel})` });
     await sub.save();
@@ -375,14 +413,16 @@ export async function linkSubscriptionsToUser({ userId, email, requestId }) {
 /* ---------- Orders from customers who already have a login ---------- */
 
 // Emails the order confirmation (no password) and records it on the request. Throws if the email fails.
-export async function sendOrderConfirmation(requestId) {
+// `to` defaults to the order email (the admin can send login instructions to the account email instead).
+export async function sendOrderConfirmation(requestId, to = null) {
     await dbConnect();
     const request = await PaymentRequest.findById(requestId);
     if (!request) throw new BillingError("Payment request not found", 404);
     if (request.status !== "paid") throw new BillingError("Mark the request as Paid first");
-    const { subject, html, text } = buildOrderConfirmationEmail(request, loginUrl());
-    await sendMail({ to: request.email, subject, html, text });
-    request.accessEmails.push({ to: request.email, subject, confirmation: true, accountCreated: false, sentAt: new Date() });
+    to = to || request.email;
+    const { subject, html, text } = buildOrderConfirmationEmail(request, loginUrl(), `${appOrigin()}/forgot-password`);
+    await sendMail({ to, subject, html, text });
+    request.accessEmails.push({ to, subject, confirmation: true, accountCreated: false, sentAt: new Date() });
     await request.save();
     return request;
 }

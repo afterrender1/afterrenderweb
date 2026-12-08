@@ -44,12 +44,12 @@ export async function findCheckoutConflict({ email, userId }, item) {
     }
 
     const pending = await PaymentRequest.exists({ ...owner, itemId: item.id, kind: { $ne: "renewal" }, status: { $in: ["new", "link_sent"] } });
-    if (pending) {
-        return {
-            type: "pending_order",
-            planName: item.name,
-            message: `You already have an order for the ${item.name} waiting. Check your email for the invoice, or message us if you need a new one.`,
-        };
-    }
-    return null;
+    return pending ? pendingOrderConflict(item) : null;
 }
+
+// Also returned when the database refuses a second open order for the same plan (two checkouts at once)
+export const pendingOrderConflict = (item) => ({
+    type: "pending_order",
+    planName: item.name,
+    message: `You already have an order for the ${item.name} waiting. Check your email for the invoice, or message us if you need a new one.`,
+});

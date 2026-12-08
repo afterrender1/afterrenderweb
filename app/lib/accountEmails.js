@@ -124,7 +124,8 @@ export function buildResetPasswordEmail({ name, url }) {
 }
 
 // A customer who already has a dashboard login placed a new order and it's settled: no password, just the confirmation
-export function buildOrderConfirmationEmail(request, loginUrl) {
+// `resetUrl` (optional): the self-service "forgot password" page, for customers who don't remember theirs
+export function buildOrderConfirmationEmail(request, loginUrl, resetUrl = null) {
     const first = String(request.firstName || "").trim() || "there";
     const isSub = request.itemType === "subscription";
     const message = `Hi ${first},\n\nThanks for your order. Your invoice for the ${request.itemName} (${requestBillingText(request)}) is settled, and it's now active in your AfterRender dashboard.\n\nLog in with your usual email and password to see it.`;
@@ -137,6 +138,7 @@ export function buildOrderConfirmationEmail(request, loginUrl) {
     const body = `
       ${paragraphs(message)}
       ${button(loginUrl, "Open your dashboard")}
+      ${resetUrl ? `<p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#6b7280">Forgot your password? <a href="${escapeHtml(resetUrl)}" style="color:#111827">Reset it here</a>. We'll email you a secure link.</p>` : ""}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;border-top:1px solid #ececea">
         ${rows
             .map(
@@ -148,7 +150,7 @@ export function buildOrderConfirmationEmail(request, loginUrl) {
             .join("")}
       </table>
       <p style="margin:18px 0 0;font-size:15px;line-height:1.6;color:#1f2937">Best regards,<br>The AfterRender Team</p>`;
-    const text = `${message}\n\nYour dashboard: ${loginUrl}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nBest regards,\nThe AfterRender Team`;
+    const text = `${message}\n\nYour dashboard: ${loginUrl}${resetUrl ? `\nForgot your password? Reset it here: ${resetUrl}` : ""}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nBest regards,\nThe AfterRender Team`;
     return {
         subject: isSub ? `Your AfterRender ${request.itemName} is active` : `Your AfterRender ${request.itemName} is ready`,
         html: layout("Your order is active", body),

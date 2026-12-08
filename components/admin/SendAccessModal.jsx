@@ -20,6 +20,9 @@ export default function SendAccessModal({ request, onClose, onSent }) {
     const [copied, setCopied] = useState(false);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState("");
+    // The email already has a login: its password is never changed unless the admin explicitly resets it
+    const [existing, setExisting] = useState(false);
+    const [confirmReset, setConfirmReset] = useState(false);
 
     const { data, errors } = validateAccessEmail(values);
     const valid = Object.keys(errors).length === 0;
@@ -70,11 +73,15 @@ export default function SendAccessModal({ request, onClose, onSent }) {
     };
     const resetMessage = () => update("message", accessEmailDefaults(request).message);
 
-    const send = async (e) => {
-        e.preventDefault();
-        if (!valid) {
+    // mode: "create" (new login) | "instructions" (existing login, password unchanged) | "reset_password" (explicit)
+    const submit = async (mode) => {
+        if (mode !== "instructions" && !valid) {
             setTouched({ to: true, password: true, subject: true, message: true });
             setTab("write");
+            return;
+        }
+        if (mode === "instructions" && errors.to) {
+            setTouched((t) => ({ ...t, to: true }));
             return;
         }
         setSending(true);
@@ -82,13 +89,23 @@ export default function SendAccessModal({ request, onClose, onSent }) {
         try {
             const res = await api(`/api/admin/payment-requests/${request._id}/send-access`, {
                 method: "POST",
-                body: JSON.stringify(values),
+                body: JSON.stringify({ ...values, mode, ...(mode === "reset_password" ? { confirmReset } : {}) }),
             });
-            onSent(res.request, data.to, res.created);
+            onSent(res.request, data.to, res.created, res.mode || mode);
         } catch (err) {
-            setError(friendlyError(err, "Couldn't send the login details."));
             setSending(false);
+            if (err.data?.code === "existing_account") {
+                setExisting(true);
+                setTab("write");
+                return;
+            }
+            if (err.data?.code === "no_account") setExisting(false);
+            setError(friendlyError(err, "Couldn't send the login details."));
         }
+    };
+    const send = (e) => {
+        e.preventDefault();
+        submit(existing ? "instructions" : "create");
     };
 
     const close = () => !sending && onClose();
@@ -123,10 +140,40 @@ export default function SendAccessModal({ request, onClose, onSent }) {
                             <History size={14} className="mt-px shrink-0" />
                             <span>
                                 Login details were sent on <span className="font-medium">{formatWhen(lastSend.sentAt)}</span> to{" "}
-                                <span className="font-medium">{lastSend.to}</span>. Sending again sets this new password and signs the customer out of
-                                other devices.
+                                <span className="font-medium">{lastSend.to}</span>. That login exists now, so its password won&apos;t change: you can send
+                                login instructions, or reset the password on purpose.
                             </span>
                         </p>
+                    )}
+
+                    {existing && (
+                        <div role="status" className="rounded-md border border-stone-200 bg-stone-50 px-3 py-3 text-sm text-stone-700 space-y-3">
+                            <p className="flex items-start gap-2">
+                                <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-600" />
+                                <span>
+                                    <span className="font-medium text-stone-900">{data.to}</span> already has a dashboard login. Its password and sessions stay as they are.{" "}
+                                    <span className="font-medium text-stone-900">Send login instructions</span> emails the order confirmation with a login link and a
+                                    &ldquo;forgot password&rdquo; link.
+                                </span>
+                            </p>
+                            <div className="border-t border-stone-200 pt-3 space-y-2">
+                                <label className="flex items-start gap-2 text-xs text-stone-600 cursor-pointer">
+                                    <input type="checkbox" checked={confirmReset} onChange={(e) => setConfirmReset(e.target.checked)} disabled={sending} className="mt-0.5 accent-red-600" />
+                                    <span>
+                                        Instead, replace their password with the one below and sign them out of every device. Their current password stops working.
+                                    </span>
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => submit("reset_password")}
+                                    disabled={sending || !confirmReset}
+                                    className={`${secondaryBtn} !h-9 !text-[13px] !text-red-600 hover:!bg-red-50 hover:!border-red-200`}
+                                >
+                                    <KeyRound size={14} />
+                                    Reset password &amp; send new login
+                                </button>
+                            </div>
+                        </div>
                     )}
 
                     <ComposeTabs tab={tab} onChange={setTab} size="lg" className="sm:hidden" />
@@ -280,13 +327,15 @@ export default function SendAccessModal({ request, onClose, onSent }) {
                 </ModalBody>
 
                 <ModalFooter>
-                    <span className="hidden sm:block mr-auto text-xs text-stone-500">Creates the dashboard account, then sends the email.</span>
+                    <span className="hidden sm:block mr-auto text-xs text-stone-500">
+                        {existing ? "Password stays the same." : "Creates the dashboard account, then sends the email."}
+                    </span>
                     <button type="button" onClick={close} disabled={sending} className={secondaryBtn}>
                         Cancel
                     </button>
                     <button type="submit" disabled={sending} className={primaryBtn}>
                         {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-                        {sending ? "Sending…" : "Send login details"}
+                        {sending ? "Sending…" : existing ? "Send login instructions" : "Send login details"}
                     </button>
                 </ModalFooter>
             </form>

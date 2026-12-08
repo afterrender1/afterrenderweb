@@ -78,7 +78,11 @@ const TYPE_META = {
 };
 const purchaseType = (r, hasAccount, accountsReady) => {
     if (r.kind === "renewal") return "renewal";
-    if (r.status === "paid") return r.existingAccount || (r.accessEmails || []).some((e) => e.confirmation) ? "existing" : "new";
+    if (r.status === "paid") {
+        // Login instructions sent after a new login was created don't make it an existing customer
+        const access = r.accessEmails || [];
+        return r.existingAccount || (access.some((e) => e.confirmation) && !access.some((e) => !e.confirmation)) ? "existing" : "new";
+    }
     if (hasAccount) return "existing";
     return accountsReady ? "new" : null;
 };
@@ -171,11 +175,14 @@ const stageOf = (r, type, hasAccount) => {
             : { title: "Next step", text: "The customer already has a login, but the confirmation email didn't go out.", primary: { id: "confirm", label: "Send confirmation", icon: MailCheck } };
     }
     const login = last(access.filter((e) => !e.confirmation));
-    // Login details always set a new password, so any account that already exists gets a warning first
-    const reset = Boolean(login) || hasAccount;
+    // An existing login is never changed by resending: the server offers login instructions instead
     return login
-        ? { title: "Complete", text: `Login sent ${formatShort(login.sentAt)} to ${login.to}.`, secondary: [{ id: "access", label: "Resend login", icon: KeyRound, reset }] }
-        : { title: "Next step", text: "Payment received. Send the customer their login.", primary: { id: "access", label: "Send login & confirmation", icon: KeyRound, reset } };
+        ? { title: "Complete", text: `Login sent ${formatShort(login.sentAt)} to ${login.to}.`, secondary: [{ id: "access", label: "Resend login", icon: KeyRound }] }
+        : {
+              title: "Next step",
+              text: hasAccount ? "Payment received. This email already has a login: send login instructions (their password stays the same)." : "Payment received. Send the customer their login.",
+              primary: { id: "access", label: hasAccount ? "Send login instructions" : "Send login & confirmation", icon: KeyRound },
+          };
 };
 
 /* ---------- Pieces ---------- */
@@ -460,7 +467,7 @@ export default function PaymentRequestsInbox() {
 
     const [query, setQuery] = useState("");
     const [busyId, setBusyId] = useState(null);
-    const [confirm, setConfirm] = useState(null); // { type: "paid" | "revert" | "cancel" | "delete" | "reset", r }
+    const [confirm, setConfirm] = useState(null); // { type: "paid" | "revert" | "cancel" | "delete", r }
     const [sendFor, setSendFor] = useState(null);
     const [accessFor, setAccessFor] = useState(null);
     const [toast, setToast] = useState(null);
@@ -598,13 +605,15 @@ export default function PaymentRequestsInbox() {
             setBusyId(null);
         }
     };
-    const onAccessSent = (updated, to, created) => {
+    const onAccessSent = (updated, to, created, mode) => {
         replaceLocal(updated._id, updated);
         setAccessFor(null);
         setToast(
             created
                 ? { type: "success", title: "Account created", message: `Login details sent to ${to}. They can sign in now.` }
-                : { type: "success", title: "Login details sent", message: `New login details emailed to ${to}.` }
+                : mode === "instructions"
+                  ? { type: "success", title: "Login instructions sent", message: `Emailed to ${to}. Their password didn't change.` }
+                  : { type: "success", title: "Password reset", message: `New login details emailed to ${to}. Their other sessions were signed out.` }
         );
     };
 
@@ -638,7 +647,7 @@ export default function PaymentRequestsInbox() {
     // Every button in the detail pane comes through here
     const onAction = (id, r, meta) => {
         if (id === "link") return setSendFor(r);
-        if (id === "access") return meta?.reset ? setConfirm({ type: "reset", r }) : setAccessFor(r);
+        if (id === "access") return setAccessFor(r);
         if (id === "confirm") return onConfirm(r);
         if (id === "read") return onToggleRead(r);
         if (id === "awaiting") return onStatus(r, "link_sent");
@@ -867,24 +876,6 @@ export default function PaymentRequestsInbox() {
                     <p>
                         The request from <span className="font-medium text-stone-900">{fullName(c)}</span> for <span className="font-medium text-stone-900">{c.itemName}</span> will be
                         removed permanently. Emails already sent and the customer&apos;s dashboard account are not affected.
-                    </p>
-                </ConfirmDialog>
-            )}
-            {confirm?.type === "reset" && (
-                <ConfirmDialog
-                    title="Send new login details?"
-                    tone="danger"
-                    icon={KeyRound}
-                    confirmLabel="Continue"
-                    onClose={() => setConfirm(null)}
-                    onConfirm={() => {
-                        setConfirm(null);
-                        setAccessFor(c);
-                    }}
-                >
-                    <p>
-                        <span className="font-medium text-stone-900">{c.email}</span> already has a dashboard login. Sending login details sets a{" "}
-                        <span className="font-medium text-stone-900">new password</span> and signs the customer out of every device. Their current password stops working.
                     </p>
                 </ConfirmDialog>
             )}

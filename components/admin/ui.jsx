@@ -407,6 +407,8 @@ export const api = async (url, options = {}) => {
         );
         // SWR's error handlers use this to spot an expired session
         err.status = res.status;
+        // Extra fields from the API (e.g. `code`), for callers that react to a specific refusal
+        err.data = data;
         throw err;
     }
     return data;
