@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useMemo, useState } from "react";
-import { AlertCircle, CalendarClock, CircleX, Hourglass, Wallet, Send, CalendarPlus, FileText } from "lucide-react";
+import { AlertCircle, ArrowRightLeft, CalendarClock, CircleX, Hourglass, Wallet, Send, CalendarPlus, FileText } from "lucide-react";
 import {
     Avatar,
     Chip,
@@ -43,6 +43,15 @@ const InvoiceNote = ({ open }) => {
         </Chip>
     );
 };
+
+// Upcoming plan (applies when the next renewal is paid)
+const NextPlan = ({ sub, as: Tag = "p" }) =>
+    sub.pendingChange ? (
+        <Tag className="mt-0.5 flex items-center gap-1 text-[12.5px] font-medium text-blue-700 truncate" title="Takes effect when the next renewal is paid">
+            <ArrowRightLeft size={12} className="shrink-0" aria-hidden="true" />
+            Next: {sub.pendingChange.planName.replace(/ Plan$/, "")} · {sub.pendingChange.periodLabel}
+        </Tag>
+    ) : null;
 
 const StatusChip = ({ state }) => <Chip dot={TONE_DOT[STATE_META[state.key].tone]}>{STATE_META[state.key].label}</Chip>;
 
@@ -209,6 +218,7 @@ export default function RenewalsPage() {
                                                     <p className="text-[13px] text-stone-500">
                                                         {sub.periodLabel} · {formatUsd(sub.unitPrice)}/mo
                                                     </p>
+                                                    <NextPlan sub={sub} />
                                                 </td>
                                                 <td className="px-3 py-3.5 whitespace-nowrap">
                                                     <p className="font-medium text-stone-900 tabular-nums">{formatDay(sub.currentPeriodEnd)}</p>
@@ -242,6 +252,7 @@ export default function RenewalsPage() {
                                                 <dd className="text-stone-500 truncate">
                                                     {sub.periodLabel} · {formatUsd(sub.unitPrice)}/mo
                                                 </dd>
+                                                <NextPlan sub={sub} as="dd" />
                                             </div>
                                             <div className="min-w-0">
                                                 <dt className="text-stone-500">Ends / ended</dt>

@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import {
     AlertCircle,
     AlertTriangle,
+    ArrowRightLeft,
     CircleUserRound,
     DollarSign,
     Download,
@@ -52,7 +53,7 @@ import { useRefreshBilling, ExtendDialog, ChangePlanDialog, CancelDialog, Resume
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { YES_NO_QUESTIONS } from "@/app/lib/onboarding";
 import { EDIT_ITEM_LIMITS, validateEditItem } from "@/app/lib/editItems";
-import { STATE_META, daysLeftText, formatDay, subscriptionState } from "@/app/lib/subscriptions";
+import { STATE_META, daysLeftText, formatDay, pendingChangeStartsAt, subscriptionState } from "@/app/lib/subscriptions";
 
 const displayName = (u) => u.name || u.email;
 const num = (n) => Number(n || 0).toLocaleString("en-US");
@@ -124,6 +125,22 @@ const ListItem = ({ u, active, onSelect, now }) => {
 
 /* ---------- Detail sections ---------- */
 
+// Plan the next paid renewal switches to; the current plan, price and end date stay until then
+const UpcomingPlan = ({ sub, state }) => {
+    const startsAt = pendingChangeStartsAt(sub, state);
+    return (
+        <p className="mt-3 flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
+            <ArrowRightLeft size={14} className="mt-px shrink-0" aria-hidden="true" />
+            <span>
+                <span className="font-semibold">
+                    Upcoming: {sub.pendingChange.planName} · {sub.pendingChange.periodLabel}
+                </span>{" "}
+                {startsAt ? `from ${formatDay(startsAt)}` : "from the next paid renewal"}. Takes effect when the renewal invoice for it is paid; the current plan and end date stay until then.
+            </span>
+        </p>
+    );
+};
+
 function SubscriptionCard({ sub, now, onAction }) {
     const state = subscriptionState(sub, now);
     const [showHistory, setShowHistory] = useState(false);
@@ -153,6 +170,7 @@ function SubscriptionCard({ sub, now, onAction }) {
                     <dd className="mt-0.5 font-medium text-stone-900">{daysLeftText(state) || "—"}</dd>
                 </div>
             </dl>
+            {sub.pendingChange && !cancelled && <UpcomingPlan sub={sub} state={state} />}
             {sub.openRenewal && (
                 <p className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                     <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden="true" />

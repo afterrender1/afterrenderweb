@@ -1,10 +1,10 @@
 import { AlertTriangle, CalendarClock } from "lucide-react";
 import { getSession } from "@/app/lib/session";
 import { getBilling, getRenewalCatalog } from "@/app/lib/customer";
-import { formatDay, subscriptionState } from "@/app/lib/subscriptions";
+import { formatDay, reminderDue, subscriptionState } from "@/app/lib/subscriptions";
 import { RenewAction } from "./billingUi";
 
-// Banners on every dashboard page: red once a plan has ended, blue a few days before it renews.
+// Banners on every dashboard page: red once a plan has ended, blue a few days before it renews (Monthly: 3 days, Quarterly / Semi-Annual: 7 days).
 // The dashboard itself stays open either way.
 export default async function PlanAlerts() {
     const session = await getSession();
@@ -21,7 +21,7 @@ export default async function PlanAlerts() {
     const now = new Date();
     const items = billing.subscriptions
         .map((sub) => ({ sub, state: subscriptionState(sub, now) }))
-        .filter(({ state }) => state.key === "renewal_due" || state.key === "expired" || (state.key === "active" && state.daysLeft <= 3));
+        .filter(({ sub, state }) => state.key === "renewal_due" || state.key === "expired" || reminderDue(sub, state));
     if (!items.length) return null;
 
     const catalog = await getRenewalCatalog();

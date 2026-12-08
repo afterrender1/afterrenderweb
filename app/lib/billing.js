@@ -7,7 +7,7 @@ import Subscription from "@/app/models/Subscription";
 import Counter from "@/app/models/Counter";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { resolveCheckoutItem } from "@/app/lib/checkout";
-import { addDays, addMonths, formatDay } from "@/app/lib/subscriptions";
+import { addDays, firstPeriod, formatDay, pendingChangeFor, pendingChangeKey, renewalPeriod, samePlan, subscriptionSnapshot } from "@/app/lib/subscriptions";
 import { BILLING_PERIODS, PLAN_TIERS } from "@/app/lib/pricingPlans";
 import { sendMail, teamInbox } from "@/app/lib/mailer";
 import { buildRenewedEmail, buildRenewalRequestEmail } from "@/app/lib/subscriptionEmails";
@@ -57,10 +57,43 @@ export async function ensureSubscriptions() {
     }
 }
 
+// Before upcoming plans existed, "Change plan" overwrote the current plan right away, so a customer who paid
+// for a month could show as Semi-Annual. For those subscriptions: the plan of the latest paid invoice becomes
+// the current plan again and the admin's choice becomes the upcoming plan. Dates and payments are untouched.
+// Runs once per subscription (legacyPlanChangeChecked), only for ones with an old "Plan changed to" event.
+const LEGACY_CHANGE = /^Plan changed to .+ from the next renewal$/;
+
+export async function migrateLegacyPlanChanges() {
+    await dbConnect();
+    const subs = await Subscription.find({ legacyPlanChangeChecked: { $ne: true }, "events.text": LEGACY_CHANGE }).limit(100).lean();
+    for (const sub of subs) {
+        try {
+            const changedAt = [...sub.events].reverse().find((e) => LEGACY_CHANGE.test(e.text || ""))?.at || null;
+            const lastPaid = await PaymentRequest.findOne({ _id: { $in: sub.requestIds || [] }, status: "paid" }).sort({ paidAt: -1, createdAt: -1 }).lean();
+            const set = { legacyPlanChangeChecked: true };
+            const push = {};
+            // Nothing to fix when there's no paid invoice, a renewal was paid after the change (it set the plan
+            // from that invoice), or the plans already match
+            const paid = lastPaid && planFields(lastPaid);
+            const renewedSince = lastPaid?.paidAt && changedAt && new Date(lastPaid.paidAt) > new Date(changedAt);
+            if (paid && paid.planId && paid.planName && Number.isFinite(paid.unitPrice) && !renewedSince && !samePlan(sub, paid) && !sub.pendingChange) {
+                Object.assign(set, paid, {
+                    pendingChange: { planId: sub.planId, planName: sub.planName, periodId: sub.periodId, periodLabel: sub.periodLabel, months: sub.months, unitPrice: sub.unitPrice, requestedAt: changedAt || new Date() },
+                });
+                push.events = { at: new Date(), text: `Current plan set back to ${planLabel(paid)} (what was paid); ${planLabel(sub)} is now the upcoming plan` };
+            }
+            await Subscription.updateOne({ _id: sub._id, legacyPlanChangeChecked: { $ne: true } }, { $set: set, ...(push.events ? { $push: push } : {}) });
+        } catch (err) {
+            console.error("Legacy plan change migration failed for", String(sub._id), err);
+        }
+    }
+}
+
 // Run before reading billing data anywhere (cheap when there's nothing to fix)
 export async function syncBilling() {
     await ensureInvoiceNumbers();
     await ensureSubscriptions();
+    await migrateLegacyPlanChanges();
 }
 
 /* ---------- Live prices ---------- */
@@ -83,8 +116,7 @@ export async function renewalCatalog() {
 
 /* ---------- Paid → subscription ---------- */
 
-const SNAPSHOT_FIELDS = ["planId", "planName", "periodId", "periodLabel", "months", "unitPrice", "currentPeriodStart", "currentPeriodEnd", "cancelAtPeriodEnd", "cancelledAt"];
-const snapshot = (sub) => Object.fromEntries(SNAPSHOT_FIELDS.map((k) => [k, sub[k] ?? null]));
+const planLabel = (p) => `${p.planName} (${p.periodLabel})`;
 
 const planFields = (request) => ({
     planId: request.itemId,
@@ -122,26 +154,43 @@ async function applyClaimed(request) {
     let effect;
 
     if (sub) {
-        const before = snapshot(sub);
-        // Paid early: the new period follows the current one. Paid late (or after a cancel): starts today.
-        const start = !sub.cancelledAt && sub.currentPeriodEnd > paidAt ? sub.currentPeriodEnd : paidAt;
-        sub.set({ ...planFields(request), currentPeriodStart: start, currentPeriodEnd: addMonths(start, request.months || 1), cancelAtPeriodEnd: false, cancelledAt: null });
+        const before = subscriptionSnapshot(sub);
+        const paid = planFields(request);
+        // Paid early: the new period follows the current one. Paid late (or after a cancel): starts when paid.
+        const period = renewalPeriod(sub, paidAt, paid.months);
+        // The plan that was paid for becomes the current plan. An upcoming change is used up when this renewal
+        // paid for it; otherwise it stays for the next renewal (the period length always follows what was paid).
+        const pending = sub.pendingChange;
+        const consumed = samePlan(pending, paid);
+        sub.set({
+            ...paid,
+            currentPeriodStart: period.start,
+            currentPeriodEnd: period.end,
+            billingAnchorDay: period.anchorDay,
+            cancelAtPeriodEnd: false,
+            cancelledAt: null,
+            ...(consumed ? { pendingChange: null } : {}),
+        });
         if (!sub.userId && request.userId) sub.userId = request.userId;
         sub.requestIds.push(request._id);
         sub.events.push({ text: `Renewed with ${request.invoiceNumber || "invoice"}: active until ${formatDay(sub.currentPeriodEnd)}` });
+        if (consumed) sub.events.push({ text: `Plan change to ${planLabel(paid)} took effect` });
+        else if (pending) sub.events.push({ text: `Upcoming change to ${planLabel(pending)} kept: this renewal paid for ${planLabel(paid)}` });
         await sub.save();
-        effect = { subscriptionId: sub._id, created: false, before, afterEnd: sub.currentPeriodEnd };
+        effect = { subscriptionId: sub._id, created: false, before, afterEnd: sub.currentPeriodEnd, afterPendingKey: pendingChangeKey(sub.pendingChange) };
     } else {
+        const period = firstPeriod(paidAt, request.months || 1);
         sub = await Subscription.create({
             userId: request.userId || null,
             email: request.email,
             customerName: `${request.firstName} ${request.lastName}`.trim(),
             ...planFields(request),
             startedAt: paidAt,
-            currentPeriodStart: paidAt,
-            currentPeriodEnd: addMonths(paidAt, request.months || 1),
+            currentPeriodStart: period.start,
+            currentPeriodEnd: period.end,
+            billingAnchorDay: period.anchorDay,
             requestIds: [request._id],
-            events: [{ text: `Started with ${request.invoiceNumber || "invoice"}: active until ${formatDay(addMonths(paidAt, request.months || 1))}` }],
+            events: [{ text: `Started with ${request.invoiceNumber || "invoice"}: active until ${formatDay(period.end)}` }],
         });
         effect = { subscriptionId: sub._id, created: true, afterEnd: sub.currentPeriodEnd };
     }
@@ -178,7 +227,10 @@ export async function revertPaid(requestId) {
         if (effect.created) {
             await sub.deleteOne();
         } else {
-            sub.set(effect.before);
+            const restore = { ...effect.before };
+            // An upcoming change the admin set after this renewal is kept (it isn't part of what's being undone)
+            if ("pendingChange" in restore && pendingChangeKey(sub.pendingChange) !== (effect.afterPendingKey ?? "")) delete restore.pendingChange;
+            sub.set(restore);
             sub.requestIds.pull(request._id);
             sub.events.push({ text: `Renewal ${request.invoiceNumber || ""} undone` });
             await sub.save();
@@ -207,7 +259,9 @@ export async function createRenewalRequest(subscriptionId, { planId, periodId },
     const open = await findOpenRenewal(sub._id);
     if (open) return { request: open, existing: true };
 
-    const item = resolveCheckoutItem({ plan: planId || sub.planId, period: periodId || sub.periodId }, await livePricing());
+    // Without a choice, the next period uses the upcoming plan when one is set, else the current plan
+    const target = sub.pendingChange || sub;
+    const item = resolveCheckoutItem({ plan: planId || target.planId, period: periodId || target.periodId }, await livePricing());
     if (!item || item.type !== "subscription") throw new BillingError("Choose a valid plan and billing period");
 
     // Contact details from the latest order on this subscription
@@ -292,8 +346,17 @@ export async function adminSubscriptionAction(subscriptionId, body) {
         case "change": {
             const item = resolveCheckoutItem({ plan: body.planId, period: body.periodId }, await livePricing());
             if (!item || item.type !== "subscription") throw new BillingError("Choose a valid plan and billing period");
-            sub.set({ planId: item.id, planName: item.name, periodId: item.periodId, periodLabel: item.periodLabel, months: item.months, unitPrice: item.unitPrice });
-            sub.events.push({ text: `Plan changed to ${item.name} (${item.periodLabel}) from the next renewal` });
+            // Only the upcoming plan changes: the current plan, price and end date stay what was paid for.
+            // It takes effect when the next renewal is paid. Choosing the current plan removes a planned change.
+            const pending = pendingChangeFor(sub, { planId: item.id, planName: item.name, periodId: item.periodId, periodLabel: item.periodLabel, months: item.months, unitPrice: item.unitPrice });
+            if (!pending) {
+                if (!sub.pendingChange) throw new BillingError("That's already the current plan");
+                sub.pendingChange = null;
+                sub.events.push({ text: `Upcoming plan change removed: stays on ${planLabel(sub)}` });
+            } else {
+                sub.pendingChange = pending;
+                sub.events.push({ text: `Upcoming plan: ${planLabel(pending)} from the next renewal` });
+            }
             break;
         }
         default:

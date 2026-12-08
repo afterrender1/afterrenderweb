@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/app/lib/db";
 import Subscription from "@/app/models/Subscription";
 import { syncBilling } from "@/app/lib/billing";
-import { addDays, REMIND_DAYS, subscriptionState } from "@/app/lib/subscriptions";
+import { addDays, MAX_REMIND_DAYS, reminderDue, subscriptionState } from "@/app/lib/subscriptions";
 import { buildAdminDigestEmail, buildEndedEmail, buildReminderEmail } from "@/app/lib/subscriptionEmails";
 import { sendMail, teamInbox } from "@/app/lib/mailer";
 import { appOrigin } from "@/app/lib/appUrl";
@@ -10,10 +10,19 @@ import { appOrigin } from "@/app/lib/appUrl";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const sameMoment = (a, b) => Boolean(a && b) && new Date(a).getTime() === new Date(b).getTime();
+// Marks an email as sent for this period before sending it, in one atomic update, so two runs at once
+// (or a retry) can't both send it. Returns false if it was already claimed.
+async function claim(sub, field) {
+    const res = await Subscription.updateOne({ _id: sub._id, currentPeriodEnd: sub.currentPeriodEnd, [field]: { $ne: sub.currentPeriodEnd } }, { $set: { [field]: sub.currentPeriodEnd } });
+    return res.modifiedCount === 1;
+}
+
+// Sending failed: release the claim so tomorrow's run tries again (only if nothing else changed it)
+const release = (sub, field, previous) => Subscription.updateOne({ _id: sub._id, [field]: sub.currentPeriodEnd }, { $set: { [field]: previous ?? null } });
 
 // Daily (vercel.json). Sends each email once per billing period:
-//  - customer: reminder REMIND_DAYS before the period ends, and "your plan ended" once it has ended
+//  - customer: reminder before the period ends (Monthly 3 days, Quarterly / Semi-Annual 7 days),
+//    and "your plan ended" once it has ended
 //  - team: one summary email with both lists
 // Vercel calls it with "Authorization: Bearer <CRON_SECRET>".
 export async function GET(req) {
@@ -27,7 +36,7 @@ export async function GET(req) {
         await syncBilling();
         const now = new Date();
         const origin = appOrigin();
-        const subs = await Subscription.find({ cancelledAt: null, cancelAtPeriodEnd: false, currentPeriodEnd: { $lte: addDays(now, REMIND_DAYS) } });
+        const subs = await Subscription.find({ cancelledAt: null, cancelAtPeriodEnd: false, currentPeriodEnd: { $lte: addDays(now, MAX_REMIND_DAYS) } });
 
         const expiring = [];
         const ended = [];
@@ -35,25 +44,26 @@ export async function GET(req) {
 
         for (const sub of subs) {
             const state = subscriptionState(sub, now);
+            const kind = reminderDue(sub, state) ? "reminder" : state.key === "renewal_due" || state.key === "expired" ? "ended" : null;
+            if (!kind) continue;
+            const field = kind === "reminder" ? "reminderSentFor" : "endedNoticeFor";
+            const previous = sub[field];
             try {
-                if (state.key === "active" && !sameMoment(sub.reminderSentFor, sub.currentPeriodEnd)) {
-                    const { subject, html, text } = buildReminderEmail(sub, origin);
-                    await sendMail({ to: sub.email, subject, html, text });
-                    sub.reminderSentFor = sub.currentPeriodEnd;
-                    sub.events.push({ text: "Renewal reminder emailed" });
-                    await sub.save();
-                    expiring.push(sub);
-                } else if ((state.key === "renewal_due" || state.key === "expired") && !sameMoment(sub.endedNoticeFor, sub.currentPeriodEnd)) {
-                    const { subject, html, text } = buildEndedEmail(sub, origin);
-                    await sendMail({ to: sub.email, subject, html, text });
-                    sub.endedNoticeFor = sub.currentPeriodEnd;
-                    sub.events.push({ text: "Plan-ended email sent" });
-                    await sub.save();
-                    ended.push(sub);
-                }
+                if (!(await claim(sub, field))) continue;
+            } catch (err) {
+                console.error("Cron: couldn't record the email for subscription", String(sub._id), err);
+                failures.push(String(sub._id));
+                continue;
+            }
+            try {
+                const { subject, html, text } = kind === "reminder" ? buildReminderEmail(sub, origin) : buildEndedEmail(sub, origin);
+                await sendMail({ to: sub.email, subject, html, text });
+                await Subscription.updateOne({ _id: sub._id }, { $push: { events: { at: new Date(), text: kind === "reminder" ? "Renewal reminder emailed" : "Plan-ended email sent" } } });
+                (kind === "reminder" ? expiring : ended).push(sub);
             } catch (err) {
                 console.error("Cron: email failed for subscription", String(sub._id), err);
                 failures.push(String(sub._id));
+                await release(sub, field, previous).catch((e) => console.error("Cron: couldn't release the email claim:", e));
             }
         }
 

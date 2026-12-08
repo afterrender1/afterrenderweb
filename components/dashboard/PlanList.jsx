@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { daysLeftText, formatDay, subscriptionState } from "@/app/lib/subscriptions";
-import { StateBadge, InvoiceStatus, InvoiceLink, RenewAction } from "./billingUi";
+import { StateBadge, InvoiceStatus, InvoiceLink, RenewAction, UpcomingPlanNote } from "./billingUi";
 import { useBilling } from "./swr";
 
 const Card = ({ children }) => <li className="rounded-xl bg-white border border-gray-200 p-4 sm:p-5">{children}</li>;
@@ -59,6 +59,7 @@ export default function PlanList() {
                             <div className="min-w-0">
                                 <p className="text-[16px] font-semibold tracking-tight">{sub.planName}</p>
                                 <p className="mt-0.5 text-[13px] text-gray-500">{sub.periodLabel} subscription</p>
+                                <UpcomingPlanNote sub={sub} state={state} compact />
                             </div>
                             <StateBadge state={state} />
                         </div>
