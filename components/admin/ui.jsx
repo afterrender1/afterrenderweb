@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef } from "react";
-import { X, Inbox, CheckCircle2, AlertTriangle, Info, RefreshCw, Search } from "lucide-react";
+import { X, Inbox, CheckCircle2, AlertTriangle, Info, RefreshCw, Search, ExternalLink } from "lucide-react";
 
 /* ---------- Design tokens: stone palette, compact controls ----------
    text-base on mobile keeps iOS from zooming on focus; sm+ goes compact. */
@@ -231,7 +231,7 @@ export const Block = ({ title, action, children, className = "" }) => (
 );
 
 /* ---------- Toast (bottom-right) ----------
-   toast: { type?: "success" | "error" | "info", title?, message }. Errors stay up a little longer. */
+   toast: { type?: "success" | "error" | "info", title?, message, action?: { label, href } }. Errors and toasts with a link stay up longer. */
 const TOAST = {
     success: { icon: CheckCircle2, ring: "bg-emerald-50 text-emerald-600", title: "Done", bar: "bg-emerald-500" },
     error: { icon: AlertTriangle, ring: "bg-red-50 text-red-600", title: "Something went wrong", bar: "bg-red-500" },
@@ -247,7 +247,7 @@ const toastKey = (t) => {
 };
 
 export const Snackbar = ({ toast, onClose }) => {
-    const duration = toast?.type === "error" ? 6000 : 4000;
+    const duration = toast?.type === "error" || toast?.action ? 6000 : 4000;
     useEffect(() => {
         if (!toast) return;
         const t = setTimeout(onClose, duration);
@@ -272,6 +272,17 @@ export const Snackbar = ({ toast, onClose }) => {
                 <div className="flex-1 min-w-0 pt-0.5">
                     <p className="text-sm font-semibold text-stone-900">{toast.title || kind.title}</p>
                     {toast.message && <p className="mt-0.5 text-sm text-stone-600 break-words">{toast.message}</p>}
+                    {toast.action?.href && (
+                        <a
+                            href={toast.action.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-stone-900 underline underline-offset-2 decoration-stone-300 hover:decoration-stone-900"
+                        >
+                            {toast.action.label}
+                            <ExternalLink size={13} aria-hidden="true" />
+                        </a>
+                    )}
                 </div>
                 <button onClick={onClose} className="p-1.5 rounded-md text-stone-400 hover:text-stone-900 hover:bg-stone-100 cursor-pointer shrink-0" aria-label="Dismiss" title="Dismiss">
                     <X size={15} />

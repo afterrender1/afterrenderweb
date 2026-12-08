@@ -1,22 +1,11 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import {
-    AlertCircle,
-    CheckCircle2,
-    Circle,
-    Crop,
-    ExternalLink,
-    ImagePlus,
-    Loader2,
-    RefreshCw,
-    Trash2,
-    X,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Circle, Crop, ExternalLink, History, ImagePlus, Loader2, RefreshCw, Send, Trash2, X } from "lucide-react";
 import { mutate as globalMutate } from "swr";
 import DeleteBlogPostModel from "../DeleteBlogPostModel";
 import { KEYS } from "./hooks";
-import { Card, PageHeader, inputClass, selectClass, labelClass, primaryBtn } from "./ui";
+import { Panel, PageTitle, Snackbar, inputClass, selectClass, labelClass, primaryBtn } from "./ui";
 
 // Loaded on demand so the editor never ships in a public bundle
 const RichTextEditor = dynamic(() => import("./RichTextEditor"), {
@@ -37,13 +26,14 @@ const DRAFT_KEY = "admin:blog-draft:v1";
 
 /* Local button styles (complete class lists, so no two utilities fight over the same property) */
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20";
-const smallBtn = `inline-flex items-center justify-center gap-1.5 h-9 px-2 rounded-md border bg-white text-xs font-medium whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none ${focusRing}`;
-const smallBtnNeutral = `${smallBtn} border-stone-200 text-stone-900 hover:bg-stone-50`;
+const smallBtn = `inline-flex items-center justify-center gap-1.5 h-9 px-2 rounded-lg border bg-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none ${focusRing}`;
+const smallBtnNeutral = `${smallBtn} border-stone-200 text-stone-900 hover:bg-stone-50 hover:border-stone-300`;
 const smallBtnDanger = `${smallBtn} border-stone-200 text-red-600 hover:bg-red-50 hover:border-red-200`;
-const textBtn = `inline-flex items-center h-8 px-2.5 rounded-md text-sm font-medium transition-colors cursor-pointer ${focusRing}`;
-const clearBtn = `inline-flex w-full items-center justify-center gap-2 h-9 mt-1.5 rounded-md text-sm font-medium text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none ${focusRing}`;
-const dismissBtn = `size-7 shrink-0 grid place-items-center rounded-md hover:bg-black/5 transition-colors cursor-pointer ${focusRing}`;
-const selectErrorClass = selectClass.replace("border-stone-200", "border-red-300").replace("focus:ring-stone-900/10", "focus:ring-red-500/15");
+const textBtn = `inline-flex items-center h-8 px-3 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${focusRing}`;
+const clearBtn = `inline-flex w-full items-center justify-center gap-2 h-10 mt-2 rounded-lg text-sm font-semibold text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none ${focusRing}`;
+const fieldClass = `${inputClass} sm:!h-10 !rounded-lg`;
+const selectBase = `${selectClass} sm:!h-10 !rounded-lg`;
+const selectErrorClass = selectBase.replace("border-stone-200", "border-red-300").replace("focus:ring-stone-900/10", "focus:ring-red-500/15");
 
 // Enter/comma while an IME (e.g. Urdu or Chinese keyboard) is composing must not be intercepted
 const composing = (e) => e.nativeEvent.isComposing || e.keyCode === 229;
@@ -94,23 +84,28 @@ const FieldError = ({ id, children }) =>
     ) : null;
 
 const CheckItem = ({ done, optional = false, children }) => (
-    <li className="flex items-center gap-2 text-sm">
-        {done ? (
-            <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
-        ) : (
-            <Circle size={16} className="shrink-0 text-stone-300" />
-        )}
-        <span className={done ? "text-stone-900" : "text-stone-500"}>{children}</span>
-        {optional && <span className="ml-auto text-[11px] text-stone-400">Optional</span>}
+    <li className="flex items-center gap-2.5 text-sm">
+        {done ? <CheckCircle2 size={17} className="shrink-0 text-emerald-600" /> : <Circle size={17} className="shrink-0 text-stone-300" />}
+        <span className={done ? "text-stone-900 font-medium" : "text-stone-500"}>{children}</span>
+        {optional && <span className="ml-auto text-[11px] font-medium text-stone-400">Optional</span>}
     </li>
+);
+
+const SideTitle = ({ children, aside }) => (
+    <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-[15px] font-semibold text-stone-900">{children}</h2>
+        {aside}
+    </div>
 );
 
 const BlogPostForm = () => {
     const [initialDraft] = useState(readDraft);
 
     const [loading, setLoading] = useState(false);
-    // { type: "success" | "error", message, slug? }
-    const [status, setStatus] = useState(null);
+    // Bottom-right toast; `lastPublished` keeps a link to the post just published
+    const [toast, setToast] = useState(null);
+    const closeToast = useCallback(() => setToast(null), []);
+    const [lastPublished, setLastPublished] = useState(null);
     const [submitted, setSubmitted] = useState(false);
     const [draftNotice, setDraftNotice] = useState(() => draftHasData(initialDraft));
 
@@ -214,12 +209,14 @@ const BlogPostForm = () => {
     const cropSrc = cropMode === "new" ? pending : source;
 
     const applyCrop = (dataUrl) => {
-        if (cropMode === "new") {
+        const fresh = cropMode === "new";
+        if (fresh) {
             setSourceUrl(pending);
             setPending("");
         }
         setImage(dataUrl);
         setCropMode(null);
+        setToast({ type: "success", title: fresh ? "Cover image added" : "Crop updated", message: "It will be published with the post." });
     };
 
     const cancelCrop = () => {
@@ -274,7 +271,7 @@ const BlogPostForm = () => {
         const dirty = title.trim() || hasContent || category || tags.length || tagInput.trim() || image;
         if (dirty && !window.confirm("Clear the whole form? This can't be undone.")) return;
         resetForm();
-        setStatus(null);
+        if (dirty) setToast({ type: "success", title: "Form cleared", message: "Start fresh whenever you're ready." });
     };
 
     const scrollToTop = () => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -285,6 +282,8 @@ const BlogPostForm = () => {
         setSubmitted(true);
 
         // Move to the first problem so it's obvious what's missing
+        const missing = [errors.title && "title", errors.category && "category", errors.content && "content"].filter(Boolean);
+        if (missing.length) setToast({ type: "error", title: "Almost there", message: `Add the ${missing.join(", ")} before publishing.` });
         if (errors.title) return titleRef.current?.focus();
         if (errors.category) return categoryRef.current?.focus();
         if (errors.content) {
@@ -299,7 +298,6 @@ const BlogPostForm = () => {
         setTagInput("");
 
         setLoading(true);
-        setStatus(null);
         try {
             const res = await fetch("/api/blog", {
                 method: "POST",
@@ -326,83 +324,59 @@ const BlogPostForm = () => {
 
             // The manage-blogs list is cached, so refresh it with the new post
             globalMutate(KEYS.blogs);
+            const published = { title: title.trim(), slug: data.blog?.slug };
             resetForm();
-            setStatus({ type: "success", message: "Your post is live.", slug: data.blog?.slug });
+            setLastPublished(published);
+            setToast({
+                type: "success",
+                title: "Your post is live",
+                message: `“${published.title}” is now on the blog.`,
+                action: published.slug ? { label: "View post", href: `/blog/${published.slug}` } : undefined,
+            });
+            scrollToTop();
         } catch (err) {
-            setStatus({
+            setToast({
                 type: "error",
+                title: "Post not published",
                 message: err?.message === "Failed to fetch" ? "Network error — check your connection and try again." : err?.message || "Something went wrong.",
             });
         } finally {
             setLoading(false);
-            scrollToTop();
         }
     };
 
     const titleLength = title.length;
+    const doneCount = [title.trim(), category, hasContent, image, tags.length].filter(Boolean).length;
 
     return (
         <div ref={topRef} className="scroll-mt-20">
-            <PageHeader
+            <PageTitle
                 title="Blogs"
-                description="Write a new post and publish it to the blog."
+                description="Write a new post and publish it to the blog. Edit or delete existing posts from Manage blogs."
                 actions={
                     <>
-                        <DeleteBlogPostModel />
-                        <button type="submit" form="blog-form" disabled={loading} className={primaryBtn}>
-                            {loading && <Loader2 size={16} className="animate-spin" />}
+                        <DeleteBlogPostModel onToast={setToast} />
+                        <button type="submit" form="blog-form" disabled={loading} className={`${primaryBtn} !h-10 !rounded-lg`}>
+                            {loading ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
                             {loading ? "Publishing..." : "Publish"}
                         </button>
                     </>
                 }
             />
 
-            {status && (
-                <div
-                    role={status.type === "error" ? "alert" : "status"}
-                    className={`mb-4 flex items-start gap-2.5 pl-3 pr-1.5 py-2 rounded-md text-sm border ${
-                        status.type === "success"
-                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                            : "bg-red-50 text-red-700 border-red-200"
-                    }`}
-                >
-                    {status.type === "success" ? (
-                        <CheckCircle2 size={16} className="mt-1 shrink-0" />
-                    ) : (
-                        <AlertCircle size={16} className="mt-1 shrink-0" />
-                    )}
-                    <p className="flex-1 min-w-0 py-0.5 break-words">
-                        {status.message}
-                        {status.slug && (
-                            <a
-                                href={`/blog/${status.slug}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="ml-2 inline-flex items-center gap-1 font-medium underline underline-offset-2"
-                            >
-                                View post
-                                <ExternalLink size={13} />
-                            </a>
-                        )}
-                    </p>
-                    <button type="button" onClick={() => setStatus(null)} className={dismissBtn} aria-label="Dismiss" title="Dismiss">
-                        <X size={14} />
-                    </button>
-                </div>
-            )}
-
             {draftNotice && (
-                <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 rounded-md border border-stone-200 bg-white text-sm text-stone-700">
+                <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 pl-3.5 pr-2 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-sm text-stone-700">
+                    <History size={16} className="shrink-0 text-stone-500" aria-hidden="true" />
                     <span className="flex-1 min-w-0">We restored your unsaved draft from this browser.</span>
                     <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => setDraftNotice(false)} className={`${textBtn} text-stone-700 hover:bg-stone-100`}>
+                        <button type="button" onClick={() => setDraftNotice(false)} className={`${textBtn} text-stone-800 hover:bg-white`}>
                             Keep it
                         </button>
                         <button
                             type="button"
                             onClick={() => {
                                 resetForm();
-                                setStatus(null);
+                                setToast({ type: "success", title: "Draft discarded", message: "The form is empty again." });
                             }}
                             className={`${textBtn} text-red-600 hover:bg-red-50`}
                         >
@@ -417,12 +391,10 @@ const BlogPostForm = () => {
                 onSubmit={submitBlog}
                 noValidate
                 aria-busy={loading}
-                className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-4 lg:gap-5 items-start transition-opacity ${
-                    loading ? "opacity-60 pointer-events-none" : ""
-                }`}
+                className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start transition-opacity ${loading ? "opacity-60 pointer-events-none" : ""}`}
             >
                 {/* ---------- Writing area ---------- */}
-                <Card className="p-4 sm:p-6 min-w-0">
+                <Panel className="p-5 sm:p-7 min-w-0">
                     <div>
                         <div className="flex items-baseline justify-between gap-3">
                             <label htmlFor="blog-title" className={labelClass}>
@@ -440,10 +412,8 @@ const BlogPostForm = () => {
                             maxLength={TITLE_MAX}
                             aria-invalid={Boolean(showError("title"))}
                             aria-describedby={showError("title") ? "blog-title-error" : "blog-title-hint"}
-                            className={`w-full min-w-0 rounded-md border bg-white px-3 py-2.5 text-lg sm:text-2xl font-semibold tracking-tight text-stone-900 placeholder:text-stone-300 placeholder:font-medium outline-none transition-colors focus:ring-2 ${
-                                showError("title")
-                                    ? "border-red-300 focus:border-red-400 focus:ring-red-500/15"
-                                    : "border-stone-200 hover:border-stone-300 focus:border-stone-400 focus:ring-stone-900/10"
+                            className={`w-full min-w-0 rounded-xl border bg-white px-4 py-3 text-lg sm:text-2xl font-semibold tracking-tight text-stone-900 placeholder:text-stone-300 placeholder:font-medium outline-none transition-colors focus:ring-2 ${
+                                showError("title") ? "border-red-300 focus:border-red-400 focus:ring-red-500/15" : "border-stone-200 hover:border-stone-300 focus:border-stone-400 focus:ring-stone-900/10"
                             }`}
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
@@ -454,60 +424,70 @@ const BlogPostForm = () => {
                             <FieldError id="blog-title-error">{errors.title}</FieldError>
                         ) : (
                             <p id="blog-title-hint" className="mt-1.5 text-xs text-stone-500">
-                                {titleLength > TITLE_SEO
-                                    ? `Titles over ${TITLE_SEO} characters get cut off in Google results.`
-                                    : "Also used for the post's link and search results."}
+                                {titleLength > TITLE_SEO ? `Titles over ${TITLE_SEO} characters get cut off in Google results.` : "Also used for the post's link and search results."}
                             </p>
                         )}
                     </div>
 
-                    <div ref={contentRef} className="mt-5 scroll-mt-24">
+                    <div ref={contentRef} className="mt-6 scroll-mt-24">
                         <p className={labelClass} id="blog-content-label">
                             Content <span className="text-red-600">*</span>
                         </p>
                         <div className={showError("content") ? "rounded-lg ring-2 ring-red-500/20 [&>div]:border-red-300" : ""}>
-                            <RichTextEditor
-                                value={content}
-                                onChange={setContent}
-                                placeholder="Start writing your post… Select text to format it with the toolbar."
-                                stickyClass="top-14 md:top-0"
-                            />
+                            <RichTextEditor value={content} onChange={setContent} placeholder="Start writing your post… Select text to format it with the toolbar." stickyClass="top-14 md:top-0" />
                         </div>
                         <FieldError>{showError("content")}</FieldError>
                     </div>
-                </Card>
+                </Panel>
 
                 {/* ---------- Sidebar ---------- */}
                 <aside className="space-y-4 min-w-0">
                     {/* Publish */}
-                    <Card className="p-4">
-                        <h2 className="text-sm font-semibold text-stone-900">Ready to publish?</h2>
-                        <ul className="mt-3 space-y-2">
+                    <Panel className="p-5">
+                        <SideTitle aside={<span className="text-xs font-semibold text-stone-500 tabular-nums">{doneCount} of 5</span>}>Ready to publish?</SideTitle>
+                        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-stone-100" aria-hidden="true">
+                            <span className="block h-full rounded-full bg-stone-900 transition-[width] duration-300" style={{ width: `${(doneCount / 5) * 100}%` }} />
+                        </div>
+                        <ul className="mt-4 space-y-2.5">
                             <CheckItem done={Boolean(title.trim())}>Title</CheckItem>
                             <CheckItem done={Boolean(category)}>Category</CheckItem>
                             <CheckItem done={hasContent}>Content</CheckItem>
-                            <CheckItem done={Boolean(image)} optional>Cover image</CheckItem>
-                            <CheckItem done={tags.length > 0} optional>Tags</CheckItem>
+                            <CheckItem done={Boolean(image)} optional>
+                                Cover image
+                            </CheckItem>
+                            <CheckItem done={tags.length > 0} optional>
+                                Tags
+                            </CheckItem>
                         </ul>
-                        <button type="submit" disabled={loading} className={`${primaryBtn} w-full mt-4`}>
-                            {loading && <Loader2 size={16} className="animate-spin" />}
+                        <button type="submit" disabled={loading} className={`${primaryBtn} !h-11 !rounded-lg w-full mt-5`}>
+                            {loading ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
                             {loading ? "Publishing..." : "Publish post"}
                         </button>
                         <button type="button" onClick={clearForm} disabled={loading} className={clearBtn}>
                             <Trash2 size={14} />
                             Clear form
                         </button>
-                        <p className="mt-2 text-[11px] leading-snug text-stone-400">
-                            Your text is saved in this browser as you type. The cover image isn&apos;t.
-                        </p>
-                    </Card>
+                        <p className="mt-2 text-[11px] leading-snug text-stone-400 text-center">Your text is saved in this browser as you type. The cover image isn&apos;t.</p>
+                        {lastPublished?.slug && (
+                            <a
+                                href={`/blog/${lastPublished.slug}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 hover:bg-emerald-100/70 transition-colors"
+                            >
+                                <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
+                                <span className="flex-1 min-w-0 truncate">
+                                    Just published: <span className="font-semibold">{lastPublished.title}</span>
+                                </span>
+                                <ExternalLink size={13} className="shrink-0" aria-hidden="true" />
+                                <span className="sr-only">(opens in a new tab)</span>
+                            </a>
+                        )}
+                    </Panel>
 
                     {/* Cover image */}
-                    <Card className="p-4">
-                        <div className="flex items-baseline justify-between gap-2">
-                            <h2 className="text-sm font-semibold text-stone-900">Cover image</h2>
-                            <span className="text-[11px] text-stone-400">Shown at 16:9</span>
-                        </div>
+                    <Panel className="p-5">
+                        <SideTitle aside={<span className="text-[11px] text-stone-400">Shown at 16:9</span>}>Cover image</SideTitle>
 
                         <input ref={fileInputRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={handleFileInput} />
 
@@ -515,8 +495,8 @@ const BlogPostForm = () => {
                             <>
                                 {/* Contain: shows the whole cropped image exactly as it will be saved */}
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={image} alt="Cover preview" className="mt-3 w-full aspect-video object-contain rounded-md border border-stone-200 bg-stone-100" />
-                                <div className="mt-2 grid grid-cols-3 gap-1.5">
+                                <img src={image} alt="Cover preview" className="mt-3 w-full aspect-video object-contain rounded-xl border border-stone-200 bg-stone-100" />
+                                <div className="mt-2.5 grid grid-cols-3 gap-1.5">
                                     <button type="button" onClick={() => setCropMode("edit")} disabled={!source} className={smallBtnNeutral}>
                                         <Crop size={14} />
                                         Crop
@@ -525,7 +505,14 @@ const BlogPostForm = () => {
                                         <RefreshCw size={14} />
                                         Replace
                                     </button>
-                                    <button type="button" onClick={removeImage} className={smallBtnDanger}>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            removeImage();
+                                            setToast({ type: "success", title: "Cover image removed", message: "The post will publish without one." });
+                                        }}
+                                        className={smallBtnDanger}
+                                    >
                                         <X size={14} />
                                         Remove
                                     </button>
@@ -545,21 +532,23 @@ const BlogPostForm = () => {
                                     setDragging(false);
                                     pickFile(e.dataTransfer.files?.[0]);
                                 }}
-                                className={`mt-3 w-full aspect-video flex flex-col items-center justify-center gap-1.5 rounded-md border border-dashed text-center px-3 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
+                                className={`mt-3 w-full aspect-video flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-center px-3 transition-colors cursor-pointer ${focusRing} ${
                                     dragging ? "border-stone-900 bg-stone-100" : "border-stone-300 hover:border-stone-400 hover:bg-stone-50"
                                 }`}
                             >
-                                <ImagePlus size={20} className="text-stone-400" />
-                                <span className="text-xs font-medium text-stone-900">Upload image</span>
-                                <span className="text-[11px] text-stone-500">or drag &amp; drop · max {MAX_IMAGE_MB} MB</span>
+                                <span className="size-10 grid place-items-center rounded-full bg-stone-100 text-stone-500">
+                                    <ImagePlus size={19} />
+                                </span>
+                                <span className="text-sm font-semibold text-stone-900">Upload image</span>
+                                <span className="text-xs text-stone-500">or drag &amp; drop · max {MAX_IMAGE_MB} MB</span>
                             </button>
                         )}
                         <FieldError>{imageError}</FieldError>
-                    </Card>
+                    </Panel>
 
                     {/* Details */}
-                    <Card className="p-4 space-y-4">
-                        <h2 className="text-sm font-semibold text-stone-900">Details</h2>
+                    <Panel className="p-5 space-y-4">
+                        <SideTitle>Details</SideTitle>
 
                         <div>
                             <label htmlFor="blog-category" className={labelClass}>
@@ -572,7 +561,7 @@ const BlogPostForm = () => {
                                 onChange={(e) => setCategory(e.target.value)}
                                 aria-invalid={Boolean(showError("category"))}
                                 aria-describedby={showError("category") ? "blog-category-error" : undefined}
-                                className={showError("category") ? selectErrorClass : selectClass}
+                                className={showError("category") ? selectErrorClass : selectBase}
                             >
                                 <option value="">Choose a category</option>
                                 {CATEGORIES.map((c) => (
@@ -601,7 +590,7 @@ const BlogPostForm = () => {
                                     disabled={tags.length >= MAX_TAGS}
                                     maxLength={200}
                                     aria-describedby="blog-tags-hint"
-                                    className={`${inputClass} pr-14`}
+                                    className={`${fieldClass} pr-14`}
                                     value={tagInput}
                                     onChange={(e) => setTagInput(e.target.value)}
                                     onKeyDown={onTagKeyDown}
@@ -612,7 +601,7 @@ const BlogPostForm = () => {
                                     onMouseDown={(e) => e.preventDefault()}
                                     onClick={commitTagInput}
                                     disabled={!tagInput.trim() || tags.length >= MAX_TAGS}
-                                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-2.5 rounded-md text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-2.5 rounded-md text-xs font-semibold text-stone-600 hover:bg-stone-100 hover:text-stone-900 cursor-pointer disabled:opacity-40 disabled:cursor-default"
                                 >
                                     Add
                                 </button>
@@ -621,17 +610,14 @@ const BlogPostForm = () => {
                                 Press Enter or comma to add.
                             </p>
                             {tags.length > 0 && (
-                                <ul className="flex flex-wrap gap-1.5 mt-2.5">
+                                <ul className="flex flex-wrap gap-1.5 mt-3">
                                     {tags.map((tag) => (
-                                        <li
-                                            key={tag}
-                                            className="max-w-full inline-flex items-center gap-1 pl-2 pr-0.5 py-0.5 bg-stone-100 text-stone-700 text-xs rounded-md border border-stone-200"
-                                        >
+                                        <li key={tag} className="max-w-full inline-flex items-center gap-1 h-7 pl-2.5 pr-1 bg-white text-stone-700 text-xs font-medium rounded-lg border border-stone-200">
                                             <span className="min-w-0 break-all">#{tag}</span>
                                             <button
                                                 type="button"
                                                 onClick={() => removeTag(tag)}
-                                                className="size-5 shrink-0 grid place-items-center rounded hover:bg-stone-200 hover:text-red-600 cursor-pointer"
+                                                className="size-5 shrink-0 grid place-items-center rounded hover:bg-stone-100 hover:text-red-600 cursor-pointer"
                                                 aria-label={`Remove tag ${tag}`}
                                                 title="Remove tag"
                                             >
@@ -642,19 +628,15 @@ const BlogPostForm = () => {
                                 </ul>
                             )}
                         </div>
-                    </Card>
+                    </Panel>
                 </aside>
             </form>
 
             {cropMode && cropSrc && (
-                <ImageCropModal
-                    key={cropSrc}
-                    src={cropSrc}
-                    title={cropMode === "new" ? "Crop cover image" : "Re-crop cover image"}
-                    onApply={applyCrop}
-                    onCancel={cancelCrop}
-                />
+                <ImageCropModal key={cropSrc} src={cropSrc} title={cropMode === "new" ? "Crop cover image" : "Re-crop cover image"} onApply={applyCrop} onCancel={cancelCrop} />
             )}
+
+            <Snackbar toast={toast} onClose={closeToast} />
         </div>
     );
 };
