@@ -5,23 +5,23 @@ import { X, Inbox, CheckCircle2, AlertTriangle, Info, RefreshCw, Search, Externa
 /* ---------- Design tokens: stone palette, compact controls ----------
    text-base on mobile keeps iOS from zooming on focus; sm+ goes compact. */
 export const inputClass =
-    "h-10 sm:h-9 w-full min-w-0 rounded-md border border-stone-200 bg-white px-3 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 outline-none transition-colors hover:border-stone-300 focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 disabled:opacity-50";
+    "h-10 w-full min-w-0 rounded-lg border border-stone-200 bg-white px-3 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 outline-none transition-colors hover:border-stone-300 focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 disabled:opacity-50";
 
-export const textareaClass = inputClass.replace("h-10 sm:h-9", "min-h-[96px] h-auto py-2 resize-y leading-relaxed");
+export const textareaClass = inputClass.replace("h-10 w-full", "w-full min-h-[96px] h-auto py-2 resize-y leading-relaxed");
 
 export const selectClass = `${inputClass} appearance-none pr-8 cursor-pointer bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2378716c' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat`;
 
 export const labelClass = "block text-[13px] font-medium text-stone-700 mb-1.5";
 
 const btnBase =
-    "inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-3.5 rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 cursor-pointer";
+    "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 cursor-pointer";
 
 export const primaryBtn = `${btnBase} bg-stone-900 text-stone-50 hover:bg-stone-800`;
 export const secondaryBtn = `${btnBase} bg-white border border-stone-200 text-stone-900 hover:bg-stone-50`;
 export const ghostBtn = `${btnBase} text-stone-700 hover:bg-stone-100`;
 export const dangerBtn = `${btnBase} bg-white border border-stone-200 text-red-600 hover:bg-red-50 hover:border-red-200`;
 export const iconBtn =
-    "size-9 shrink-0 grid place-items-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition-colors disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 cursor-pointer";
+    "size-9 shrink-0 grid place-items-center rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition-colors disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 cursor-pointer";
 export const iconBtnDanger = iconBtn.replace("hover:bg-stone-100 hover:text-stone-900", "hover:bg-red-50 hover:text-red-600");
 
 /* ---------- Small building blocks ---------- */
@@ -300,7 +300,7 @@ export const Snackbar = ({ toast, onClose }) => {
 /* ---------- Modal: bottom sheet on phones, centered dialog on sm+ ----------
    `className` sizes the dialog (e.g. "sm:max-w-3xl"); put modalPanel on the child. */
 export const modalPanel =
-    "w-full max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden bg-white rounded-t-xl sm:rounded-xl shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0";
+    "w-full max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden bg-white rounded-t-2xl sm:rounded-2xl shadow-[0_24px_64px_-16px_rgba(28,25,23,0.35)] ring-1 ring-stone-900/5 pb-[env(safe-area-inset-bottom)] sm:pb-0";
 
 // Ref-counted page scroll lock, so stacked dialogs/drawers can never leave the page stuck unscrollable
 let lockCount = 0;
@@ -360,8 +360,8 @@ export const Modal = ({ onClose, children, className = "" }) => {
 };
 
 export const ModalHeader = ({ title, onClose, disabled = false, children }) => (
-    <div className="flex items-center gap-3 px-4 sm:px-6 h-14 border-b border-stone-200 shrink-0">
-        <h2 className="flex-1 min-w-0 text-base font-semibold text-stone-900 truncate" title={typeof title === "string" ? title : undefined}>
+    <div className="flex items-center gap-3 px-4 sm:px-6 h-16 border-b border-stone-100 shrink-0">
+        <h2 className="flex-1 min-w-0 text-[17px] font-semibold tracking-tight text-stone-900 truncate" title={typeof title === "string" ? title : undefined}>
             {title}
         </h2>
         {children}
@@ -376,7 +376,7 @@ export const ModalBody = ({ className = "", children }) => (
 );
 
 export const ModalFooter = ({ children }) => (
-    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end px-4 sm:px-6 py-3 border-t border-stone-200 bg-white shrink-0 [&>button]:w-full sm:[&>button]:w-auto">
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end px-4 sm:px-6 py-3.5 border-t border-stone-100 bg-stone-50/70 shrink-0 [&>button]:w-full sm:[&>button]:w-auto">
         {children}
     </div>
 );

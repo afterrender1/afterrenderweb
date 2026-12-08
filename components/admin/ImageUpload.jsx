@@ -94,7 +94,7 @@ const ImageUpload = ({ value, onChange, onBusyChange, aspect = "aspect-video", c
             />
 
             {value && !uploading ? (
-                <div className={`group relative ${aspect} rounded-lg overflow-hidden border border-stone-200 bg-stone-50`}>
+                <div className={`group relative ${aspect} rounded-xl overflow-hidden border border-stone-200 bg-stone-50`}>
                     {broken ? (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-stone-400 bg-stone-50">
                             <AlertCircle size={20} />
@@ -113,7 +113,7 @@ const ImageUpload = ({ value, onChange, onBusyChange, aspect = "aspect-video", c
                         <button
                             type="button"
                             onClick={() => inputRef.current?.click()}
-                            className="h-8 px-3 rounded-md text-xs font-medium bg-white text-stone-900 hover:bg-stone-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/40"
+                            className="h-8 px-3 rounded-lg text-xs font-semibold bg-white text-stone-900 shadow-sm hover:bg-stone-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/40"
                         >
                             Replace
                         </button>
@@ -123,7 +123,7 @@ const ImageUpload = ({ value, onChange, onBusyChange, aspect = "aspect-video", c
                                 onChange("");
                                 setBroken(false);
                             }}
-                            className="h-8 px-3 rounded-md text-xs font-medium bg-white text-red-600 hover:bg-red-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/40"
+                            className="h-8 px-3 rounded-lg text-xs font-semibold bg-white text-red-600 shadow-sm hover:bg-red-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/40"
                         >
                             Remove
                         </button>
@@ -144,7 +144,7 @@ const ImageUpload = ({ value, onChange, onBusyChange, aspect = "aspect-video", c
                         setDragging(false);
                         handleFile(e.dataTransfer.files?.[0]);
                     }}
-                    className={`${aspect} w-full flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm transition-colors cursor-pointer disabled:cursor-wait ${
+                    className={`${aspect} w-full flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm transition-colors cursor-pointer disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
                         dragging
                             ? "border-stone-900 bg-stone-100 text-stone-900"
                             : "border-stone-300 text-stone-500 hover:border-stone-400 hover:bg-stone-50"
@@ -160,9 +160,11 @@ const ImageUpload = ({ value, onChange, onBusyChange, aspect = "aspect-video", c
                         </>
                     ) : (
                         <>
-                            <UploadCloud size={20} />
+                            <span className="size-9 grid place-items-center rounded-full bg-stone-100 text-stone-500">
+                                <UploadCloud size={18} />
+                            </span>
                             <span className="text-xs">
-                                <span className="text-stone-900 font-medium">Upload</span> or drag & drop
+                                <span className="text-stone-900 font-semibold">Upload</span> or drag & drop
                             </span>
                         </>
                     )}
