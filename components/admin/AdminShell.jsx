@@ -279,7 +279,7 @@ const AdminShell = ({ children }) => {
 
             {/* White content panel with a rounded top-left corner, framed by the shell surface */}
             <main className="flex-1 min-w-0 bg-white md:mt-3 md:min-h-[calc(100dvh-0.75rem)] md:rounded-tl-3xl md:border-l md:border-t md:border-stone-200/80 md:shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
-                <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10 pb-8">
+                <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 pb-8">
                     <Breadcrumb current={current} />
                     <div className="pt-5 sm:pt-7">{children}</div>
                 </div>

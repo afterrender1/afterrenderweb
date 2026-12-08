@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef } from "react";
-import { X, Inbox } from "lucide-react";
+import { X, Inbox, CheckCircle2, AlertTriangle, Info } from "lucide-react";
 
 /* ---------- Design tokens: stone palette, compact controls ----------
    text-base on mobile keeps iOS from zooming on focus; sm+ goes compact. */
@@ -65,24 +65,88 @@ export const EmptyState = ({ icon: Icon = Inbox, title, description, action }) =
 
 export const Skeleton = ({ className = "" }) => <div className={`animate-pulse rounded-md bg-stone-200/70 ${className}`} />;
 
-/* ---------- Snackbar ---------- */
+/* ---------- Surfaces shared by the redesigned pages ---------- */
+export const Panel = ({ className = "", children, ...rest }) => (
+    <div {...rest} className={`bg-white border border-stone-200 rounded-2xl shadow-[0_1px_2px_rgba(28,25,23,0.04)] ${className}`}>
+        {children}
+    </div>
+);
+
+// Bordered chip with a colored dot
+export const Chip = ({ dot, children, title, className = "" }) => (
+    <span title={title} className={`inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-stone-200 bg-white text-xs font-medium text-stone-700 whitespace-nowrap ${className}`}>
+        <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${dot}`} />
+        {children}
+    </span>
+);
+
+export const initials = (text = "") =>
+    text
+        .replace(/@.*/, "")
+        .split(/[\s._-]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0].toUpperCase())
+        .join("") || "?";
+
+export const Avatar = ({ text, className = "size-10 text-sm" }) => (
+    <span aria-hidden="true" className={`shrink-0 grid place-items-center rounded-full bg-stone-100 ring-1 ring-inset ring-stone-900/5 font-semibold text-stone-600 ${className}`}>
+        {initials(text)}
+    </span>
+);
+
+/* ---------- Toast (bottom-right) ----------
+   toast: { type?: "success" | "error" | "info", title?, message }. Errors stay up a little longer. */
+const TOAST = {
+    success: { icon: CheckCircle2, ring: "bg-emerald-50 text-emerald-600", title: "Done", bar: "bg-emerald-500" },
+    error: { icon: AlertTriangle, ring: "bg-red-50 text-red-600", title: "Something went wrong", bar: "bg-red-500" },
+    info: { icon: Info, ring: "bg-stone-100 text-stone-600", title: "Heads up", bar: "bg-stone-400" },
+};
+
+// A fresh key per toast object, so the countdown bar restarts even when the same text repeats
+const toastKeys = new WeakMap();
+let toastSeq = 0;
+const toastKey = (t) => {
+    if (!toastKeys.has(t)) toastKeys.set(t, ++toastSeq);
+    return toastKeys.get(t);
+};
+
 export const Snackbar = ({ toast, onClose }) => {
+    const duration = toast?.type === "error" ? 6000 : 4000;
     useEffect(() => {
         if (!toast) return;
-        const t = setTimeout(onClose, 3500);
+        const t = setTimeout(onClose, duration);
         return () => clearTimeout(t);
-    }, [toast, onClose]);
+    }, [toast, onClose, duration]);
 
     if (!toast) return null;
+    const kind = TOAST[toast.type] || TOAST.success;
+    const Icon = kind.icon;
     return (
         <div
-            role="status"
-            className="fixed inset-x-4 sm:inset-x-auto sm:right-6 sm:max-w-sm z-[70] bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 flex items-start gap-3 pl-4 pr-2 py-2.5 rounded-lg bg-stone-900 text-stone-50 text-sm shadow-xl"
+            key={toastKey(toast)}
+            role={toast.type === "error" ? "alert" : "status"}
+            aria-live={toast.type === "error" ? "assertive" : "polite"}
+            className="fixed inset-x-4 sm:inset-x-auto sm:right-6 sm:w-[380px] z-[70] bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-[0_12px_32px_-8px_rgba(28,25,23,0.18),0_2px_6px_rgba(28,25,23,0.06)] animate-[toast-in_220ms_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none"
         >
-            <span className={`flex-1 min-w-0 break-words py-1 ${toast.type === "error" ? "text-red-300" : ""}`}>{toast.message}</span>
-            <button onClick={onClose} className="p-1.5 rounded-md hover:bg-white/10 cursor-pointer shrink-0" aria-label="Dismiss" title="Dismiss">
-                <X size={14} />
-            </button>
+            <style>{`@keyframes toast-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@keyframes toast-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}`}</style>
+            <div className="flex items-start gap-3 p-3.5 pr-2.5">
+                <span className={`size-8 shrink-0 grid place-items-center rounded-full ${kind.ring}`}>
+                    <Icon size={17} strokeWidth={2} aria-hidden="true" />
+                </span>
+                <div className="flex-1 min-w-0 pt-0.5">
+                    <p className="text-sm font-semibold text-stone-900">{toast.title || kind.title}</p>
+                    {toast.message && <p className="mt-0.5 text-sm text-stone-600 break-words">{toast.message}</p>}
+                </div>
+                <button onClick={onClose} className="p-1.5 rounded-md text-stone-400 hover:text-stone-900 hover:bg-stone-100 cursor-pointer shrink-0" aria-label="Dismiss" title="Dismiss">
+                    <X size={15} />
+                </button>
+            </div>
+            <span
+                aria-hidden="true"
+                className={`block h-0.5 origin-left ${kind.bar} opacity-60 motion-reduce:hidden`}
+                style={{ animation: `toast-bar ${duration}ms linear forwards` }}
+            />
         </div>
     );
 };

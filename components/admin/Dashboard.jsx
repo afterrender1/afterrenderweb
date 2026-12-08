@@ -29,7 +29,7 @@ import {
     Users,
     MonitorSmartphone,
 } from "lucide-react";
-import { Skeleton, EmptyState, secondaryBtn, friendlyError } from "./ui";
+import { Skeleton, EmptyState, Panel, Chip, Avatar, secondaryBtn, friendlyError } from "./ui";
 import { useDashboard, usePaymentRequests, useUsers, useRenewals } from "./hooks";
 import { RequestStatus, STATUS_LABEL } from "./detail";
 import { formatRelative } from "./shared";
@@ -71,20 +71,7 @@ const formatDateTime = (value) =>
     new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const num = (n) => Number(n || 0).toLocaleString("en-US");
 const plural = (n, word) => `${num(n)} ${word}${n === 1 ? "" : "s"}`;
-const initials = (text = "") =>
-    text
-        .replace(/@.*/, "")
-        .split(/[\s._-]+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((w) => w[0].toUpperCase())
-        .join("") || "?";
-
 /* ---------- Pieces ---------- */
-
-const Panel = ({ className = "", children }) => (
-    <div className={`bg-white border border-stone-200 rounded-2xl shadow-[0_1px_2px_rgba(28,25,23,0.04)] ${className}`}>{children}</div>
-);
 
 const SectionHead = ({ title, description, action, className = "" }) => (
     <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${className}`}>
@@ -189,20 +176,6 @@ const Legend = () => (
             </li>
         ))}
     </ul>
-);
-
-// Bordered chip with a colored dot, as in the reference's "Status" column
-const Chip = ({ dot, children, title }) => (
-    <span title={title} className="inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-stone-200 bg-white text-xs font-medium text-stone-700 whitespace-nowrap">
-        <span aria-hidden="true" className={`size-1.5 rounded-full ${dot}`} />
-        {children}
-    </span>
-);
-
-const Avatar = ({ text }) => (
-    <span aria-hidden="true" className="size-10 shrink-0 grid place-items-center rounded-full bg-stone-100 ring-1 ring-inset ring-stone-900/5 text-sm font-semibold text-stone-600">
-        {initials(text)}
-    </span>
 );
 
 const SectionError = ({ error, what }) => (
