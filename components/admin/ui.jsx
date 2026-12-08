@@ -119,7 +119,7 @@ export const StatCard = ({ icon: Icon, label, value, note, active = false, onCli
     return (
         <Tag
             {...(onClick ? { type: "button", onClick, "aria-pressed": active } : {})}
-            className={`group text-left flex flex-col bg-white border rounded-2xl p-5 min-w-0 transition-[border-color,box-shadow] ${
+            className={`group text-left flex flex-col bg-white border rounded-2xl p-4 sm:p-5 min-w-0 transition-[border-color,box-shadow] ${
                 onClick ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20" : ""
             } ${
                 active
@@ -131,18 +131,18 @@ export const StatCard = ({ icon: Icon, label, value, note, active = false, onCli
                 <span className="text-sm font-medium text-stone-500 truncate">{label}</span>
                 {Icon && <Icon size={16} strokeWidth={1.75} className={`shrink-0 transition-colors ${active ? "text-stone-900" : "text-stone-400 group-hover:text-stone-900"}`} />}
             </span>
-            <span className="mt-3 text-[28px] leading-none font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</span>
-            {note && <span className="mt-3 text-xs text-stone-500 truncate">{note}</span>}
+            <span className="mt-3 text-[22px] sm:text-[28px] leading-none font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</span>
+            {note && <span className="mt-2.5 sm:mt-3 text-xs text-stone-500 line-clamp-2 sm:truncate">{note}</span>}
         </Tag>
     );
 };
 
-export const StatGrid = ({ children }) => <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">{children}</div>;
+export const StatGrid = ({ children }) => <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">{children}</div>;
 
 export const StatGridSkeleton = ({ count = 4 }) => (
     <StatGrid>
         {Array.from({ length: count }).map((_, i) => (
-            <Skeleton key={i} className="h-[126px] rounded-2xl" />
+            <Skeleton key={i} className="h-[112px] sm:h-[126px] rounded-2xl" />
         ))}
     </StatGrid>
 );

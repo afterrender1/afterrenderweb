@@ -106,21 +106,21 @@ const TrendPill = ({ value, label }) =>
 const KpiCard = ({ icon: Icon, label, value, trend, trendLabel, note, href }) => (
     <Link
         href={href}
-        className="group flex flex-col bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)] hover:border-stone-300 hover:shadow-[0_4px_16px_-6px_rgba(28,25,23,0.12)] transition-[border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 min-w-0"
+        className="group flex flex-col bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)] hover:border-stone-300 hover:shadow-[0_4px_16px_-6px_rgba(28,25,23,0.12)] transition-[border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 min-w-0"
     >
         <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-stone-500 truncate">{label}</span>
             <Icon size={16} strokeWidth={1.75} className="shrink-0 text-stone-400 group-hover:text-stone-900 transition-colors" />
         </div>
-        <div className="mt-3 flex items-end justify-between gap-2">
-            <p className="text-[28px] leading-none font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</p>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+            <p className="text-[22px] sm:text-[28px] leading-none font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</p>
             <TrendPill value={trend} label={trendLabel} />
         </div>
-        {note && <p className="mt-3 text-xs text-stone-500 truncate">{note}</p>}
+        {note && <p className="mt-2.5 sm:mt-3 text-xs text-stone-500 line-clamp-2 sm:truncate">{note}</p>}
     </Link>
 );
 
-const KpiSkeleton = () => <Skeleton className="h-[126px] rounded-2xl" />;
+const KpiSkeleton = () => <Skeleton className="h-[112px] sm:h-[126px] rounded-2xl" />;
 
 // Smaller content tiles
 const ContentTile = ({ icon: Icon, label, value, trend, note, href }) => (
@@ -242,7 +242,7 @@ const addedNote = (n) => (n > 0 ? `+${n} in the last 30 days` : "Nothing new in 
 
 const DashboardSkeleton = () => (
     <div className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
                 <KpiSkeleton key={i} />
             ))}
@@ -595,7 +595,7 @@ const Dashboard = () => {
             )}
 
             {/* Business KPIs */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
                 {billing ? (
                     <KpiCard
                         icon={DollarSign}
