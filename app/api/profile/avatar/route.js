@@ -2,10 +2,12 @@
 // POST: multipart "file" (JPEG/PNG/WebP, cropped in the browser) → Cloudinary avatars/<userId> → user.image
 // DELETE: removes the Cloudinary image and clears user.image
 // One image per user (same public_id, overwritten), so repeated uploads never pile up in Cloudinary.
+// Both are rate limited: 10 changes an hour per user, 30 per IP (app/lib/avatarLimit.js).
 import { NextResponse } from "next/server";
 import cloudinary from "@/app/lib/cloudinary";
 import { auth, getCurrentSession, isAdminUser } from "@/app/lib/auth";
 import { getAdminSession } from "@/app/lib/adminAuth";
+import { avatarLimitWait } from "@/app/lib/avatarLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,24 @@ const MAX_BYTES = 3 * 1024 * 1024; // the browser sends a ~1024px crop, far belo
 const FOLDER = "avatars";
 
 const fail = (error, status) => NextResponse.json({ success: false, error }, { status });
+
+// null when the user may go ahead, else the response to send (too many changes, or the limiter is down)
+async function rateLimited(req, userId) {
+    let wait;
+    try {
+        wait = await avatarLimitWait(req, userId);
+    } catch (err) {
+        // Fail closed: without the limiter, uploads to Cloudinary would be unlimited
+        console.error("Avatar limit check failed:", err);
+        return fail("Please try again in a moment.", 503);
+    }
+    if (!wait) return null;
+    const minutes = Math.ceil(wait / 60);
+    return NextResponse.json(
+        { success: false, error: `Too many photo changes. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.` },
+        { status: 429, headers: { "Retry-After": String(wait) } }
+    );
+}
 
 // Signed-in user, or null. An admin session older than 24h doesn't count (same rule as every admin API).
 async function signedInUser(req) {
@@ -52,6 +72,8 @@ const uploadBuffer = (buf, publicId) =>
 export async function POST(req) {
     const user = await signedInUser(req);
     if (!user) return fail("Please sign in again.", 401);
+    const limited = await rateLimited(req, user.id);
+    if (limited) return limited;
 
     if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
         return fail("Photo uploads aren't set up on the server.", 500);
@@ -94,6 +116,8 @@ export async function POST(req) {
 export async function DELETE(req) {
     const user = await signedInUser(req);
     if (!user) return fail("Please sign in again.", 401);
+    const limited = await rateLimited(req, user.id);
+    if (limited) return limited;
 
     const publicId = publicIdFor(user.id);
     try {
