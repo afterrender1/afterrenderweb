@@ -31,7 +31,7 @@ export async function GET(req) {
         const users = await db
             .collection("user")
             // Customers only: the admin account isn't listed
-            .find({ role: { $ne: "admin" } }, { projection: { name: 1, email: 1, createdAt: 1, blocked: 1 } })
+            .find({ role: { $ne: "admin" } }, { projection: { name: 1, email: 1, image: 1, createdAt: 1, blocked: 1 } })
             .sort({ createdAt: -1 })
             .limit(MAX_USERS)
             .toArray();
@@ -86,6 +86,7 @@ export async function GET(req) {
                 id,
                 name: u.name || "",
                 email: u.email,
+                image: u.image || null,
                 createdAt: u.createdAt,
                 blocked: Boolean(u.blocked),
                 lastSeen: session?.lastSeen || null,

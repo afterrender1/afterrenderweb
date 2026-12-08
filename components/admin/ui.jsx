@@ -1,5 +1,7 @@
 "use client";
 import React, { useEffect, useRef } from "react";
+import Image from "next/image";
+import { avatarSrc } from "@/app/lib/cloudinaryUrl";
 import { X, Inbox, CheckCircle2, AlertTriangle, Info, RefreshCw, Search, ExternalLink } from "lucide-react";
 
 /* ---------- Design tokens: stone palette, compact controls ----------
@@ -89,11 +91,16 @@ export const initials = (text = "") =>
         .map((w) => w[0].toUpperCase())
         .join("") || "?";
 
-export const Avatar = ({ text, className = "size-10 text-sm" }) => (
-    <span aria-hidden="true" className={`shrink-0 grid place-items-center rounded-full bg-stone-100 ring-1 ring-inset ring-stone-900/5 font-semibold text-stone-600 ${className}`}>
-        {initials(text)}
-    </span>
-);
+// Profile photo when the user has one (only our own Cloudinary avatars), otherwise initials
+export const Avatar = ({ text, src, className = "size-10 text-sm" }) => {
+    const photo = avatarSrc(src);
+    return (
+        <span aria-hidden="true" className={`relative shrink-0 grid place-items-center overflow-hidden rounded-full bg-stone-100 font-semibold text-stone-600 ${className}`}>
+            {photo ? <Image src={photo} alt="" fill sizes="48px" className="object-cover" /> : initials(text)}
+            <span className="absolute inset-0 rounded-full ring-1 ring-inset ring-stone-900/5" />
+        </span>
+    );
+};
 
 // Page title block used by the redesigned pages (no divider, larger type)
 export const PageTitle = ({ title, description, actions }) => (

@@ -90,7 +90,7 @@ const ListItem = ({ u, active, onSelect, now }) => {
                 }`}
             >
                 <span className="relative">
-                    <Avatar text={displayName(u)} />
+                    <Avatar text={displayName(u)} src={u.image} />
                     {u.activeSessions > 0 && <span aria-hidden="true" title="Signed in" className="absolute bottom-0 right-0 size-3 rounded-full bg-emerald-500 ring-2 ring-white" />}
                 </span>
                 <span className="flex-1 min-w-0">
@@ -416,7 +416,7 @@ function UserDetail({ u, now, onCopy, onToast, onDialog }) {
             {/* Header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-center gap-3 min-w-0">
-                    <Avatar text={displayName(u)} className="size-12 text-base" />
+                    <Avatar text={displayName(u)} src={u.image} className="size-12 text-base" />
                     <div className="min-w-0">
                         <h2 className="text-lg font-semibold tracking-tight text-stone-900 truncate">{displayName(u)}</h2>
                         <p className="text-sm text-stone-500 mt-0.5">

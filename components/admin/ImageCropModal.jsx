@@ -26,8 +26,9 @@ const loadImage = (src) =>
         img.src = src;
     });
 
-// Draws the rotated image, cuts out `crop` (pixels of the rotated image) and returns a JPEG data URL
-export const cropImage = async (src, crop, rotation = 0) => {
+// Draws the rotated image, cuts out `crop` (pixels of the rotated image) and returns a JPEG data URL.
+// `maxSide` caps the longest side of the result (profile photos use a smaller cap).
+export const cropImage = async (src, crop, rotation = 0, maxSide = MAX_OUTPUT_SIDE) => {
     const img = await loadImage(src);
     const w = img.naturalWidth;
     const h = img.naturalHeight;
@@ -54,7 +55,7 @@ export const cropImage = async (src, crop, rotation = 0) => {
     const sw = crop.width * scale;
     const sh = crop.height * scale;
 
-    const outScale = Math.min(1, MAX_OUTPUT_SIDE / Math.max(sw, sh));
+    const outScale = Math.min(1, maxSide / Math.max(sw, sh));
     const out = document.createElement("canvas");
     out.width = Math.max(1, Math.round(sw * outScale));
     out.height = Math.max(1, Math.round(sh * outScale));

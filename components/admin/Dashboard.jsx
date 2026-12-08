@@ -30,7 +30,7 @@ import {
     MonitorSmartphone,
 } from "lucide-react";
 import { Skeleton, EmptyState, Panel, Chip, Avatar, secondaryBtn, friendlyError } from "./ui";
-import { useDashboard, usePaymentRequests, useUsers, useRenewals } from "./hooks";
+import { useDashboard, usePaymentRequests, useUsers, useRenewals, useUserPhotos } from "./hooks";
 import { RequestStatus, STATUS_LABEL } from "./detail";
 import { formatRelative } from "./shared";
 import { formatUsd, REQUEST_STATUSES } from "@/app/lib/checkout";
@@ -328,7 +328,7 @@ const RecentlyActive = ({ usersRes, now }) => {
                                         <tr key={u.id} className="hover:bg-stone-50/70 transition-colors">
                                             <td className="py-3.5 pl-5 pr-3">
                                                 <Link href="/admin/users" className="flex items-center gap-3 min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20">
-                                                    <Avatar text={u.name || u.email} />
+                                                    <Avatar text={u.name || u.email} src={u.image} />
                                                     <span className="min-w-0">
                                                         <span className="block text-sm font-semibold text-stone-900 truncate">{u.name || u.email}</span>
                                                         <span className="block text-sm text-stone-500 truncate">{u.email}</span>
@@ -366,6 +366,7 @@ const RecentlyActive = ({ usersRes, now }) => {
 };
 
 const RecentRequests = ({ requestsRes }) => {
+    const photoOf = useUserPhotos();
     const requests = requestsRes.data?.requests;
     return (
         <Panel className="lg:col-span-2 min-w-0 flex flex-col">
@@ -394,7 +395,7 @@ const RecentRequests = ({ requestsRes }) => {
                             <li key={r._id}>
                                 <Link href="/admin/payment-requests" className="flex items-center gap-3 px-5 py-3 hover:bg-stone-50/70 transition-colors">
                                     <span className="relative">
-                                        <Avatar text={name || r.email} />
+                                        <Avatar text={name || r.email} src={photoOf(r)} />
                                         {!r.read && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-blue-600 ring-2 ring-white" title="Unread" />}
                                     </span>
                                     <span className="min-w-0 flex-1">

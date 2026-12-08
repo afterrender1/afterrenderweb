@@ -4,7 +4,8 @@ import useSWR from "swr";
 import { Eye, EyeOff, KeyRound, Laptop, Loader2, LogOut, Mail, Pencil, ShieldCheck, Smartphone, Check, Circle } from "lucide-react";
 import { authClient } from "@/app/lib/authClient";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/app/lib/account";
-import { Avatar, Chip, Panel, PageTitle, Skeleton, Snackbar, inputClass, labelClass, primaryBtn, secondaryBtn, ghostBtn, iconBtnDanger } from "./ui";
+import AvatarEditor from "@/components/profile/AvatarEditor";
+import { Chip, Panel, PageTitle, Skeleton, Snackbar, inputClass, labelClass, primaryBtn, secondaryBtn, ghostBtn, iconBtnDanger } from "./ui";
 
 // Admin sessions stop working 24h after sign-in (see app/lib/adminAuth.js)
 const ADMIN_SESSION_MS = 24 * 60 * 60 * 1000;
@@ -471,7 +472,7 @@ const ProfileSkeleton = () => (
 );
 
 export default function AdminProfile() {
-    const { data: session, isPending, error } = authClient.useSession();
+    const { data: session, isPending, error, refetch } = authClient.useSession();
     const [toast, setToast] = useState(null);
     const devices = useSWR(session?.user ? "auth:list-sessions" : null, loadSessions);
     const closeToast = React.useCallback(() => setToast(null), []);
@@ -496,7 +497,15 @@ export default function AdminProfile() {
                     <Panel className="p-5 sm:p-6">
                         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                             <div className="flex items-center gap-4 min-w-0">
-                                <Avatar text={user.name || user.email} className="size-14 sm:size-16 text-lg sm:text-xl" />
+                                <AvatarEditor
+                                    name={user.name}
+                                    email={user.email}
+                                    image={user.image || null}
+                                    className="size-16 sm:size-20 text-xl sm:text-2xl"
+                                    fallbackClass="bg-stone-100 text-stone-600"
+                                    notify={(type, title, message) => setToast({ type, title, message })}
+                                    onChanged={() => refetch()}
+                                />
                                 <div className="min-w-0">
                                     <p className="flex flex-wrap items-center gap-2">
                                         <span className="text-lg sm:text-xl font-semibold tracking-tight text-stone-900 truncate">{user.name || "Admin"}</span>

@@ -47,7 +47,7 @@ import {
     friendlyError,
 } from "./ui";
 import { useSWRConfig } from "swr";
-import { KEYS, usePaymentRequests } from "./hooks";
+import { KEYS, usePaymentRequests, useUserPhotos } from "./hooks";
 import { formatFull, formatShort, formatRelative, useIsDesktop } from "./shared";
 import { STATUS_LABEL, Rows, CopyValue } from "./detail";
 import SendPaymentLinkModal from "./SendPaymentLinkModal";
@@ -126,7 +126,7 @@ const progressOf = (r) => {
 
 /* ---------- Pieces ---------- */
 
-const ListItem = ({ r, active, onSelect }) => {
+const ListItem = ({ r, active, onSelect, photo }) => {
     const name = fullName(r);
 
     return (
@@ -140,7 +140,7 @@ const ListItem = ({ r, active, onSelect }) => {
                 }`}
             >
                 <span className="relative">
-                    <Avatar text={name || r.email} />
+                    <Avatar text={name || r.email} src={photo} />
                     {!r.read && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-blue-600 ring-2 ring-white" />}
                 </span>
                 <span className="flex-1 min-w-0">
@@ -209,7 +209,7 @@ const Progress = ({ r }) => {
     );
 };
 
-function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSendLink, onSendAccess, onConfirm }) {
+function RequestDetail({ r, photo, busy, onStatus, onToggleRead, onDelete, onCopy, onSendLink, onSendAccess, onConfirm }) {
     const step = nextStep(r);
     const link = r.paymentLink || r.linkEmails?.[r.linkEmails.length - 1]?.paymentUrl;
     const tel = r.phone.replace(/[^\d+]/g, "");
@@ -221,7 +221,7 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
             {/* Header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-center gap-3 min-w-0">
-                    <Avatar text={name || r.email} className="size-12 text-base" />
+                    <Avatar text={name || r.email} src={photo} className="size-12 text-base" />
                     <div className="min-w-0">
                         <h2 className="text-lg font-semibold tracking-tight text-stone-900 truncate">{name}</h2>
                         <p className="text-sm text-stone-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -352,6 +352,7 @@ const dangerSolidBtn = primaryBtn.replace("bg-stone-900 text-stone-50 hover:bg-s
 
 export default function PaymentRequestsInbox() {
     const { data, error, isLoading, isValidating, mutate } = usePaymentRequests();
+    const photoOf = useUserPhotos();
     const { mutate: globalMutate } = useSWRConfig();
     const requests = useMemo(() => data?.requests ?? [], [data]);
     const isDesktop = useIsDesktop();
@@ -538,6 +539,7 @@ export default function PaymentRequestsInbox() {
     const detail = selected && (
         <RequestDetail
             r={selected}
+            photo={photoOf(selected)}
             busy={busyId === selected._id}
             onStatus={onStatus}
             onToggleRead={onToggleRead}
@@ -625,7 +627,7 @@ export default function PaymentRequestsInbox() {
                         ) : (
                             <ul className="p-2 space-y-0.5">
                                 {visible.map((r) => (
-                                    <ListItem key={r._id} r={r} active={r._id === selectedId} onSelect={select} />
+                                    <ListItem key={r._id} r={r} photo={photoOf(r)} active={r._id === selectedId} onSelect={select} />
                                 ))}
                             </ul>
                         )}

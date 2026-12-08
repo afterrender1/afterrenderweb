@@ -4,6 +4,7 @@ import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
 import ProfileForm from "@/components/dashboard/ProfileForm";
 import PasswordForm from "@/components/dashboard/PasswordForm";
+import ProfileAvatar from "@/components/dashboard/ProfileAvatar";
 
 export const metadata = { title: "Profile" };
 
@@ -46,25 +47,14 @@ const DetailsSkeleton = () => (
     </div>
 );
 
-const initialsOf = (name, email) =>
-    (String(name || "")
-        .split(" ")
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((w) => w[0])
-        .join("") || String(email || "?")[0]
-    ).toUpperCase();
-
 export default async function ProfilePage() {
     const { user } = await requireSession();
 
     return (
         <div className="max-w-3xl">
-            {/* Header: initials avatar, name, email */}
+            {/* Header: profile photo (or initials), name, email */}
             <div className="mb-6 flex items-center gap-4">
-                <span className="grid place-items-center size-16 sm:size-20 shrink-0 rounded-full bg-gradient-to-br from-[#48A2FF] to-[#C9E4FF] text-[22px] sm:text-[26px] font-bold text-[#0A2540] ring-4 ring-white shadow-sm">
-                    {initialsOf(user.name, user.email)}
-                </span>
+                <ProfileAvatar name={user.name || ""} email={user.email} image={user.image || null} />
                 <div className="min-w-0">
                     <h1 className="text-[22px] sm:text-[28px] font-bold tracking-tight text-gray-950 truncate">{user.name || "Your profile"}</h1>
                     <p className="text-[13.5px] sm:text-[14.5px] text-gray-500 truncate">{user.email}</p>
