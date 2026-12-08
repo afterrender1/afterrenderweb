@@ -41,10 +41,41 @@ const BrandMark = ({ className = "size-7" }) => (
     <Image src="/icons/icon-192.png" alt="" width={56} height={56} className={`${className} shrink-0 object-contain`} />
 );
 
-const Brand = ({ compact = false }) => (
+// Wordmark for dark surfaces. The PNG has transparent padding, so -ml-2 lines the letters up with the nav icons.
+const Wordmark = () => (
+    <div className="flex items-center gap-2 min-w-0">
+        <Image src="/logos/arlogo.png" alt="AfterRender" width={1932} height={490} priority className="-ml-2 h-auto w-[138px] shrink-0" />
+        <span className="h-[19px] px-1.5 inline-flex items-center rounded bg-white/[0.11] ring-1 ring-inset ring-white/[0.14] text-[9.5px] font-semibold uppercase tracking-[0.11em] text-white/75">
+            Admin
+        </span>
+    </div>
+);
+
+// Smooth midnight-charcoal shade behind the wordmark.
+// `corner` uses a cubic-eased elliptical radial gradient anchored at the top-left so there are no
+// boxy seams; it sits at z-0 behind both the sidebar (z-10) and the rounded white panel (z-20).
+const CORNER_SHADE_BG = [
+    "radial-gradient(ellipse 130px 48px at 88px 30px, rgba(72,162,255,0.09) 0%, rgba(72,162,255,0) 100%)",
+    "radial-gradient(ellipse 235px 86px at 88px 8px, #0b0f17 0%, #0b0f17 42%, rgba(11,15,23,0.94) 54%, rgba(11,15,23,0.74) 65%, rgba(11,15,23,0.42) 76%, rgba(11,15,23,0.14) 86%, rgba(11,15,23,0.03) 94%, rgba(11,15,23,0) 100%)",
+].join(", ");
+
+const DRAWER_SHADE_BG = [
+    "radial-gradient(ellipse 140px 54px at 88px 28px, rgba(72,162,255,0.09) 0%, rgba(72,162,255,0) 100%)",
+    "linear-gradient(180deg, #0b0f17 0%, #0b0f17 44%, rgba(11,15,23,0.92) 56%, rgba(11,15,23,0.68) 69%, rgba(11,15,23,0.34) 81%, rgba(11,15,23,0.1) 91%, rgba(11,15,23,0) 100%)",
+].join(", ");
+
+const Shade = ({ className = "", corner = false }) => (
+    <div
+        aria-hidden="true"
+        className={`pointer-events-none left-0 top-0 ${corner ? "fixed z-0" : "absolute -z-10"} ${className}`}
+        style={{ background: corner ? CORNER_SHADE_BG : DRAWER_SHADE_BG }}
+    />
+);
+
+const Brand = () => (
     <div className="flex items-center gap-2 min-w-0">
         <BrandMark />
-        <p className={`text-[15px] font-semibold tracking-tight text-stone-900 truncate ${compact ? "hidden lg:block" : ""}`}>
+        <p className="text-[15px] font-semibold tracking-tight text-stone-900 truncate">
             AfterRender <span className="font-medium text-stone-400">Admin</span>
         </p>
     </div>
@@ -221,11 +252,18 @@ const AdminShell = ({ children }) => {
                 },
             }}
         >
-        <div className={`min-h-dvh ${SHELL_BG} font-[family-name:var(--font-jakarta)] antialiased md:flex`}>
-            {/* md+: icon rail, lg+: full sidebar. Sits on the shell surface, no border, like the content panel's frame */}
-            <aside className={`hidden md:flex md:flex-col md:w-[72px] lg:w-64 shrink-0 h-dvh sticky top-0 ${SHELL_BG} px-3 py-5 lg:px-4`}>
-                <div className="pb-6 md:flex md:justify-center lg:block lg:px-2">
-                    <Brand compact />
+        <div className={`relative isolate min-h-dvh ${SHELL_BG} font-[family-name:var(--font-jakarta)] antialiased md:flex`}>
+            {/* Top-left corner shade for lg+: sits at z-0 so it stays behind the sidebar (z-10)
+                and cleanly tucks underneath the white content panel's rounded corner (z-20) */}
+            <Shade corner className="hidden lg:block w-[336px] h-[104px]" />
+
+            {/* md+: icon rail, lg+: full sidebar */}
+            <aside className="hidden md:flex md:flex-col md:w-[72px] lg:w-64 shrink-0 h-dvh sticky top-0 z-10 px-3 py-5 lg:px-4">
+                <div className="pb-6 flex justify-center lg:hidden">
+                    <BrandMark />
+                </div>
+                <div className="hidden lg:block px-2 pt-0.5 pb-8">
+                    <Wordmark />
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <NavLinks pathname={pathname} rail />
@@ -258,13 +296,14 @@ const AdminShell = ({ children }) => {
             {drawerOpen && (
                 <div className="md:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
                     <div className="absolute inset-0 bg-stone-950/40 backdrop-blur-sm" onClick={() => setDrawerPath(null)} />
-                    <div className={`relative flex flex-col w-72 max-w-[85vw] h-full ${SHELL_BG} p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>
-                        <div className="flex items-center justify-between pb-6 pl-1">
-                            <Brand />
+                    <div className={`relative isolate overflow-hidden flex flex-col w-72 max-w-[85vw] h-full ${SHELL_BG} p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>
+                        <Shade className="w-full h-[94px]" />
+                        <div className="flex items-center justify-between pb-8 pl-1">
+                            <Wordmark />
                             <button
                                 autoFocus
                                 onClick={() => setDrawerPath(null)}
-                                className="size-9 -mr-2 grid place-items-center rounded-lg text-stone-500 hover:bg-stone-900/[0.05] cursor-pointer"
+                                className="size-9 -mr-2 grid place-items-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 cursor-pointer"
                                 aria-label="Close menu"
                                 title="Close menu"
                             >
@@ -285,8 +324,8 @@ const AdminShell = ({ children }) => {
                 </div>
             )}
 
-            {/* White content panel with a rounded top-left corner, framed by the shell surface */}
-            <main className="flex-1 min-w-0 bg-white md:mt-3 md:min-h-[calc(100dvh-0.75rem)] md:rounded-tl-3xl md:border-l md:border-t md:border-stone-200/80 md:shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+            {/* White content panel with a rounded top-left corner, framed cleanly above the corner shade */}
+            <main className="relative z-20 flex-1 min-w-0 bg-white md:mt-3 md:min-h-[calc(100dvh-0.75rem)] md:rounded-tl-3xl md:border-l md:border-t md:border-stone-200/80 md:shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
                 <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 pb-8">
                     <Breadcrumb current={current} />
                     <div className="pt-5 sm:pt-7">{children}</div>
