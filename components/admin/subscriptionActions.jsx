@@ -101,10 +101,10 @@ function useSubAction(sub, onToast, onClose) {
         try {
             await api(`/api/admin/subscriptions/${sub._id}`, { method: "POST", body: JSON.stringify(body) });
             await refresh();
-            onToast({ message });
+            onToast({ type: "success", title: "Subscription updated", message: `${message} for ${sub.customerName || sub.email}.` });
             onClose();
         } catch (err) {
-            onToast({ type: "error", message: friendlyError(err) });
+            onToast({ type: "error", title: "Subscription not changed", message: friendlyError(err) });
             setBusy(false);
         }
     };
@@ -207,10 +207,10 @@ export function RenewalInvoiceFlow({ sub, onClose, onToast }) {
         try {
             const res = await api(`/api/admin/subscriptions/${sub._id}/renewal`, { method: "POST", body: JSON.stringify(value) });
             await refresh();
-            if (res.existing) onToast({ message: `Renewal ${res.request.invoiceNumber || "invoice"} was already open. Opening it.` });
+            if (res.existing) onToast({ type: "info", title: "Invoice already open", message: `Renewal ${res.request.invoiceNumber || "invoice"} was already open, so we opened it for you.` });
             setRequest(res.request);
         } catch (err) {
-            onToast({ type: "error", message: friendlyError(err) });
+            onToast({ type: "error", title: "Couldn't create the invoice", message: friendlyError(err) });
             setBusy(false);
         }
     };
@@ -222,7 +222,7 @@ export function RenewalInvoiceFlow({ sub, onClose, onToast }) {
                 onClose={onClose}
                 onSent={async (_updated, to) => {
                     await refresh();
-                    onToast({ message: `Renewal invoice sent to ${to}` });
+                    onToast({ type: "success", title: "Renewal invoice sent", message: `Emailed to ${to}. Marking it Paid extends the plan.` });
                     onClose();
                 }}
             />

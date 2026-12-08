@@ -9,9 +9,7 @@ import {
     MailCheck,
     MailOpen,
     Mail,
-    RefreshCw,
     ReceiptText,
-    Search,
     Send,
     Trash2,
     X,
@@ -23,6 +21,16 @@ import {
     Panel,
     Chip,
     Avatar,
+    PageTitle,
+    RefreshButton,
+    StatCard,
+    StatGrid,
+    StatGridSkeleton,
+    SearchField,
+    FilterPills,
+    NoMatches,
+    SelectPrompt,
+    Block,
     Skeleton,
     EmptyState,
     Snackbar,
@@ -101,6 +109,7 @@ const progressOf = (r) => {
     const paid = r.status === "paid";
     const linkSent = (r.linkEmails || []).length > 0 || r.status === "link_sent" || paid;
     const existing = r.existingAccount || access.some((e) => e.confirmation);
+
     const last =
         r.kind === "renewal"
             ? { label: "Plan extended", done: paid }
@@ -117,28 +126,9 @@ const progressOf = (r) => {
 
 /* ---------- Pieces ---------- */
 
-const StatCard = ({ icon: Icon, label, value, note, active, onClick }) => (
-    <button
-        type="button"
-        onClick={onClick}
-        aria-pressed={active}
-        className={`group text-left flex flex-col bg-white border rounded-2xl p-5 transition-[border-color,box-shadow] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 min-w-0 ${
-            active
-                ? "border-stone-900 shadow-[0_0_0_1px_rgba(28,25,23,1)]"
-                : "border-stone-200 shadow-[0_1px_2px_rgba(28,25,23,0.04)] hover:border-stone-300 hover:shadow-[0_4px_16px_-6px_rgba(28,25,23,0.12)]"
-        }`}
-    >
-        <span className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium text-stone-500 truncate">{label}</span>
-            <Icon size={16} strokeWidth={1.75} className={`shrink-0 transition-colors ${active ? "text-stone-900" : "text-stone-400 group-hover:text-stone-900"}`} />
-        </span>
-        <span className="mt-3 text-[28px] leading-none font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</span>
-        <span className="mt-3 text-xs text-stone-500 truncate">{note}</span>
-    </button>
-);
-
 const ListItem = ({ r, active, onSelect }) => {
     const name = fullName(r);
+
     return (
         <li>
             <button
@@ -188,8 +178,10 @@ const Progress = ({ r }) => {
             </div>
         );
     }
+
     const steps = progressOf(r);
     const current = steps.findIndex((s) => !s.done);
+
     return (
         <ol className="grid grid-cols-2 sm:grid-cols-4 gap-x-2 gap-y-4" aria-label="Progress">
             {steps.map((s, i) => {
@@ -216,13 +208,6 @@ const Progress = ({ r }) => {
         </ol>
     );
 };
-
-const Block = ({ title, children }) => (
-    <section className="rounded-xl border border-stone-200 p-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-3">{title}</h3>
-        {children}
-    </section>
-);
 
 function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSendLink, onSendAccess, onConfirm }) {
     const step = nextStep(r);
@@ -266,12 +251,10 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
                     </div>
                 </div>
             </div>
-
             {/* Progress */}
             <div className="mt-6">
                 <Progress r={r} />
             </div>
-
             {/* Next step */}
             <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl bg-stone-50 border border-stone-200 p-4">
                 <div className="min-w-0">
@@ -293,7 +276,6 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
                     </button>
                 )}
             </div>
-
             <div className="mt-4 grid gap-4 xl:grid-cols-2">
                 <Block title="Customer">
                     <Rows
@@ -315,7 +297,6 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
                         ]}
                     />
                 </Block>
-
                 <Block title="Order">
                     <Rows
                         rows={[
@@ -331,7 +312,6 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
                     />
                 </Block>
             </div>
-
             <div className="mt-4">
                 <Block title="Activity">
                     <ol className="relative">
@@ -350,7 +330,6 @@ function RequestDetail({ r, busy, onStatus, onToggleRead, onDelete, onCopy, onSe
                     </ol>
                 </Block>
             </div>
-
             <div className="pt-4 mt-5 border-t border-stone-200 flex items-center justify-between gap-2">
                 <button type="button" disabled={busy} onClick={() => onToggleRead(r)} className={`${ghostBtn} !rounded-lg`}>
                     {r.read ? <Mail size={15} /> : <MailOpen size={15} />}
@@ -396,7 +375,6 @@ export default function PaymentRequestsInbox() {
         }
         return c;
     }, [requests]);
-
     const paidRevenue = useMemo(() => requests.filter((r) => r.status === "paid").reduce((sum, r) => sum + (r.total || 0), 0), [requests]);
 
     const visible = useMemo(() => {
@@ -408,7 +386,6 @@ export default function PaymentRequestsInbox() {
             return [fullName(r), r.email, r.phone, r.instagram, r.itemName].some((v) => String(v || "").toLowerCase().includes(q));
         });
     }, [requests, filter, query]);
-
     const selected = requests.find((r) => r._id === selectedId) || null;
 
     // Swaps one request in the cache; keeps the global unread count in step
@@ -427,7 +404,6 @@ export default function PaymentRequestsInbox() {
             },
             { revalidate: false }
         );
-
     // `message` is a toast ({ title, message }) or a function of the API response returning one
     const save = async (r, changes, message) => {
         const previous = data;
@@ -479,9 +455,9 @@ export default function PaymentRequestsInbox() {
         globalMutate(KEYS.users);
         globalMutate(KEYS.renewals);
     };
+
     const onToggleRead = (r) =>
         save(r, { read: !r.read }, r.read ? { title: "Marked as unread", message: "It's back at the top of your Unread list." } : { title: "Marked as read" });
-
     const onCopy = async (text, label) => {
         try {
             await navigator.clipboard.writeText(text);
@@ -573,34 +549,21 @@ export default function PaymentRequestsInbox() {
         />
     );
 
-    const refreshButton = (label = "Refresh") => (
-        <button type="button" onClick={refresh} disabled={isValidating} className={`${secondaryBtn} !h-10 !rounded-lg`}>
-            <RefreshCw size={15} className={isValidating ? "animate-spin" : ""} />
-            {label}
-        </button>
-    );
+    const refreshButton = (label = "Refresh") => <RefreshButton onClick={refresh} spinning={isValidating} label={label} />;
 
     return (
         <div>
-            {/* Header */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-7">
-                <div className="min-w-0">
-                    <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-stone-900">Payment requests</h1>
-                    <p className="text-[15px] text-stone-500 mt-1">Orders from the checkout page. Send the payment link, mark it paid, then send the customer&apos;s login.</p>
-                </div>
-                {refreshButton()}
-            </div>
-
+            <PageTitle
+                title="Payment requests"
+                description="Orders from the checkout page. Send the payment link, mark it paid, then send the customer's login."
+                actions={refreshButton()}
+            />
             {/* Totals (click to filter) */}
             {isLoading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
-                    {Array.from({ length: 4 }).map((_, i) => (
-                        <Skeleton key={i} className="h-[126px] rounded-2xl" />
-                    ))}
-                </div>
+                <StatGridSkeleton />
             ) : (
                 data && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+                    <StatGrid>
                         <StatCard icon={ReceiptText} label="Total requests" value={num(data.total ?? requests.length)} note="Show all requests" active={filter === "all"} onClick={() => setFilter("all")} />
                         <StatCard
                             icon={Inbox}
@@ -626,10 +589,9 @@ export default function PaymentRequestsInbox() {
                             active={filter === "paid"}
                             onClick={() => toggleFilter("paid")}
                         />
-                    </div>
+                    </StatGrid>
                 )
             )}
-
             {error && !data ? (
                 <EmptyState icon={AlertCircle} title="Couldn't load payment requests" description={friendlyError(error)} action={refreshButton("Try again")} />
             ) : !isLoading && requests.length === 0 ? (
@@ -639,51 +601,9 @@ export default function PaymentRequestsInbox() {
                     {/* List */}
                     <Panel className="overflow-hidden min-w-0">
                         <div className="p-4 pb-3 border-b border-stone-100">
-                            <div className="relative">
-                                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-                                <input
-                                    type="search"
-                                    value={query}
-                                    onChange={(e) => setQuery(e.target.value)}
-                                    placeholder="Search name, email, phone, plan"
-                                    aria-label="Search payment requests"
-                                    className="h-10 w-full rounded-lg border border-stone-200 bg-white pl-9 pr-9 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 outline-none transition-colors hover:border-stone-300 focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 [&::-webkit-search-cancel-button]:hidden"
-                                />
-                                {query && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuery("")}
-                                        className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded text-stone-400 hover:text-stone-700 cursor-pointer"
-                                        aria-label="Clear search"
-                                    >
-                                        <X size={14} />
-                                    </button>
-                                )}
-                            </div>
-
-                            {/* Filter pills */}
-                            <div role="tablist" aria-label="Filter payment requests" className="mt-3 flex flex-wrap gap-1.5">
-                                {FILTERS.map((f) => {
-                                    const active = filter === f.id;
-                                    return (
-                                        <button
-                                            key={f.id}
-                                            type="button"
-                                            role="tab"
-                                            aria-selected={active}
-                                            onClick={() => setFilter(f.id)}
-                                            className={`shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
-                                                active ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200/70 hover:text-stone-900"
-                                            }`}
-                                        >
-                                            {f.label}
-                                            <span className={`tabular-nums text-xs ${active ? "text-white/60" : "text-stone-400"}`}>{counts[f.id] ?? 0}</span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                            <SearchField value={query} onChange={setQuery} placeholder="Search name, email, phone, plan" label="Search payment requests" />
+                            <FilterPills filters={FILTERS} active={filter} counts={counts} onChange={setFilter} label="Filter payment requests" />
                         </div>
-
                         {isLoading ? (
                             <div className="p-3 space-y-2" aria-hidden="true">
                                 {Array.from({ length: 6 }, (_, i) => (
@@ -691,22 +611,17 @@ export default function PaymentRequestsInbox() {
                                 ))}
                             </div>
                         ) : visible.length === 0 ? (
-                            <div className="px-6 py-12 text-center">
-                                <p className="text-sm font-medium text-stone-900">Nothing matches</p>
-                                <p className="mt-1 text-sm text-stone-500">{query ? "Try a different search." : "No requests with this status."}</p>
-                                {(query || filter !== "all") && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setQuery("");
-                                            setFilter("all");
-                                        }}
-                                        className={`${secondaryBtn} !rounded-lg mt-4`}
-                                    >
-                                        Clear filters
-                                    </button>
-                                )}
-                            </div>
+                            <NoMatches
+                                hint={query ? "Try a different search." : "No requests with this status."}
+                                onClear={
+                                    query || filter !== "all"
+                                        ? () => {
+                                              setQuery("");
+                                              setFilter("all");
+                                          }
+                                        : null
+                                }
+                            />
                         ) : (
                             <ul className="p-2 space-y-0.5">
                                 {visible.map((r) => (
@@ -715,24 +630,14 @@ export default function PaymentRequestsInbox() {
                             </ul>
                         )}
                     </Panel>
-
                     {/* Detail (desktop) */}
                     {isDesktop && (
                         <Panel className="p-6 min-w-0 lg:sticky lg:top-6">
-                            {detail || (
-                                <div className="py-20 flex flex-col items-center text-center">
-                                    <span className="size-12 grid place-items-center rounded-full bg-stone-100 text-stone-500">
-                                        <CircleDot size={20} strokeWidth={1.75} />
-                                    </span>
-                                    <p className="mt-4 text-sm font-semibold text-stone-900">Select a request</p>
-                                    <p className="mt-1 max-w-xs text-sm text-stone-500">See the customer, the order and the next step, all in one place.</p>
-                                </div>
-                            )}
+                            {detail || <SelectPrompt icon={CircleDot} title="Select a request" description="See the customer, the order and the next step, all in one place." />}
                         </Panel>
                     )}
                 </div>
             )}
-
             {/* Detail (phones / tablets) */}
             {!isDesktop && selected && (
                 <Modal onClose={() => setSelectedId(null)} className="sm:max-w-2xl">
@@ -742,10 +647,8 @@ export default function PaymentRequestsInbox() {
                     </div>
                 </Modal>
             )}
-
             {sendFor && <SendPaymentLinkModal request={sendFor} onClose={() => setSendFor(null)} onSent={onLinkSent} />}
             {accessFor && <SendAccessModal request={accessFor} onClose={() => setAccessFor(null)} onSent={onAccessSent} />}
-
             {confirmDelete && (
                 <Modal onClose={() => busyId !== confirmDelete._id && setConfirmDelete(null)} className="sm:max-w-md">
                     <div className={modalPanel}>
@@ -774,7 +677,6 @@ export default function PaymentRequestsInbox() {
                     </div>
                 </Modal>
             )}
-
             <Snackbar toast={toast} onClose={closeToast} />
         </div>
     );

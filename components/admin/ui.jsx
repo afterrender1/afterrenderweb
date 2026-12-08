@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef } from "react";
-import { X, Inbox, CheckCircle2, AlertTriangle, Info } from "lucide-react";
+import { X, Inbox, CheckCircle2, AlertTriangle, Info, RefreshCw, Search } from "lucide-react";
 
 /* ---------- Design tokens: stone palette, compact controls ----------
    text-base on mobile keeps iOS from zooming on focus; sm+ goes compact. */
@@ -93,6 +93,141 @@ export const Avatar = ({ text, className = "size-10 text-sm" }) => (
     <span aria-hidden="true" className={`shrink-0 grid place-items-center rounded-full bg-stone-100 ring-1 ring-inset ring-stone-900/5 font-semibold text-stone-600 ${className}`}>
         {initials(text)}
     </span>
+);
+
+// Page title block used by the redesigned pages (no divider, larger type)
+export const PageTitle = ({ title, description, actions }) => (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-7">
+        <div className="min-w-0">
+            <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-stone-900 break-words">{title}</h1>
+            {description && <p className="text-[15px] text-stone-500 mt-1 break-words">{description}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">{actions}</div>}
+    </div>
+);
+
+export const RefreshButton = ({ onClick, spinning, label = "Refresh" }) => (
+    <button type="button" onClick={onClick} disabled={spinning} className={`${secondaryBtn} !h-10 !rounded-lg`}>
+        <RefreshCw size={15} className={spinning ? "animate-spin" : ""} />
+        {label}
+    </button>
+);
+
+// KPI card. With onClick it becomes a filter toggle (aria-pressed); without, a plain tile.
+export const StatCard = ({ icon: Icon, label, value, note, active = false, onClick }) => {
+    const Tag = onClick ? "button" : "div";
+    return (
+        <Tag
+            {...(onClick ? { type: "button", onClick, "aria-pressed": active } : {})}
+            className={`group text-left flex flex-col bg-white border rounded-2xl p-5 min-w-0 transition-[border-color,box-shadow] ${
+                onClick ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20" : ""
+            } ${
+                active
+                    ? "border-stone-900 shadow-[0_0_0_1px_rgba(28,25,23,1)]"
+                    : `border-stone-200 shadow-[0_1px_2px_rgba(28,25,23,0.04)] ${onClick ? "hover:border-stone-300 hover:shadow-[0_4px_16px_-6px_rgba(28,25,23,0.12)]" : ""}`
+            }`}
+        >
+            <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium text-stone-500 truncate">{label}</span>
+                {Icon && <Icon size={16} strokeWidth={1.75} className={`shrink-0 transition-colors ${active ? "text-stone-900" : "text-stone-400 group-hover:text-stone-900"}`} />}
+            </span>
+            <span className="mt-3 text-[28px] leading-none font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</span>
+            {note && <span className="mt-3 text-xs text-stone-500 truncate">{note}</span>}
+        </Tag>
+    );
+};
+
+export const StatGrid = ({ children }) => <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">{children}</div>;
+
+export const StatGridSkeleton = ({ count = 4 }) => (
+    <StatGrid>
+        {Array.from({ length: count }).map((_, i) => (
+            <Skeleton key={i} className="h-[126px] rounded-2xl" />
+        ))}
+    </StatGrid>
+);
+
+export const SearchField = ({ value, onChange, placeholder, label }) => (
+    <div className="relative">
+        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+        <input
+            type="search"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={placeholder}
+            aria-label={label}
+            className="h-10 w-full rounded-lg border border-stone-200 bg-white pl-9 pr-9 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 outline-none transition-colors hover:border-stone-300 focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {value && (
+            <button
+                type="button"
+                onClick={() => onChange("")}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded text-stone-400 hover:text-stone-700 cursor-pointer"
+                aria-label="Clear search"
+            >
+                <X size={14} />
+            </button>
+        )}
+    </div>
+);
+
+// Wrapping filter pills with counts
+export const FilterPills = ({ filters, active, counts, onChange, label }) => (
+    <div role="tablist" aria-label={label} className="mt-3 flex flex-wrap gap-1.5">
+        {filters.map((f) => {
+            const isActive = active === f.id;
+            return (
+                <button
+                    key={f.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => onChange(f.id)}
+                    className={`shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
+                        isActive ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200/70 hover:text-stone-900"
+                    }`}
+                >
+                    {f.label}
+                    <span className={`tabular-nums text-xs ${isActive ? "text-white/60" : "text-stone-400"}`}>{counts[f.id] ?? 0}</span>
+                </button>
+            );
+        })}
+    </div>
+);
+
+// Empty list result with an optional "Clear filters" action
+export const NoMatches = ({ hint, onClear }) => (
+    <div className="px-6 py-12 text-center">
+        <p className="text-sm font-medium text-stone-900">Nothing matches</p>
+        <p className="mt-1 text-sm text-stone-500">{hint}</p>
+        {onClear && (
+            <button type="button" onClick={onClear} className={`${secondaryBtn} !rounded-lg mt-4`}>
+                Clear filters
+            </button>
+        )}
+    </div>
+);
+
+// Placeholder for the desktop detail pane
+export const SelectPrompt = ({ icon: Icon, title, description }) => (
+    <div className="py-20 flex flex-col items-center text-center">
+        <span className="size-12 grid place-items-center rounded-full bg-stone-100 text-stone-500">
+            <Icon size={20} strokeWidth={1.75} />
+        </span>
+        <p className="mt-4 text-sm font-semibold text-stone-900">{title}</p>
+        <p className="mt-1 max-w-xs text-sm text-stone-500">{description}</p>
+    </div>
+);
+
+// Titled box inside a detail pane
+export const Block = ({ title, action, children, className = "" }) => (
+    <section className={`rounded-xl border border-stone-200 p-4 ${className}`}>
+        <div className="flex items-center justify-between gap-3 mb-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-400">{title}</h3>
+            {action}
+        </div>
+        {children}
+    </section>
 );
 
 /* ---------- Toast (bottom-right) ----------
