@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import { createTransport } from "@/app/lib/mailer";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,7 +32,7 @@ export async function POST(req) {
     const safeName = escapeHtml(name);
     const safeEmail = escapeHtml(email);
 
-    const transporter = nodemailer.createTransport({
+    const transporter = createTransport({
       service: "gmail",
       auth: {
         user: process.env.EMAIL_USER,

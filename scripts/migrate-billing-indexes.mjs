@@ -1,7 +1,12 @@
 // Creates the billing integrity indexes on the paymentrequests collection.
 //
 //   node scripts/migrate-billing-indexes.mjs           dry run: checks existing data, changes nothing
-//   node scripts/migrate-billing-indexes.mjs --apply   creates the indexes whose checks passed
+//   node scripts/migrate-billing-indexes.mjs --apply --expect-db=<name> [--expect-user=<name>]
+//                                                      creates the indexes whose checks passed
+//
+// --apply refuses to write unless the connection is the database named by --expect-db (and, if given, is
+// authenticated as --expect-user), so the target is always stated explicitly. Development:
+//   --apply --expect-db=afterrender_dev --expect-user=afterrender_dev_user
 //
 // Reads MONGO_URI from the environment, or from .env.local. Only ever reads documents and creates indexes: it never
 // modifies, renumbers or deletes a document, never touches the invoice counter, and never drops an index.
@@ -16,6 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { assertTarget, redact } from "./lib/dbTarget.mjs";
 
 const OPEN = ["new", "link_sent"];
 
@@ -63,16 +69,25 @@ async function duplicates(col, { key, options }) {
     return groups.map((g) => ({ ids: g.ids.map(String), invoices: g.invoices, count: g.count }));
 }
 
+const argValue = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) || null;
+
 async function main() {
     const apply = process.argv.includes("--apply");
+    const expected = { db: argValue("expect-db"), user: argValue("expect-user") };
+    if (apply && !expected.db) throw new Error("--apply needs --expect-db=<database name> (and preferably --expect-user=<user>)");
     const { MongoClient } = createRequire(path.join(root, "package.json"))("mongodb");
     const client = new MongoClient(mongoUri());
     await client.connect();
     try {
         const db = client.db();
+        if (apply || expected.db) {
+            const target = await assertTarget(db, expected);
+            console.log(`Target OK: database "${target.db}"${expected.user ? ` as "${target.user}"` : ""}`);
+        }
         const col = db.collection("paymentrequests");
         console.log(`Database "${db.databaseName}" · ${await col.countDocuments()} payment requests · ${apply ? "APPLY" : "dry run"}\n`);
-        const existing = await col.indexes();
+        const collectionExists = (await db.listCollections({ name: "paymentrequests" }, { nameOnly: true }).toArray()).length > 0;
+        const existing = collectionExists ? await col.indexes() : [];
         const find = (name) => existing.find((i) => i.name === name);
         if (find(LEGACY_INVOICE_INDEX)) console.log(`Keeping existing ${LEGACY_INVOICE_INDEX} (non-unique) unchanged.`);
 
@@ -127,7 +142,7 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
     main().catch((err) => {
-        console.error("Migration failed:", err.message);
+        console.error("Migration failed:", redact(err.message));
         process.exitCode = 1;
     });
 }

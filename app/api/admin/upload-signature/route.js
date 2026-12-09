@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import cloudinary from "@/app/lib/cloudinary";
+import { uploadFolder } from "@/app/lib/cloudinaryNamespace";
 import { isAdminRequest } from "@/app/lib/adminAuth";
 
 const ALLOWED_FOLDERS = ["events", "portfolio", "video-reviews"];
@@ -32,13 +33,16 @@ export async function POST(req) {
             return NextResponse.json({ success: false, error: "Invalid transformation" }, { status: 400 });
         }
 
+        // Development uploads land under the development namespace (unchanged in production). The folder is part of
+        // the signature, so the browser can't move the upload elsewhere, set a public_id or overwrite an asset.
+        const signedFolder = uploadFolder(folder);
         const timestamp = Math.round(Date.now() / 1000);
         // Eager + async makes Cloudinary prepare the cropped video right after upload,
         // so large videos don't fail with "still processing" on first view
-        const params = eager ? { folder, timestamp, eager, eager_async: "true" } : { folder, timestamp };
+        const params = eager ? { folder: signedFolder, timestamp, eager, eager_async: "true" } : { folder: signedFolder, timestamp };
         const signature = cloudinary.utils.api_sign_request(params, apiSecret);
 
-        return NextResponse.json({ success: true, signature, timestamp, folder, apiKey, cloudName, eager: eager || null });
+        return NextResponse.json({ success: true, signature, timestamp, folder: signedFolder, apiKey, cloudName, eager: eager || null });
     } catch (err) {
         console.error("Error in POST /api/admin/upload-signature:", err);
         return NextResponse.json({ success: false, error: err.message }, { status: 500 });

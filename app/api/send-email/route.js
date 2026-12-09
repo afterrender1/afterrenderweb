@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import { createTransport } from "@/app/lib/mailer";
 
 export async function POST(req) {
   try {
@@ -15,7 +15,7 @@ export async function POST(req) {
       packageInterest,
     } = body;
 
-    const transporter = nodemailer.createTransport({
+    const transporter = createTransport({
       service: "gmail",
       auth: {
         user: process.env.EMAIL_USER,

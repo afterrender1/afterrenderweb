@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import nodemailer from "nodemailer";
+import { createTransport } from "@/app/lib/mailer";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/checkout";
 import { SITE_URL } from "@/app/lib/seo";
@@ -260,7 +260,7 @@ export async function POST(req) {
     // the admin panel flags it) and the customer still gets their confirmation screen.
     try {
         if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) throw new Error("EMAIL_USER / EMAIL_PASS not set");
-        const transporter = nodemailer.createTransport({
+        const transporter = createTransport({
             service: "gmail",
             auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
         });

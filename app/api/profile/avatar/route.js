@@ -5,6 +5,7 @@
 // Both are rate limited: 10 changes an hour per user, 30 per IP (app/lib/avatarLimit.js).
 import { NextResponse } from "next/server";
 import cloudinary from "@/app/lib/cloudinary";
+import { canModifyPublicId, uploadFolder } from "@/app/lib/cloudinaryNamespace";
 import { auth, getCurrentSession, isAdminUser } from "@/app/lib/auth";
 import { getAdminSession } from "@/app/lib/adminAuth";
 import { avatarLimitWait } from "@/app/lib/avatarLimit";
@@ -52,11 +53,15 @@ const sniffImage = (buf) => {
 
 const publicIdFor = (userId) => String(userId).replace(/[^a-zA-Z0-9_-]/g, "");
 
+// avatars/<id> in production; under the development namespace locally, so a local upload never overwrites a real avatar
+const avatarPublicId = (publicId) => `${uploadFolder(FOLDER)}/${publicId}`;
+
 const uploadBuffer = (buf, publicId) =>
     new Promise((resolve, reject) => {
+        if (!canModifyPublicId(avatarPublicId(publicId))) return reject(new Error("Refusing to overwrite an asset outside the development namespace"));
         const stream = cloudinary.uploader.upload_stream(
             {
-                folder: FOLDER,
+                folder: uploadFolder(FOLDER),
                 public_id: publicId,
                 overwrite: true,
                 invalidate: true,
@@ -128,8 +133,8 @@ export async function DELETE(req) {
     }
 
     // The photo is already gone from the profile; a failed cleanup only leaves an unused file
-    if (publicId) {
-        await cloudinary.uploader.destroy(`${FOLDER}/${publicId}`, { invalidate: true, resource_type: "image" }).catch((err) => {
+    if (publicId && canModifyPublicId(avatarPublicId(publicId))) {
+        await cloudinary.uploader.destroy(avatarPublicId(publicId), { invalidate: true, resource_type: "image" }).catch((err) => {
             console.error("Deleting the avatar from Cloudinary failed:", err);
         });
     }
