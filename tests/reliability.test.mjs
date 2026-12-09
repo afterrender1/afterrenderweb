@@ -16,7 +16,8 @@ import { authState } from "@/app/lib/auth";
 import { POST as checkout } from "@/app/api/checkout/route";
 import { PATCH as patchRequest, DELETE as deleteRequest } from "@/app/api/admin/payment-requests/[id]/route";
 import { POST as sendAccess } from "@/app/api/admin/payment-requests/[id]/send-access/route";
-import { INDEX_SPECS } from "../scripts/migrate-billing-indexes.mjs";
+import { readFileSync } from "node:fs";
+import { INDEX_SPECS, sameIndex } from "../scripts/migrate-billing-indexes.mjs";
 
 // Fake credentials for the stubbed nodemailer transport (never a real mailbox)
 process.env.EMAIL_USER = "team@example.test";
@@ -309,6 +310,25 @@ test("the migration script creates exactly the unique indexes the model declares
     const migration = INDEX_SPECS.map(({ key, options }) => JSON.stringify({ key, name: options.name, partial: options.partialFilterExpression })).sort();
     assert.deepEqual(migration, declared);
     assert.equal(PaymentRequest.schema.get("autoIndex"), false, "indexes are never built automatically against the live database");
+});
+
+test("migration script only reads data and creates indexes: no drops, no document or counter writes", () => {
+    const source = readFileSync(new URL("../scripts/migrate-billing-indexes.mjs", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
+    for (const op of ["dropIndex", "dropIndexes", "insertOne", "insertMany", "updateOne", "updateMany", "replaceOne", "deleteOne", "deleteMany", "findOneAndUpdate", "findOneAndDelete", "bulkWrite", "drop("]) {
+        assert.ok(!source.includes(op), `script must not call ${op}`);
+    }
+    assert.equal(source.match(/\.createIndex\(/g)?.length, 1);
+});
+
+test("migration script recognises its own indexes on rerun and flags a same-name index with a different definition", () => {
+    const spec = INDEX_SPECS.find((s) => s.options.name === INDEX_NAMES.openRenewal);
+    const asListed = { v: 2, key: { ...spec.key }, name: spec.options.name, unique: true, partialFilterExpression: structuredClone(spec.options.partialFilterExpression) };
+    assert.equal(sameIndex(asListed, spec), true);
+    assert.equal(sameIndex({ ...asListed, unique: undefined }, spec), false);
+    assert.equal(sameIndex({ ...asListed, partialFilterExpression: { kind: "renewal" } }, spec), false);
+    // The kept legacy index is a different index, never mistaken for the new one
+    const legacy = { v: 2, key: { invoiceNumber: 1 }, name: "invoiceNumber_1" };
+    assert.equal(sameIndex(legacy, INDEX_SPECS.find((s) => s.options.name === INDEX_NAMES.invoiceNumber)), false);
 });
 
 /* ---------- 7. Send Login ---------- */
