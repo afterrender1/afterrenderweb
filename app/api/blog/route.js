@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import dbConnect from "@/app/lib/db";
 import cloudinary from "@/app/lib/cloudinary";
+import { uploadFolder } from "@/app/lib/cloudinaryNamespace";
 import Blog from "@/app/models/Post"
 import slugify from "slugify"
 import { isAdminRequest } from "@/app/lib/adminAuth";
@@ -37,7 +38,7 @@ export async function POST(req) {
             console.log("Uploading to Cloudinary...");
 
             const uploadResponse = await cloudinary.uploader.upload(image, {
-                folder: "blogs",
+                folder: uploadFolder("blogs"),
                 resource_type: "auto",
             });
 

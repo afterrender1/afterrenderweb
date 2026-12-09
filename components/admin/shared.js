@@ -1,6 +1,7 @@
 "use client";
 // Small helpers shared by the admin list/detail pages (Payment requests, Users)
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 
 export const formatFull = (value) =>
     new Date(value).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -35,3 +36,33 @@ export const useIsDesktop = () =>
         () => window.matchMedia(LG_QUERY).matches,
         () => false
     );
+
+/* ---------- Cross-page links (by record id, never by name) ---------- */
+
+export const customerHref = (userId, { tab, sub } = {}) => {
+    const p = new URLSearchParams({ user: String(userId) });
+    if (tab) p.set("tab", tab);
+    if (sub) p.set("sub", String(sub));
+    return `/admin/users?${p}`;
+};
+export const requestHref = (requestId) => `/admin/payment-requests?${new URLSearchParams({ request: String(requestId) })}`;
+
+// Page state kept in the URL (selected record, filter, tab), so links can open a record and Back restores it.
+// replaceState keeps it out of the history stack; Next.js keeps useSearchParams in step with it.
+export function useUrlState() {
+    const params = useSearchParams();
+    const pathname = usePathname();
+    const set = useCallback(
+        (changes) => {
+            const next = new URLSearchParams(window.location.search);
+            for (const [k, v] of Object.entries(changes)) {
+                if (v === null || v === undefined || v === "") next.delete(k);
+                else next.set(k, String(v));
+            }
+            const qs = next.toString();
+            window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
+        },
+        [pathname]
+    );
+    return [params, set];
+}

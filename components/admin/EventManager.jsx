@@ -19,6 +19,9 @@ import {
     Type,
     DollarSign,
     RotateCcw,
+    FileClock,
+    Power,
+    EyeOff,
 } from "lucide-react";
 import {
     Skeleton,
@@ -34,8 +37,11 @@ import {
     modalPanel,
     ModalHeader,
     EmptyState,
-    PageHeader,
-    Badge,
+    PageTitle,
+    StatCard,
+    StatGrid,
+    StatGridSkeleton,
+    Chip,
     api,
     friendlyError,
 } from "./ui";
@@ -105,12 +111,12 @@ const Switch = ({ checked, onChange, disabled, label }) => (
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-            checked ? "bg-stone-900" : "bg-stone-300"
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 focus-visible:ring-offset-2 ${
+            checked ? "bg-stone-900" : "bg-stone-300 hover:bg-stone-400/80"
         }`}
     >
         <span
-            className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+            className={`inline-block h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] transition-transform ${
                 checked ? "translate-x-[22px]" : "translate-x-0.5"
             }`}
         />
@@ -186,14 +192,14 @@ const StatusDot = ({ state }) => (
 
 // Header of the active tab: title, description, optional on/off switch
 const PanelHeader = ({ title, description, enabled, onToggle }) => (
-    <div className="flex items-start gap-3 sm:gap-4 pb-4 sm:pb-5 mb-5 sm:mb-6 border-b border-stone-200">
+    <div className="flex items-start gap-3 sm:gap-4 pb-5 mb-6 border-b border-stone-100">
         <div className="flex-1 min-w-0">
-            <h3 className="text-base font-semibold text-stone-900">{title}</h3>
+            <h3 className="text-lg font-semibold tracking-tight text-stone-900">{title}</h3>
             {description && <p className="text-sm text-stone-500 mt-1 break-words">{description}</p>}
         </div>
         {onToggle && (
-            <div className="flex items-center gap-2.5 pt-1 shrink-0">
-                <span className={`text-xs font-medium ${enabled ? "text-stone-900" : "text-stone-400"}`}>
+            <div className={`flex items-center gap-2.5 h-9 pl-3 pr-1.5 rounded-full border shrink-0 transition-colors ${enabled ? "border-stone-200 bg-white" : "border-stone-200 bg-stone-50"}`}>
+                <span className={`text-xs font-semibold ${enabled ? "text-stone-900" : "text-stone-400"}`}>
                     {enabled ? "On" : "Off"}
                 </span>
                 <Switch checked={enabled} onChange={onToggle} label={`Show ${title}`} />
@@ -203,9 +209,13 @@ const PanelHeader = ({ title, description, enabled, onToggle }) => (
 );
 
 const OffNotice = ({ onEnable, message = "This element is turned off and won't show on the site." }) => (
-    <div className="flex flex-col items-center text-center px-4 py-10 rounded-lg border border-dashed border-stone-300">
-        <p className="text-sm text-stone-500">{message}</p>
-        <button type="button" onClick={onEnable} className={`${ghostBtn} mt-3`}>
+    <div className="flex flex-col items-center text-center px-4 py-12 rounded-xl border border-dashed border-stone-300 bg-stone-50/50">
+        <span className="size-10 grid place-items-center rounded-full bg-white ring-1 ring-stone-200 text-stone-400">
+            <EyeOff size={18} />
+        </span>
+        <p className="mt-3 max-w-sm text-sm text-stone-500">{message}</p>
+        <button type="button" onClick={onEnable} className={`${secondaryBtn} mt-4`}>
+            <Power size={15} />
             Turn on
         </button>
     </div>
@@ -213,9 +223,9 @@ const OffNotice = ({ onEnable, message = "This element is turned off and won't s
 
 // One hanging-image slot inside the Decorations tab
 const DecorationSlot = ({ title, enabled, onToggle, value, onChange, onBusyChange }) => (
-    <div className={`min-w-0 rounded-lg border p-3 sm:p-4 transition-colors ${enabled ? "border-stone-200" : "border-dashed border-stone-200 bg-stone-50"}`}>
+    <div className={`min-w-0 rounded-xl border p-4 transition-colors ${enabled ? "border-stone-200" : "border-dashed border-stone-200 bg-stone-50"}`}>
         <div className="flex items-center justify-between gap-2 mb-3">
-            <p className={`text-sm font-medium ${enabled ? "text-stone-800" : "text-stone-400"}`}>{title}</p>
+            <p className={`text-sm font-semibold ${enabled ? "text-stone-900" : "text-stone-400"}`}>{title}</p>
             <Switch checked={enabled} onChange={onToggle} label={`Show ${title}`} />
         </div>
         {enabled ? (
@@ -239,7 +249,7 @@ const TABS = [
 ];
 
 /* ---------- Add / edit dialog ---------- */
-const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
+const EventDialog = ({ initial, initialTab = "general", onClose, onSaved, onToast }) => {
     const isEdit = Boolean(initial?._id);
     const [form, setForm] = useState(() => {
         const base = { ...emptyEvent };
@@ -327,6 +337,7 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
         if (problem) {
             setTab(problem[0]);
             setError(problem[1]);
+            onToast({ type: "error", title: `Check the ${TABS.find((t) => t.id === problem[0])?.label || ""} tab`, message: problem[1] });
             return;
         }
         setSaving(true);
@@ -345,6 +356,7 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
             onSaved(data.event, isEdit);
         } catch (err) {
             setError(friendlyError(err));
+            onToast({ type: "error", title: "Event not saved", message: friendlyError(err) });
             setSaving(false);
         }
     };
@@ -369,13 +381,15 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
                     </div>
 
                     <div
-                        className={`flex items-center gap-3 p-3 sm:p-4 rounded-lg border transition-colors ${
-                            form.isActive ? "bg-stone-100 border-stone-400" : "border-stone-200"
+                        className={`flex items-center gap-3 p-4 rounded-xl border transition-colors ${
+                            form.isActive ? "bg-emerald-50/60 border-emerald-200" : "border-stone-200"
                         }`}
                     >
-                        <Radio size={18} className={form.isActive ? "text-stone-900" : "text-stone-400"} />
+                        <span className={`size-10 shrink-0 grid place-items-center rounded-full ${form.isActive ? "bg-emerald-100 text-emerald-700" : "bg-stone-100 text-stone-400"}`}>
+                            <Radio size={18} />
+                        </span>
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-stone-900">Live on website</p>
+                            <p className="text-sm font-semibold text-stone-900">Live on website</p>
                             <p className="text-xs text-stone-500 mt-0.5">Turning this on replaces any other live event.</p>
                         </div>
                         <Switch checked={form.isActive} onChange={set("isActive")} label="Live on website" />
@@ -461,15 +475,17 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
 
                         <BarPreview text={form.announcementText} style={form.announcementStyle} />
 
-                        <div className="rounded-lg border border-stone-200">
+                        <div className="rounded-xl border border-stone-200 overflow-hidden">
                             <button
                                 type="button"
                                 onClick={() => setStyleOpen((v) => !v)}
                                 aria-expanded={styleOpen}
-                                className="w-full flex items-center gap-3 px-3 sm:px-4 h-12 text-left cursor-pointer hover:bg-stone-50 rounded-lg transition-colors"
+                                className="w-full flex items-center gap-3 px-4 h-14 text-left cursor-pointer hover:bg-stone-50 transition-colors focus-visible:outline-none focus-visible:bg-stone-50"
                             >
-                                <Palette size={16} className="text-stone-500" />
-                                <span className="flex-1 text-sm font-medium text-stone-800">Colors & style</span>
+                                <span className="size-8 grid place-items-center rounded-lg bg-stone-100 text-stone-600">
+                                    <Palette size={16} />
+                                </span>
+                                <span className="flex-1 text-sm font-semibold text-stone-900">Colors & style</span>
                                 <span
                                     className="w-5 h-5 rounded-full border border-black/10"
                                     style={{ background: announcementBackground({ ...form.announcementStyle, bgOpacity: 100 }) }}
@@ -544,7 +560,7 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
                         </div>
 
                         <div
-                            className="flex flex-wrap items-center justify-center gap-3 pt-9 pb-7 px-3 rounded-lg bg-stone-900 bg-cover bg-center overflow-hidden"
+                            className="flex flex-wrap items-center justify-center gap-3 pt-9 pb-7 px-3 rounded-xl bg-stone-900 bg-cover bg-center overflow-hidden"
                             style={{ backgroundImage: "linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)), url('/images/hb1.png')" }}
                         >
                             <span className="px-5 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]">
@@ -581,7 +597,7 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
                             <ColorField label="Via" value={form.headlineVia} onChange={set("headlineVia")} />
                             <ColorField label="To" value={form.headlineTo} onChange={set("headlineTo")} />
                         </div>
-                        <div className="flex items-center justify-center py-8 px-3 rounded-lg bg-stone-900 text-center">
+                        <div className="flex items-center justify-center py-8 px-3 rounded-xl bg-stone-900 text-center">
                             <p className="text-2xl sm:text-3xl font-medium text-white">
                                 Unlimited{" "}
                                 <span
@@ -611,7 +627,7 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
                 {form.showPricing ? (
                     <div className="space-y-4">
                         {PLAN_TIERS.map(({ id: plan, name }) => (
-                            <div key={plan} className="rounded-lg border border-stone-200 p-3 sm:p-4">
+                            <div key={plan} className="rounded-xl border border-stone-200 p-4">
                                 <p className="text-sm font-semibold text-stone-900 mb-3">
                                     {name} <span className="text-[11px] font-medium tracking-wider text-stone-400">UNLIMITED</span>
                                 </p>
@@ -647,7 +663,7 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
                             </div>
                         ))}
 
-                        <div className="rounded-lg border border-stone-200 p-3 sm:p-4">
+                        <div className="rounded-xl border border-stone-200 p-4">
                             <p className="text-sm font-semibold text-stone-900">On Demand packages</p>
                             <p className="text-xs text-stone-500 mt-0.5 mb-3">Pre-paid package prices (USD) on /pricing/on-demand.</p>
                             <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
@@ -715,16 +731,16 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
                     disabled={busy}
                 >
                     {form.isActive && (
-                        <Badge variant="success" className="hidden sm:inline-flex">
-                            <span className="size-1.5 rounded-full bg-emerald-500" /> Live
-                        </Badge>
+                        <Chip dot="bg-emerald-500" className="hidden sm:inline-flex">
+                            Live
+                        </Chip>
                     )}
                 </ModalHeader>
 
                 {/* Body: tabs · panel · preview */}
                 <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[200px_minmax(0,1fr)_340px]">
                     <nav
-                        className="shrink-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-y-auto snap-x px-3 py-2 lg:py-4 border-b lg:border-b-0 lg:border-r border-stone-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        className="shrink-0 flex lg:flex-col gap-0.5 overflow-x-auto lg:overflow-y-auto snap-x px-3 py-2 lg:py-4 border-b lg:border-b-0 lg:border-r border-stone-100 bg-stone-50/40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                         aria-label="Event sections"
                     >
                         {TABS.map(({ id, label, icon: Icon }) => {
@@ -735,13 +751,13 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
                                     type="button"
                                     onClick={() => setTab(id)}
                                     aria-current={active ? "page" : undefined}
-                                    className={`snap-start shrink-0 flex items-center gap-2.5 h-9 px-3 rounded-md text-sm whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
+                                    className={`snap-start shrink-0 flex items-center gap-2.5 h-10 px-3 rounded-lg text-sm whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
                                         active
-                                            ? "bg-stone-100 text-stone-900 font-medium"
-                                            : "text-stone-600 hover:bg-stone-50"
+                                            ? "bg-stone-900/[0.07] text-stone-900 font-semibold"
+                                            : "text-stone-600 font-medium hover:bg-stone-900/[0.04] hover:text-stone-900"
                                     }`}
                                 >
-                                    <Icon size={16} className={active ? "text-stone-900" : "text-stone-500"} />
+                                    <Icon size={17} strokeWidth={1.75} className={active ? "text-stone-900" : "text-stone-500"} />
                                     <span className="lg:flex-1 text-left">{label}</span>
                                     <StatusDot state={tabState[id]} />
                                 </button>
@@ -751,19 +767,19 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
 
                     <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-8 py-5 sm:py-6">
                         {/* Below lg the side preview is hidden, so it folds into the top of the panel */}
-                        <div className="lg:hidden mb-5 rounded-lg border border-stone-200">
+                        <div className="lg:hidden mb-5 rounded-xl border border-stone-200 overflow-hidden">
                             <button
                                 type="button"
                                 onClick={() => setPreviewOpen((v) => !v)}
                                 aria-expanded={previewOpen}
-                                className="w-full flex items-center gap-2 px-3 h-10 text-sm font-medium text-stone-700 cursor-pointer"
+                                className="w-full flex items-center gap-2 px-4 h-11 text-sm font-semibold text-stone-800 cursor-pointer hover:bg-stone-50"
                             >
                                 <span className="flex-1 text-left">Preview</span>
                                 <ChevronDown size={16} className={`text-stone-500 transition-transform ${previewOpen ? "rotate-180" : ""}`} />
                             </button>
                             {previewOpen && (
                                 <div className="px-3 pb-3">
-                                    <div className="w-full aspect-video overflow-hidden rounded-md">
+                                    <div className="w-full aspect-video overflow-hidden rounded-lg">
                                         <HeroPreview event={form} className="ring-1 ring-black/5" />
                                     </div>
                                 </div>
@@ -772,9 +788,9 @@ const EventDialog = ({ initial, initialTab = "general", onClose, onSaved }) => {
                         <div className="max-w-2xl min-w-0">{panels[tab]}</div>
                     </div>
 
-                    <aside className="hidden lg:block overflow-y-auto overscroll-contain bg-stone-50 border-l border-stone-200 p-5">
+                    <aside className="hidden lg:block overflow-y-auto overscroll-contain bg-stone-50/70 border-l border-stone-100 p-5">
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-2">Preview</p>
-                        <div className="w-full aspect-video overflow-hidden rounded-lg shadow-xs ring-1 ring-black/5">
+                        <div className="w-full aspect-video overflow-hidden rounded-xl shadow-[0_8px_24px_-12px_rgba(28,25,23,0.35)] ring-1 ring-black/5">
                             <HeroPreview event={form} />
                         </div>
                         <p className="text-xs text-stone-500 mt-3 leading-relaxed">
@@ -852,74 +868,84 @@ const EventCard = ({ event, onEdit, onDelete, onToggleLive }) => {
 
     return (
         <li
-            className={`min-w-0 bg-white rounded-lg shadow-xs overflow-hidden border transition-colors hover:border-stone-300 ${
-                event.isActive ? "border-stone-900 ring-1 ring-stone-900" : "border-stone-200"
+            className={`group min-w-0 flex flex-col bg-white rounded-2xl overflow-hidden border transition-[border-color,box-shadow] ${
+                event.isActive
+                    ? "border-emerald-300 shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_8px_24px_-12px_rgba(16,185,129,0.35)]"
+                    : "border-stone-200 shadow-[0_1px_2px_rgba(28,25,23,0.04)] hover:border-stone-300 hover:shadow-[0_8px_24px_-12px_rgba(28,25,23,0.18)]"
             }`}
         >
-            <div className="relative">
+            <button type="button" onClick={() => onEdit(event)} className="relative block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stone-900/30" aria-label={`Edit ${event.name}`}>
                 <HeroPreview event={event} />
-                {event.isActive && (
-                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 h-5 px-2 rounded-md bg-stone-900 text-stone-50 text-[11px] font-medium">
-                        <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        Live
+                <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 h-6 px-2 rounded-md bg-white/95 backdrop-blur text-[11px] font-semibold text-stone-800 shadow-sm">
+                    <span className={`size-1.5 rounded-full ${event.isActive ? "bg-emerald-500 animate-pulse" : "bg-stone-400"}`} />
+                    {event.isActive ? "Live" : "Draft"}
+                </span>
+                <span className="absolute inset-0 grid place-items-center bg-black/0 opacity-0 group-hover:bg-black/25 group-hover:opacity-100 transition">
+                    <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-white text-xs font-semibold text-stone-900 shadow-sm">
+                        <Pencil size={13} />
+                        Edit event
                     </span>
-                )}
-            </div>
+                </span>
+            </button>
 
-            <div className="p-3 sm:p-4">
+            <div className="p-4 flex-1 flex flex-col">
                 {confirming ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm text-stone-800 mr-auto min-w-0 break-words">Delete “{event.name}”?</p>
-                        <button
-                            onClick={() => setConfirming(false)}
-                            disabled={deleting}
-                            className="h-9 px-3 rounded-md text-xs font-medium text-stone-700 border border-stone-200 hover:bg-stone-50 cursor-pointer"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            onClick={handleDelete}
-                            disabled={deleting}
-                            className="h-9 px-3 inline-flex items-center gap-1.5 rounded-md text-xs font-medium bg-red-600 text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
-                        >
-                            {deleting && <Loader2 size={12} className="animate-spin" />}
-                            Delete
-                        </button>
+                    <div className="space-y-3">
+                        <div>
+                            <p className="text-sm font-semibold text-stone-900 break-words">Delete “{event.name}”?</p>
+                            <p className="text-xs text-stone-500 mt-0.5">{event.isActive ? "It's live now: the default hero will show instead." : "This can't be undone."}</p>
+                        </div>
+                        <div className="flex gap-2">
+                            <button
+                                onClick={() => setConfirming(false)}
+                                disabled={deleting}
+                                className="flex-1 h-9 rounded-lg text-xs font-semibold text-stone-700 border border-stone-200 hover:bg-stone-50 cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleDelete}
+                                disabled={deleting}
+                                className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+                            >
+                                {deleting && <Loader2 size={12} className="animate-spin" />}
+                                Delete
+                            </button>
+                        </div>
                     </div>
                 ) : (
                     <>
                         <div className="flex items-start gap-3">
                             <div className="min-w-0 flex-1">
-                                <p className="text-sm font-semibold text-stone-900 truncate" title={event.name}>{event.name}</p>
-                                <p className="text-xs text-stone-500 mt-0.5">
-                                    {event.isActive ? "Showing on the homepage" : "Draft · not visible"}
+                                <p className="text-[15px] font-semibold text-stone-900 truncate" title={event.name}>
+                                    {event.name}
                                 </p>
+                                <p className="text-xs text-stone-500 mt-0.5">{event.isActive ? "Showing on the homepage" : "Draft · not visible"}</p>
                             </div>
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex items-center gap-2 shrink-0 pt-0.5">
                                 {toggling && <Loader2 size={14} className="animate-spin text-stone-400" />}
-                                <Switch
-                                    checked={event.isActive}
-                                    onChange={handleToggle}
-                                    disabled={toggling}
-                                    label={event.isActive ? "Disable event" : "Enable event"}
-                                />
+                                <Switch checked={event.isActive} onChange={handleToggle} disabled={toggling} label={event.isActive ? "Disable event" : "Enable event"} />
                             </div>
                         </div>
 
-                        <div className="flex items-start gap-1 mt-3.5">
-                            <div className="flex flex-wrap gap-1.5 flex-1 min-w-0 pt-1.5">
-                                {elements.length ? (
-                                    elements.map((el) => (
-                                        <Badge key={el} className="max-w-full truncate">{el}</Badge>
-                                    ))
-                                ) : (
-                                    <span className="text-[11px] text-stone-400">No elements enabled</span>
-                                )}
-                            </div>
-                            <button onClick={() => onEdit(event)} className={iconBtn} aria-label="Edit" title="Edit">
-                                <Pencil size={15} />
+                        <div className="flex flex-wrap gap-1.5 mt-3.5">
+                            {elements.length ? (
+                                elements.map((el) => (
+                                    <Chip key={el} dot="bg-stone-400" className="max-w-full truncate">
+                                        {el}
+                                    </Chip>
+                                ))
+                            ) : (
+                                <span className="text-xs text-stone-400">No elements enabled</span>
+                            )}
+                        </div>
+
+                        <div className="mt-auto pt-4 flex items-center gap-2">
+                            <button onClick={() => onEdit(event)} className={`${secondaryBtn} !h-9 flex-1`}>
+                                <Pencil size={14} />
+                                Edit
                             </button>
-                            <button onClick={() => setConfirming(true)} className={`${iconBtnDanger} -mr-1.5`} aria-label="Delete" title="Delete">
+                            <button onClick={() => setConfirming(true)} className={iconBtnDanger} aria-label="Delete" title="Delete">
                                 <Trash2 size={15} />
                             </button>
                         </div>
@@ -929,6 +955,8 @@ const EventCard = ({ event, onEdit, onDelete, onToggleLive }) => {
         </li>
     );
 };
+
+const GRID = "grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
 
 /* ---------- Page ---------- */
 const EventManager = () => {
@@ -952,10 +980,13 @@ const EventManager = () => {
     const handleSaved = (event, isEdit) => {
         applyEvent(event);
         setEditing(null);
-        setToast({
-            type: "success",
-            message: event.isActive ? `“${event.name}” is live` : isEdit ? "Event updated" : "Event saved as draft",
-        });
+        setToast(
+            event.isActive
+                ? { type: "success", title: `“${event.name}” is live`, message: "The homepage hero is showing this event now." }
+                : isEdit
+                  ? { type: "success", title: "Event updated", message: `Changes to “${event.name}” are saved.` }
+                  : { type: "success", title: "Saved as draft", message: `“${event.name}” isn't visible yet. Switch it on to go live.` }
+        );
     };
 
     // Optimistic: the switch flips at once and rolls back if the request fails
@@ -970,12 +1001,13 @@ const EventManager = () => {
                     revalidate: false,
                 }
             );
-            setToast({
-                type: "success",
-                message: isActive ? `“${event.name}” is live` : "Event disabled — default hero is showing",
-            });
+            setToast(
+                isActive
+                    ? { type: "success", title: `“${event.name}” is live`, message: "It replaced any other live event on the homepage." }
+                    : { type: "success", title: "Event turned off", message: "The default hero is showing on the homepage." }
+            );
         } catch (err) {
-            setToast({ type: "error", message: friendlyError(err, "Couldn't update event.") });
+            setToast({ type: "error", title: isActive ? "Couldn't go live" : "Couldn't turn off", message: friendlyError(err, "Couldn't update event.") });
         }
     };
 
@@ -983,58 +1015,93 @@ const EventManager = () => {
         try {
             await api(`/api/events/${event._id}`, { method: "DELETE" });
             setList(mutate, "events", (prev) => prev.filter((e) => e._id !== event._id));
-            setToast({ type: "success", message: "Event deleted" });
+            setToast({ type: "success", title: "Event deleted", message: `“${event.name}” was removed.` });
             return true;
         } catch (err) {
-            setToast({ type: "error", message: friendlyError(err, "Couldn't delete event.") });
+            setToast({ type: "error", title: "Event not deleted", message: friendlyError(err, "Couldn't delete event.") });
             return false;
         }
     };
 
     const live = events.find((e) => e.isActive);
+    const drafts = events.length - (live ? 1 : 0);
+    const withPricing = events.filter((e) => e.showPricing).length;
+    const withOffer = events.filter((e) => e.showOffer).length;
+
+    const actions = (
+        <>
+            <button onClick={() => setEditing(BASIC_THEME)} className={secondaryBtn}>
+                <DollarSign size={16} />
+                Basic theme
+            </button>
+            <button onClick={() => setEditing({})} className={primaryBtn}>
+                <Plus size={16} />
+                New event
+            </button>
+        </>
+    );
 
     return (
         <div>
-            <PageHeader
-                title="Events"
-                description="Seasonal themes for the homepage hero and plan prices on the pricing page."
-                actions={
-                    <>
-                        <button onClick={() => setEditing(BASIC_THEME)} className={secondaryBtn}>
-                            <DollarSign size={16} />
-                            Basic theme
-                        </button>
-                        <button onClick={() => setEditing({})} className={primaryBtn}>
-                            <Plus size={16} />
-                            New event
-                        </button>
-                    </>
-                }
-            />
+            <PageTitle title="Events" description="Seasonal themes for the homepage hero and plan prices on the pricing page." actions={actions} />
 
-            {/* Live status */}
-            {!loading && !loadError && events.length > 0 && (
-                <div
-                    className={`flex items-center gap-3 mb-5 px-3 py-2.5 rounded-lg border text-sm ${
-                        live ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-stone-100 border-stone-200 text-stone-600"
-                    }`}
-                >
-                    <Radio size={16} className="shrink-0" />
-                    {live ? (
-                        <span className="min-w-0 break-words">
-                            <span className="font-medium">{live.name}</span> is live on the homepage.
-                        </span>
-                    ) : (
-                        <span>No event is live — the default hero theme is showing.</span>
-                    )}
-                </div>
+            {loading ? (
+                <StatGridSkeleton />
+            ) : (
+                !loadError &&
+                events.length > 0 && (
+                    <>
+                        <StatGrid>
+                            <StatCard icon={PartyPopper} label="Total events" value={events.length} note="Saved themes" />
+                            <StatCard icon={Radio} label="Live now" value={live ? 1 : 0} note={live ? live.name : "Default hero is showing"} />
+                            <StatCard icon={FileClock} label="Drafts" value={drafts} note="Not visible on the site" />
+                            <StatCard icon={DollarSign} label="With custom prices" value={withPricing} note={`${withOffer} with an offer badge`} />
+                        </StatGrid>
+
+                        {/* Live status */}
+                        <div
+                            className={`flex flex-col gap-3 sm:flex-row sm:items-center mb-6 p-4 rounded-2xl border ${
+                                live ? "bg-emerald-50/60 border-emerald-200" : "bg-stone-50 border-stone-200"
+                            }`}
+                        >
+                            <span className={`size-10 shrink-0 grid place-items-center rounded-full ${live ? "bg-emerald-100 text-emerald-700" : "bg-white ring-1 ring-stone-200 text-stone-400"}`}>
+                                <Radio size={18} />
+                            </span>
+                            <div className="flex-1 min-w-0">
+                                {live ? (
+                                    <>
+                                        <p className="text-sm font-semibold text-emerald-900 break-words">{live.name} is live on the homepage</p>
+                                        <p className="text-xs text-emerald-800/80 mt-0.5">Turning another event on replaces it.</p>
+                                    </>
+                                ) : (
+                                    <>
+                                        <p className="text-sm font-semibold text-stone-900">No event is live</p>
+                                        <p className="text-xs text-stone-500 mt-0.5">The default hero theme is showing. Switch an event on to go live.</p>
+                                    </>
+                                )}
+                            </div>
+                            {live && (
+                                <div className="flex gap-2">
+                                    <button onClick={() => setEditing(live)} className={`${secondaryBtn} !h-9`}>
+                                        <Pencil size={14} />
+                                        Edit
+                                    </button>
+                                    <button onClick={() => handleToggleLive(live, false)} className={`${secondaryBtn} !h-9 hover:!text-red-600 hover:!border-red-200 hover:!bg-red-50`}>
+                                        <Power size={14} />
+                                        Turn off
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </>
+                )
             )}
 
             <div>
                 {loading ? (
-                    <ul className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul className={GRID}>
                         {Array.from({ length: 3 }).map((_, i) => (
-                            <li key={i} className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+                            <li key={i} className="rounded-2xl border border-stone-200 bg-white overflow-hidden">
                                 <Skeleton className="aspect-video rounded-none" />
                                 <div className="p-4 space-y-2">
                                     <Skeleton className="h-4 w-1/2" />
@@ -1059,29 +1126,12 @@ const EventManager = () => {
                         icon={PartyPopper}
                         title="No events yet"
                         description="Create a seasonal theme like Halloween — custom background, hanging decorations and an announcement — or a Basic theme that only changes the plan prices."
-                        action={
-                            <div className="flex flex-wrap justify-center gap-2">
-                                <button onClick={() => setEditing(BASIC_THEME)} className={secondaryBtn}>
-                                    <DollarSign size={16} />
-                                    Basic theme
-                                </button>
-                                <button onClick={() => setEditing({})} className={primaryBtn}>
-                                    <Plus size={16} />
-                                    New event
-                                </button>
-                            </div>
-                        }
+                        action={<div className="flex flex-wrap justify-center gap-2">{actions}</div>}
                     />
                 ) : (
-                    <ul className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul className={GRID}>
                         {events.map((event) => (
-                            <EventCard
-                                key={event._id}
-                                event={event}
-                                onEdit={setEditing}
-                                onDelete={handleDelete}
-                                onToggleLive={handleToggleLive}
-                            />
+                            <EventCard key={event._id} event={event} onEdit={setEditing} onDelete={handleDelete} onToggleLive={handleToggleLive} />
                         ))}
                     </ul>
                 )}
@@ -1093,6 +1143,7 @@ const EventManager = () => {
                     initialTab={editing === BASIC_THEME ? "pricing" : "general"}
                     onClose={closeDialog}
                     onSaved={handleSaved}
+                    onToast={setToast}
                 />
             )}
             <Snackbar toast={toast} onClose={closeToast} />

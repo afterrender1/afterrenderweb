@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import dbConnect from "@/app/lib/db";
 import cloudinary from "@/app/lib/cloudinary";
+import { uploadFolder } from "@/app/lib/cloudinaryNamespace";
 import Blog from "@/app/models/Post";
 import slugify from "slugify";
 import { isAdminRequest } from "@/app/lib/adminAuth";
@@ -43,7 +44,7 @@ export async function PUT(req, { params }) {
         // 2. Handle Cloudinary Upload if image is a new base64 string
         if (image && image.startsWith("data:image")) {
             const uploadResponse = await cloudinary.uploader.upload(image, {
-                folder: "blogs",
+                folder: uploadFolder("blogs"),
                 resource_type: "auto",
             });
             imageUrl = uploadResponse.secure_url;

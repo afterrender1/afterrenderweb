@@ -101,10 +101,10 @@ function useSubAction(sub, onToast, onClose) {
         try {
             await api(`/api/admin/subscriptions/${sub._id}`, { method: "POST", body: JSON.stringify(body) });
             await refresh();
-            onToast({ message });
+            onToast({ type: "success", title: "Subscription updated", message: `${message} for ${sub.customerName || sub.email}.` });
             onClose();
         } catch (err) {
-            onToast({ type: "error", message: friendlyError(err) });
+            onToast({ type: "error", title: "Subscription not changed", message: friendlyError(err) });
             setBusy(false);
         }
     };
@@ -140,13 +140,40 @@ export function ExtendDialog({ sub, onClose, onToast }) {
     );
 }
 
+const isCurrentPlan = (sub, value) => value.planId === sub.planId && value.periodId === sub.periodId;
+
+// Sets the upcoming plan. The current plan, price and end date stay what the customer paid for; the change
+// takes effect when the next renewal invoice is paid. Picking the current plan removes a planned change.
 export function ChangePlanDialog({ sub, onClose, onToast }) {
-    const [value, setValue] = useState({ planId: sub.planId, periodId: sub.periodId });
+    const next = sub.pendingChange || sub;
+    const [value, setValue] = useState({ planId: next.planId, periodId: next.periodId });
     const { busy, run } = useSubAction(sub, onToast, onClose);
+    const removing = Boolean(sub.pendingChange) && isCurrentPlan(sub, value);
+    const unchanged = !sub.pendingChange && isCurrentPlan(sub, value);
+    const ended = new Date(sub.currentPeriodEnd) <= new Date();
     return (
-        <ActionDialog title="Change plan" submitLabel="Save plan" busy={busy} onClose={onClose} onSubmit={() => run({ action: "change", ...value }, "Plan updated")}>
-            <p className="text-sm text-stone-600">The new plan and price apply from the next renewal. The current end date ({formatDay(sub.currentPeriodEnd)}) stays the same.</p>
+        <ActionDialog
+            title="Change plan"
+            submitLabel={removing ? "Remove planned change" : "Save upcoming plan"}
+            busy={busy}
+            onClose={onClose}
+            onSubmit={() => !unchanged && run({ action: "change", ...value }, removing ? "Planned plan change removed" : "Upcoming plan saved")}
+        >
+            <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm">
+                <p className="text-stone-500">Current plan (paid)</p>
+                <p className="mt-0.5 font-medium text-stone-900">
+                    {sub.planName} · {sub.periodLabel} · {formatUsd(sub.unitPrice)}/mo
+                </p>
+                <p className="mt-0.5 text-xs text-stone-500">
+                    {ended ? "Ended" : "Active until"} {formatDay(sub.currentPeriodEnd)}. This doesn&apos;t change.
+                </p>
+            </div>
+            <p className="text-sm text-stone-600">
+                The plan you pick here starts {ended ? "with the next renewal" : `on ${formatDay(sub.currentPeriodEnd)}`}, once its renewal invoice is paid. No charge, refund or
+                proration happens now. Pick the current plan to remove a planned change.
+            </p>
             <PlanPicker {...value} onChange={setValue} />
+            {unchanged && <p className="text-xs text-stone-500">This is the current plan. Pick a different plan or billing period.</p>}
         </ActionDialog>
     );
 }
@@ -198,7 +225,9 @@ export function ResumeDialog({ sub, onClose, onToast }) {
 // Creates the renewal invoice (or opens the one already waiting), then the usual "Send payment link" modal
 export function RenewalInvoiceFlow({ sub, onClose, onToast }) {
     const refresh = useRefreshBilling();
-    const [value, setValue] = useState({ planId: sub.planId, periodId: sub.periodId });
+    // Starts on the upcoming plan when one is set
+    const next = sub.pendingChange || sub;
+    const [value, setValue] = useState({ planId: next.planId, periodId: next.periodId });
     const [busy, setBusy] = useState(false);
     const [request, setRequest] = useState(null);
 
@@ -207,10 +236,10 @@ export function RenewalInvoiceFlow({ sub, onClose, onToast }) {
         try {
             const res = await api(`/api/admin/subscriptions/${sub._id}/renewal`, { method: "POST", body: JSON.stringify(value) });
             await refresh();
-            if (res.existing) onToast({ message: `Renewal ${res.request.invoiceNumber || "invoice"} was already open. Opening it.` });
+            if (res.existing) onToast({ type: "info", title: "Invoice already open", message: `Renewal ${res.request.invoiceNumber || "invoice"} was already open, so we opened it for you.` });
             setRequest(res.request);
         } catch (err) {
-            onToast({ type: "error", message: friendlyError(err) });
+            onToast({ type: "error", title: "Couldn't create the invoice", message: friendlyError(err) });
             setBusy(false);
         }
     };
@@ -222,7 +251,7 @@ export function RenewalInvoiceFlow({ sub, onClose, onToast }) {
                 onClose={onClose}
                 onSent={async (_updated, to) => {
                     await refresh();
-                    onToast({ message: `Renewal invoice sent to ${to}` });
+                    onToast({ type: "success", title: "Renewal invoice sent", message: `Emailed to ${to}. Marking it Paid extends the plan.` });
                     onClose();
                 }}
             />

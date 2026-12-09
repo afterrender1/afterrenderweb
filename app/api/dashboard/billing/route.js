@@ -25,6 +25,10 @@ export async function GET(req) {
             periodLabel: s.periodLabel,
             months: s.months,
             unitPrice: s.unitPrice,
+            // Plan the next renewal switches to (the fields above stay the plan that was paid for)
+            pendingChange: s.pendingChange
+                ? { planId: s.pendingChange.planId, planName: s.pendingChange.planName, periodId: s.pendingChange.periodId, periodLabel: s.pendingChange.periodLabel, months: s.pendingChange.months }
+                : null,
             startedAt: s.startedAt,
             currentPeriodStart: s.currentPeriodStart,
             currentPeriodEnd: s.currentPeriodEnd,

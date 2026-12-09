@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import dbConnect from "@/app/lib/db";
-import PaymentRequest from "@/app/models/PaymentRequest";
+import PaymentRequest, { isDuplicateKey } from "@/app/models/PaymentRequest";
 import { isAdminRequest } from "@/app/lib/adminAuth";
 import { REQUEST_STATUS_IDS } from "@/app/lib/checkout";
 import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
-import { applyPaid, revertPaid, confirmIfExistingCustomer, BillingError } from "@/app/lib/billing";
+import { applyPaid, revertPaid, confirmIfExistingCustomer, openRequestConflict, BillingError } from "@/app/lib/billing";
 
 const fail = (status, error) => NextResponse.json({ success: false, error }, { status });
 const unauthorized = () => fail(401, "Unauthorized");
@@ -31,7 +31,7 @@ export async function PATCH(req, { params }) {
         if (!Object.keys(update).length) return fail(400, "Nothing to update");
 
         await dbConnect();
-        const current = await PaymentRequest.findById(id).select("status itemType itemId").lean();
+        const current = await PaymentRequest.findById(id).select("status itemType itemId kind email renewsSubscriptionId").lean();
         if (!current) return notFound();
 
         if (update.videosDelivered !== undefined) {
@@ -44,12 +44,22 @@ export async function PATCH(req, { params }) {
 
         const statusChanged = update.status !== undefined && update.status !== current.status;
         if (statusChanged) {
+            // Reopening must not create a second open order / renewal (checked before anything is undone)
+            const conflict = await openRequestConflict(current, update.status);
+            if (conflict) return fail(409, conflict);
             // Undo first: if it can't be undone safely, nothing changes
             if (current.status === "paid") await revertPaid(id);
             update.paidAt = update.status === "paid" ? new Date() : null;
         }
 
-        await PaymentRequest.updateOne({ _id: id }, { $set: update }, { runValidators: true });
+        try {
+            await PaymentRequest.updateOne({ _id: id }, { $set: update }, { runValidators: true });
+        } catch (err) {
+            if (!isDuplicateKey(err)) throw err;
+            // Lost a race after undoing the payment: the request is still Paid, so put its subscription change back
+            if (current.status === "paid") await applyPaid(id, { notify: false });
+            return fail(409, "Another open request already exists for this plan or subscription. Cancel it first.");
+        }
         let confirmation = null;
         if (statusChanged && update.status === "paid") {
             await applyPaid(id);
@@ -74,8 +84,14 @@ export async function DELETE(req, { params }) {
         if (!mongoose.isValidObjectId(id)) return notFound();
 
         await dbConnect();
-        const request = await PaymentRequest.findByIdAndDelete(id);
-        if (!request) return notFound();
+        // Paid requests are financial records (invoice, payment, subscription link): never deleted.
+        // One atomic call, so a request marked Paid a moment ago can't slip through between a check and the delete.
+        const request = await PaymentRequest.findOneAndDelete({ _id: id, status: { $ne: "paid" }, subscriptionEffect: null });
+        if (!request) {
+            const current = await PaymentRequest.findById(id).select("status").lean();
+            if (!current) return notFound();
+            return fail(409, current.status === "paid" ? "Paid requests can't be deleted. Reverse the payment first if it didn't go through." : "This request is linked to a subscription and can't be deleted.");
+        }
         return NextResponse.json({ success: true });
     } catch (err) {
         console.error("Error in DELETE /api/admin/payment-requests/[id]:", err);

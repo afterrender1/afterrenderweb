@@ -334,6 +334,14 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
   useEffect(() => {
     startedAt.current = Date.now();
   }, []);
+  // One id per plan + period on this page: a double-click or a retry after a lost response returns the order
+  // already saved instead of placing a second one
+  const checkoutKeys = useRef({});
+  const checkoutKeyFor = (it) => {
+    const k = `${it.id}:${it.periodId || ""}`;
+    if (!checkoutKeys.current[k] && typeof crypto !== "undefined" && crypto.randomUUID) checkoutKeys.current[k] = crypto.randomUUID();
+    return checkoutKeys.current[k];
+  };
   const [touched, setTouched] = useState({});
   const [serverErrors, setServerErrors] = useState({});
   const [honeypot, setHoneypot] = useState("");
@@ -383,7 +391,7 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, plan: item.id, period: item.periodId, ar_check: honeypot, elapsed: Date.now() - startedAt.current }),
+        body: JSON.stringify({ ...values, plan: item.id, period: item.periodId, ar_check: honeypot, elapsed: Date.now() - startedAt.current, checkoutKey: checkoutKeyFor(item) }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {

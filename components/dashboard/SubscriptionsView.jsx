@@ -4,7 +4,7 @@ import { Repeat } from "lucide-react";
 import { formatUsd } from "@/app/lib/checkout";
 import { daysLeftText, formatDay, formatDayTime, subscriptionState } from "@/app/lib/subscriptions";
 import { EmptyState } from "./ui";
-import { StateBadge, RenewAction } from "./billingUi";
+import { StateBadge, RenewAction, UpcomingPlanNote } from "./billingUi";
 import { useBilling } from "./swr";
 
 const Fact = ({ label, children, hint }) => (
@@ -42,6 +42,8 @@ function SubscriptionCard({ sub, catalog, now }) {
                 </div>
                 <StateBadge state={state} />
             </div>
+
+            <UpcomingPlanNote sub={sub} state={state} />
 
             <div className="px-4 sm:px-5 py-4">
                 <div>

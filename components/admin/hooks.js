@@ -42,3 +42,15 @@ export const useRenewals = () => useSWR(KEYS.renewals, { refreshInterval: 5 * 60
 export const useCatalog = (enabled = true) => useSWR(enabled ? KEYS.catalog : null);
 // Only fetched while the manage modal is open
 export const useBlogs = (enabled) => useList(enabled ? KEYS.blogs : null, "blogs");
+
+// Profile photo for a payment request (matched to its customer by user id, then email), or null
+export const useUserPhotos = () => {
+    const { data } = useUsers();
+    const photos = new Map();
+    for (const u of data?.users || []) {
+        if (!u.image) continue;
+        photos.set(String(u.id), u.image);
+        photos.set(String(u.email || "").toLowerCase(), u.image);
+    }
+    return (r) => photos.get(String(r?.userId || "")) || photos.get(String(r?.email || "").toLowerCase()) || null;
+};

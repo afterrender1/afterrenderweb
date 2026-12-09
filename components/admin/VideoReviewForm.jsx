@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { Plus, Search, Pencil, Trash2, X, Play, Film, Loader2, AlertCircle, UploadCloud, Crop, ImagePlus } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Play, Film, Loader2, AlertCircle, UploadCloud, Crop, ImagePlus, Image as ImageIcon, ImageOff, CloudUpload } from "lucide-react";
 import { uploadFileToCloudinary } from "./ImageUpload";
 import { isCloudinaryVideo, stripVideoCrop, withVideoCrop, cropTransform } from "./videoCrop";
 
@@ -19,13 +19,21 @@ import {
     ModalHeader,
     ModalBody,
     ModalFooter,
-    PageHeader,
+    PageTitle,
+    StatCard,
+    StatGrid,
+    StatGridSkeleton,
+    SearchField,
+    FilterPills,
+    NoMatches,
     api,
     friendlyError,
     EmptyState,
     Skeleton,
-    Badge,
 } from "./ui";
+
+// Rounded, slightly taller inputs to match the redesigned pages
+const fieldClass = `${inputClass} sm:!h-10 !rounded-lg`;
 import { useVideoReviews, setList } from "./hooks";
 
 // Only loaded when a file is picked
@@ -50,8 +58,8 @@ const POSTER_ASPECTS = [
 ];
 
 const smallBtn =
-    "inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20";
-const smallBtnNeutral = `${smallBtn} bg-white border-stone-200 text-stone-700 hover:bg-stone-50`;
+    "inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20";
+const smallBtnNeutral = `${smallBtn} bg-white border-stone-200 text-stone-700 hover:bg-stone-50 hover:border-stone-300`;
 const smallBtnDanger = `${smallBtn} bg-white border-stone-200 text-red-600 hover:bg-red-50 hover:border-red-200`;
 
 const FieldError = ({ children }) =>
@@ -91,13 +99,15 @@ const DropZone = ({ onPick, onFile, icon: Icon, title, hint, className = "" }) =
                 setDragging(false);
                 onFile(e.dataTransfer.files?.[0]);
             }}
-            className={`w-full flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 text-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
+            className={`w-full flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 text-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
                 dragging ? "border-stone-900 bg-stone-100" : "border-stone-300 hover:border-stone-400 hover:bg-stone-50"
             } ${className}`}
         >
-            <Icon size={20} className="text-stone-400" />
+            <span className="size-9 grid place-items-center rounded-full bg-stone-100 text-stone-500">
+                <Icon size={18} />
+            </span>
             <span className="text-xs">
-                <span className="text-stone-900 font-medium">{title}</span> <span className="text-stone-500">or drag & drop</span>
+                <span className="text-stone-900 font-semibold">{title}</span> <span className="text-stone-500">or drag & drop</span>
             </span>
             <span className="text-[11px] text-stone-400">{hint}</span>
         </button>
@@ -105,7 +115,7 @@ const DropZone = ({ onPick, onFile, icon: Icon, title, hint, className = "" }) =
 };
 
 /* ---------- Video field: upload + crop (crop is a Cloudinary URL transformation) ---------- */
-const VideoField = ({ value, onChange, onBusyChange }) => {
+const VideoField = ({ value, onChange, onBusyChange, onToast }) => {
     const inputRef = useRef(null);
     const [progress, setProgress] = useState(null);
     const [error, setError] = useState("");
@@ -163,8 +173,10 @@ const VideoField = ({ value, onChange, onBusyChange }) => {
             const width = data.width > 0 ? data.width : crop?.width;
             const height = data.height > 0 ? data.height : crop?.height;
             onChange(crop ? withVideoCrop(url, cropTransform(crop.area, width, height)) : url);
+            onToast({ type: "success", title: "Video uploaded", message: `${crop ? "Cropped and ready" : "Ready"}. Save the review to show it on the site.` });
         } catch (err) {
             setError(friendlyError(err, "Upload failed."));
+            onToast({ type: "error", title: "Upload failed", message: friendlyError(err, "The file couldn't be uploaded. Try again.") });
         } finally {
             setProgress(null);
             onBusyChange(false);
@@ -180,6 +192,7 @@ const VideoField = ({ value, onChange, onBusyChange }) => {
             if (file) upload(file, crop);
         } else {
             onChange(withVideoCrop(value, cropTransform(crop.area, crop.width, crop.height)));
+            onToast({ type: "success", title: "Crop updated", message: "Save the review to apply it on the site." });
         }
     };
 
@@ -192,6 +205,7 @@ const VideoField = ({ value, onChange, onBusyChange }) => {
             if (file) upload(file, null);
         } else {
             onChange(stripVideoCrop(value));
+            onToast({ type: "success", title: "Crop removed", message: "The full video will be shown." });
         }
     };
 
@@ -213,11 +227,11 @@ const VideoField = ({ value, onChange, onBusyChange }) => {
             />
 
             {uploading ? (
-                <div className="h-28 rounded-lg border border-stone-200 bg-stone-50">
+                <div className="h-28 rounded-xl border border-stone-200 bg-stone-50">
                     <UploadProgress progress={progress} label="Uploading video" />
                 </div>
             ) : value ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-200 bg-stone-50 p-2.5">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2.5">
                     <Film size={16} className="text-stone-400 shrink-0" />
                     <span className="flex-1 min-w-0 text-xs text-stone-600 truncate" title={value}>
                         {value.split("/").pop()}
@@ -276,7 +290,7 @@ const VideoField = ({ value, onChange, onBusyChange }) => {
 };
 
 /* ---------- Poster field: upload + crop (cropped in the browser, like blog covers) ---------- */
-const PosterField = ({ value, onChange, onBusyChange }) => {
+const PosterField = ({ value, onChange, onBusyChange, onToast }) => {
     const inputRef = useRef(null);
     const [progress, setProgress] = useState(null);
     const [error, setError] = useState("");
@@ -337,8 +351,10 @@ const PosterField = ({ value, onChange, onBusyChange }) => {
             const data = await uploadFileToCloudinary(blob, { onProgress: setProgress, folder: UPLOAD_FOLDER });
             setBroken(false);
             onChange(data.secure_url);
+            onToast({ type: "success", title: "Poster uploaded", message: "Save the review to show it on the site." });
         } catch (err) {
             setError(friendlyError(err, "Upload failed."));
+            onToast({ type: "error", title: "Upload failed", message: friendlyError(err, "The file couldn't be uploaded. Try again.") });
             // A failed new upload leaves nothing to re-crop against the current poster
             if (mode === "new" && nextSource) {
                 URL.revokeObjectURL(nextSource);
@@ -371,11 +387,11 @@ const PosterField = ({ value, onChange, onBusyChange }) => {
             <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFile(e.target.files?.[0])} />
 
             {uploading ? (
-                <div className="h-28 rounded-lg border border-stone-200 bg-stone-50">
+                <div className="h-28 rounded-xl border border-stone-200 bg-stone-50">
                     <UploadProgress progress={progress} label="Uploading poster" />
                 </div>
             ) : value ? (
-                <div className="flex items-center gap-3 rounded-lg border border-stone-200 bg-stone-50 p-2.5">
+                <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-stone-50 p-2.5">
                     <div className="relative w-12 aspect-[9/16] shrink-0 rounded overflow-hidden bg-stone-200">
                         {broken ? (
                             <div className="absolute inset-0 grid place-items-center text-stone-400">
@@ -572,7 +588,7 @@ const VideoPlayerDialog = ({ review, onClose }) => {
 };
 
 /* ---------- Add / edit dialog ---------- */
-const ReviewDialog = ({ initial, onClose, onSaved }) => {
+const ReviewDialog = ({ initial, onClose, onSaved, onToast }) => {
     const isEdit = Boolean(initial?._id);
     const [form, setForm] = useState(() =>
         isEdit
@@ -636,7 +652,9 @@ const ReviewDialog = ({ initial, onClose, onSaved }) => {
             if (!res.ok || !data.success) throw new Error(data.error || `Request failed (${res.status})`);
             onSaved(data.review, isEdit);
         } catch (err) {
-            setError(err.message === "Failed to fetch" ? "Network error — check your connection." : err.message || "Something went wrong.");
+            const message = err.message === "Failed to fetch" ? "Network error — check your connection." : err.message || "Something went wrong.";
+            setError(message);
+            onToast({ type: "error", title: "Review not saved", message });
             setSaving(false);
         }
     };
@@ -657,18 +675,20 @@ const ReviewDialog = ({ initial, onClose, onSaved }) => {
                                 <input
                                     type="text"
                                     placeholder="HANRECCA"
-                                    className={inputClass}
+                                    className={fieldClass}
                                     value={form.clientName}
                                     onChange={update("clientName")}
                                     autoFocus
                                 />
                             </div>
                             <div>
-                                <label className={labelClass}>Role</label>
+                                <label className={labelClass}>
+                                    Role <span className="text-red-600">*</span>
+                                </label>
                                 <input
                                     type="text"
                                     placeholder="Marketing Agency"
-                                    className={inputClass}
+                                    className={fieldClass}
                                     value={form.role}
                                     onChange={update("role")}
                                     required
@@ -677,13 +697,15 @@ const ReviewDialog = ({ initial, onClose, onSaved }) => {
                         </div>
 
                         <div>
-                            <p className={labelClass}>Video</p>
-                            <VideoField value={form.videoUrl} onChange={setVideoUrl} onBusyChange={onBusyChange} />
+                            <p className={labelClass}>
+                                Video <span className="text-red-600">*</span>
+                            </p>
+                            <VideoField value={form.videoUrl} onChange={setVideoUrl} onBusyChange={onBusyChange} onToast={onToast} />
                             <input
                                 type="url"
                                 aria-label="Video URL"
                                 placeholder="…or paste a video URL"
-                                className={`${inputClass} mt-2`}
+                                className={`${fieldClass} mt-2`}
                                 value={form.videoUrl}
                                 onChange={update("videoUrl")}
                                 disabled={uploading}
@@ -694,12 +716,12 @@ const ReviewDialog = ({ initial, onClose, onSaved }) => {
                             <p className={labelClass}>
                                 Poster <span className="text-stone-400 font-normal">· optional</span>
                             </p>
-                            <PosterField value={form.poster} onChange={setPoster} onBusyChange={onBusyChange} />
+                            <PosterField value={form.poster} onChange={setPoster} onBusyChange={onBusyChange} onToast={onToast} />
                             <input
                                 type="text"
                                 aria-label="Poster URL"
                                 placeholder="…or paste an image URL (or /images/...)"
-                                className={`${inputClass} mt-2`}
+                                className={`${fieldClass} mt-2`}
                                 value={form.poster}
                                 onChange={update("poster")}
                                 disabled={uploading}
@@ -708,16 +730,16 @@ const ReviewDialog = ({ initial, onClose, onSaved }) => {
 
                         <div>
                             <label className={labelClass}>Video fit</label>
-                            <div className="inline-flex p-1 rounded-lg bg-stone-100">
+                            <div className="inline-flex p-0.5 rounded-lg border border-stone-200 bg-stone-50">
                                 {["cover", "contain"].map((fit) => (
                                     <button
                                         key={fit}
                                         type="button"
                                         onClick={() => setForm((prev) => ({ ...prev, fit }))}
-                                        className={`h-8 px-3.5 rounded-md text-sm capitalize transition cursor-pointer ${
+                                        className={`h-8 px-4 rounded-md text-sm font-semibold capitalize transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
                                             form.fit === fit
-                                                ? "bg-white text-stone-900 font-medium shadow-sm"
-                                                : "text-stone-600 hover:text-stone-900"
+                                                ? "bg-white text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.08)] ring-1 ring-stone-200"
+                                                : "text-stone-500 hover:text-stone-900"
                                         }`}
                                     >
                                         {fit}
@@ -732,13 +754,13 @@ const ReviewDialog = ({ initial, onClose, onSaved }) => {
                         <VideoThumb
                             key={form.videoUrl}
                             review={form}
-                            className="aspect-[9/16] rounded-lg border border-stone-200"
+                            className="aspect-[9/16] rounded-xl border border-stone-200"
                         />
                     </div>
                 </div>
 
                 {error && (
-                    <p className="mt-5 flex items-start gap-2 px-3 py-2.5 rounded-md text-sm bg-red-50 text-red-700 border border-red-200" role="alert">
+                    <p className="mt-5 flex items-start gap-2 px-3 py-2.5 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200" role="alert">
                         <AlertCircle size={16} className="mt-0.5 shrink-0" />
                         <span className="min-w-0 break-words">{error}</span>
                     </p>
@@ -746,10 +768,10 @@ const ReviewDialog = ({ initial, onClose, onSaved }) => {
                 </ModalBody>
 
                 <ModalFooter>
-                    <button type="button" onClick={safeClose} disabled={busy} className={ghostBtn}>
+                    <button type="button" onClick={safeClose} disabled={busy} className={`${ghostBtn} !rounded-lg`}>
                         Cancel
                     </button>
-                    <button type="submit" disabled={busy} className={primaryBtn}>
+                    <button type="submit" disabled={busy} className={`${primaryBtn} !rounded-lg`}>
                         {busy && <Loader2 size={16} className="animate-spin" />}
                         {uploading ? "Uploading…" : isEdit ? "Save changes" : "Add review"}
                     </button>
@@ -774,25 +796,38 @@ const ReviewCard = ({ review, onEdit, onDelete, onPlay }) => {
     };
 
     return (
-        <li className="group min-w-0 bg-white border border-stone-200 rounded-lg shadow-xs overflow-hidden hover:border-stone-300 transition-colors">
-            <VideoThumb review={review} className="aspect-[9/16]" onOpen={() => onPlay(review)} />
+        <li className="group min-w-0 flex flex-col bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(28,25,23,0.04)] hover:border-stone-300 hover:shadow-[0_8px_24px_-12px_rgba(28,25,23,0.18)] transition-[border-color,box-shadow]">
+            <div className="relative">
+                <VideoThumb review={review} className="aspect-[9/16]" onOpen={() => onPlay(review)} />
+                {/* Status chips over the video */}
+                <div className="pointer-events-none absolute top-2 left-2 right-2 flex flex-wrap gap-1">
+                    <span className="inline-flex items-center h-6 px-2 rounded-md bg-white/90 backdrop-blur text-[11px] font-semibold text-stone-800 capitalize shadow-sm">{review.fit}</span>
+                    {!review.poster && (
+                        <span className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-amber-50/95 backdrop-blur text-[11px] font-semibold text-amber-800 shadow-sm">
+                            <ImageOff size={11} aria-hidden="true" />
+                            No poster
+                        </span>
+                    )}
+                </div>
+            </div>
 
-            <div className="p-2.5 sm:p-3">
+            <div className="p-3 flex-1">
                 {confirming ? (
                     <div className="space-y-2.5">
-                        <p className="text-sm text-stone-800">Delete this review?</p>
+                        <p className="text-sm font-medium text-stone-900">Delete this review?</p>
+                        <p className="text-xs text-stone-500 -mt-1.5">It disappears from the site right away.</p>
                         <div className="flex gap-2">
                             <button
                                 onClick={() => setConfirming(false)}
                                 disabled={deleting}
-                                className="flex-1 h-9 rounded-md text-xs font-medium text-stone-700 border border-stone-200 hover:bg-stone-50 cursor-pointer"
+                                className="flex-1 h-9 rounded-lg text-xs font-semibold text-stone-700 border border-stone-200 hover:bg-stone-50 cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleDelete}
                                 disabled={deleting}
-                                className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium bg-red-600 text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+                                className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
                             >
                                 {deleting && <Loader2 size={12} className="animate-spin" />}
                                 Delete
@@ -802,11 +837,8 @@ const ReviewCard = ({ review, onEdit, onDelete, onPlay }) => {
                 ) : (
                     <div className="flex items-start gap-2">
                         <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-stone-900 truncate">
-                                {review.clientName || <span className="text-stone-400 font-normal">No name</span>}
-                            </p>
+                            <p className="text-sm font-semibold text-stone-900 truncate">{review.clientName || <span className="text-stone-400 font-normal">No name</span>}</p>
                             <p className="text-xs text-stone-500 truncate mt-0.5">{review.role}</p>
-                            <Badge className="mt-2 capitalize">{review.fit}</Badge>
                         </div>
                         <div className="flex -mr-1.5 -mt-1 shrink-0">
                             <button onClick={() => onEdit(review)} className={iconBtn} aria-label="Edit" title="Edit">
@@ -823,13 +855,24 @@ const ReviewCard = ({ review, onEdit, onDelete, onPlay }) => {
     );
 };
 
+const GRID = "grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6";
+
+const FILTERS = [
+    { id: "all", label: "All" },
+    { id: "poster", label: "With poster" },
+    { id: "noPoster", label: "No poster" },
+    { id: "uploaded", label: "Uploaded" },
+    { id: "linked", label: "Linked" },
+];
+
 /* ---------- Page ---------- */
 const VideoReviewForm = () => {
     const [toast, setToast] = useState(null);
     const { list: reviews, isLoading: loading, mutate } = useVideoReviews({
-        onError: () => setToast({ type: "error", message: "Couldn't load video reviews." }),
+        onError: () => setToast({ type: "error", title: "Couldn't load video reviews", message: "Check your connection and refresh the page." }),
     });
     const [query, setQuery] = useState("");
+    const [filter, setFilter] = useState("all");
     // null = closed, {} = new, review = editing
     const [editing, setEditing] = useState(null);
     const [playing, setPlaying] = useState(null);
@@ -842,67 +885,114 @@ const VideoReviewForm = () => {
     const handleSaved = (review, isEdit) => {
         setList(mutate, "reviews", (prev) => (isEdit ? prev.map((r) => (r._id === review._id ? review : r)) : [review, ...prev]));
         setEditing(null);
-        setToast({ type: "success", message: isEdit ? "Review updated" : "Review added" });
+        const who = review.clientName || review.role;
+        setToast(
+            isEdit
+                ? { type: "success", title: "Review updated", message: `Changes to ${who}'s review are live on the site.` }
+                : { type: "success", title: "Review added", message: `${who}'s video now shows in the testimonials section.` }
+        );
     };
 
     const handleDelete = async (review) => {
         try {
             await api(`/api/video-reviews/${review._id}`, { method: "DELETE" });
             setList(mutate, "reviews", (prev) => prev.filter((r) => r._id !== review._id));
-            setToast({ type: "success", message: "Review deleted" });
+            setToast({ type: "success", title: "Review deleted", message: `${review.clientName || review.role}'s video was removed from the site.` });
             return true;
         } catch (err) {
-            setToast({ type: "error", message: friendlyError(err, "Couldn't delete review.") });
+            setToast({ type: "error", title: "Review not deleted", message: friendlyError(err, "Couldn't delete review.") });
             return false;
         }
     };
 
+    const counts = useMemo(() => {
+        const withPoster = reviews.filter((r) => r.poster?.trim()).length;
+        const uploaded = reviews.filter((r) => isCloudinaryVideo(r.videoUrl)).length;
+        return { all: reviews.length, poster: withPoster, noPoster: reviews.length - withPoster, uploaded, linked: reviews.length - uploaded };
+    }, [reviews]);
+
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase();
-        if (!q) return reviews;
-        return reviews.filter(
-            (r) => r.clientName?.toLowerCase().includes(q) || r.role?.toLowerCase().includes(q)
-        );
-    }, [reviews, query]);
+        return reviews.filter((r) => {
+            if (filter === "poster" && !r.poster?.trim()) return false;
+            if (filter === "noPoster" && r.poster?.trim()) return false;
+            if (filter === "uploaded" && !isCloudinaryVideo(r.videoUrl)) return false;
+            if (filter === "linked" && isCloudinaryVideo(r.videoUrl)) return false;
+            if (!q) return true;
+            return r.clientName?.toLowerCase().includes(q) || r.role?.toLowerCase().includes(q);
+        });
+    }, [reviews, query, filter]);
+
+    // Stat cards double as quick filters (click again to clear)
+    const toggleFilter = (id) => setFilter((f) => (f === id ? "all" : id));
+
+    const newButton = (
+        <button onClick={() => setEditing({})} className={`${primaryBtn} !h-10 !rounded-lg`}>
+            <Plus size={16} />
+            New review
+        </button>
+    );
 
     return (
         <div>
-            <PageHeader
+            <PageTitle
                 title="Video Reviews"
-                description={
-                    loading
-                        ? "Loading…"
-                        : `${reviews.length} ${reviews.length === 1 ? "review" : "reviews"} · shown in the client testimonials section`
-                }
-                actions={
-                    <button onClick={() => setEditing({})} className={primaryBtn}>
-                        <Plus size={16} />
-                        New review
-                    </button>
-                }
+                description={loading ? "Loading…" : `${reviews.length} ${reviews.length === 1 ? "review" : "reviews"} · shown in the client testimonials section`}
+                actions={newButton}
             />
 
-            {/* Search */}
+            {loading ? (
+                <StatGridSkeleton />
+            ) : (
+                reviews.length > 0 && (
+                    <StatGrid>
+                        <StatCard icon={Film} label="Total reviews" value={counts.all} note="Show all reviews" active={filter === "all"} onClick={() => setFilter("all")} />
+                        <StatCard
+                            icon={ImageIcon}
+                            label="With poster"
+                            value={counts.poster}
+                            note={`${Math.round((counts.poster / (counts.all || 1)) * 100)}% have a cover frame`}
+                            active={filter === "poster"}
+                            onClick={() => toggleFilter("poster")}
+                        />
+                        <StatCard
+                            icon={ImageOff}
+                            label="Missing poster"
+                            value={counts.noPoster}
+                            note={counts.noPoster ? "Add one for a cleaner first frame" : "All set"}
+                            active={filter === "noPoster"}
+                            onClick={() => toggleFilter("noPoster")}
+                        />
+                        <StatCard
+                            icon={CloudUpload}
+                            label="Uploaded videos"
+                            value={counts.uploaded}
+                            note={`${counts.linked} pasted link${counts.linked === 1 ? "" : "s"}`}
+                            active={filter === "uploaded"}
+                            onClick={() => toggleFilter("uploaded")}
+                        />
+                    </StatGrid>
+                )
+            )}
+
+            {/* Toolbar */}
             {reviews.length > 0 && (
-                <div className="relative w-full sm:max-w-xs">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
-                    <input
-                        type="search"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search by name or role"
-                        aria-label="Search video reviews"
-                        className={`${inputClass} pl-9`}
-                    />
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="w-full lg:max-w-sm">
+                        <SearchField value={query} onChange={setQuery} placeholder="Search by name or role" label="Search video reviews" />
+                    </div>
+                    <div className="[&>div]:mt-0">
+                        <FilterPills filters={FILTERS} active={filter} counts={counts} onChange={setFilter} label="Filter video reviews" />
+                    </div>
                 </div>
             )}
 
             {/* Content */}
             <div className="mt-5">
                 {loading ? (
-                    <ul className="grid gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                            <li key={i} className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+                    <ul className={GRID}>
+                        {Array.from({ length: 6 }).map((_, i) => (
+                            <li key={i} className="rounded-2xl border border-stone-200 bg-white overflow-hidden">
                                 <Skeleton className="aspect-[9/16] rounded-none" />
                                 <div className="p-3 space-y-2">
                                     <Skeleton className="h-3.5 w-2/3" />
@@ -912,38 +1002,28 @@ const VideoReviewForm = () => {
                         ))}
                     </ul>
                 ) : reviews.length === 0 ? (
-                    <EmptyState
-                        icon={Film}
-                        title="No video reviews yet"
-                        description="Add your first client video to show it on the site."
-                        action={
-                            <button onClick={() => setEditing({})} className={primaryBtn}>
-                                <Plus size={16} />
-                                New review
-                            </button>
-                        }
-                    />
+                    <EmptyState icon={Film} title="No video reviews yet" description="Add your first client video to show it on the site." action={newButton} />
                 ) : filtered.length === 0 ? (
-                    <p className="py-16 text-center text-sm text-stone-500 break-words">
-                        No reviews match “{query}”.
-                    </p>
+                    <div className="rounded-2xl border border-dashed border-stone-300">
+                        <NoMatches
+                            hint={query ? `No reviews match “${query}”.` : "No reviews in this group."}
+                            onClear={() => {
+                                setQuery("");
+                                setFilter("all");
+                            }}
+                        />
+                    </div>
                 ) : (
-                    <ul className="grid gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                    <ul className={GRID}>
                         {filtered.map((review) => (
-                            <ReviewCard
-                                key={review._id}
-                                review={review}
-                                onEdit={setEditing}
-                                onDelete={handleDelete}
-                                onPlay={setPlaying}
-                            />
+                            <ReviewCard key={review._id} review={review} onEdit={setEditing} onDelete={handleDelete} onPlay={setPlaying} />
                         ))}
                     </ul>
                 )}
             </div>
 
             {playing && <VideoPlayerDialog review={playing} onClose={closePlayer} />}
-            {editing && <ReviewDialog initial={editing} onClose={closeDialog} onSaved={handleSaved} />}
+            {editing && <ReviewDialog initial={editing} onClose={closeDialog} onSaved={handleSaved} onToast={setToast} />}
             <Snackbar toast={toast} onClose={closeToast} />
         </div>
     );

@@ -61,7 +61,7 @@ const PaymentRequestSchema = new mongoose.Schema(
         userId: { type: String, default: null, index: true },
 
         // "AR-00012": shown on invoices and in both panels
-        invoiceNumber: { type: String, default: null, index: true },
+        invoiceNumber: { type: String, default: null },
         // "new" = first order from checkout, "renewal" = next period of an existing subscription
         kind: { type: String, enum: ["new", "renewal"], default: "new" },
         renewsSubscriptionId: { type: mongoose.Schema.Types.ObjectId, default: null, index: true },
@@ -73,13 +73,48 @@ const PaymentRequestSchema = new mongoose.Schema(
         // The customer already had a dashboard login when this was marked Paid
         existingAccount: { type: Boolean, default: false },
         accessEmails: { type: [AccessEmailSchema], default: [] },
+        // One id per checkout attempt from the browser: a retry or double-click returns the order already saved
+        checkoutKey: { type: String, default: undefined },
     },
-    { timestamps: true, collection: "paymentrequests" }
+    // Indexes are created by scripts/migrate-billing-indexes.mjs, never automatically against the live database
+    { timestamps: true, collection: "paymentrequests", autoIndex: false }
 );
 
 PaymentRequestSchema.index({ createdAt: -1 });
 // Customer dashboard looks requests up by email
 PaymentRequestSchema.index({ email: 1 });
+
+// Statuses of a request that is still waiting for payment
+export const OPEN_STATUSES = ["new", "link_sent"];
+
+// Integrity constraints enforced by MongoDB. The partial filters keep paid and cancelled history out of them.
+export const INDEX_NAMES = {
+    invoiceNumber: "invoiceNumber_unique",
+    openOrder: "one_open_order_per_plan",
+    openRenewal: "one_open_renewal_per_subscription",
+    checkoutKey: "checkoutKey_unique",
+};
+// Every invoice number is used once
+PaymentRequestSchema.index({ invoiceNumber: 1 }, { name: INDEX_NAMES.invoiceNumber, unique: true, partialFilterExpression: { invoiceNumber: { $type: "string" } } });
+// One unpaid first order per customer email and subscription plan (packages can be bought again)
+PaymentRequestSchema.index(
+    { email: 1, itemId: 1 },
+    { name: INDEX_NAMES.openOrder, unique: true, partialFilterExpression: { kind: "new", itemType: "subscription", status: { $in: OPEN_STATUSES } } }
+);
+// One unpaid renewal invoice per subscription (other subscriptions of the same customer stay independent)
+PaymentRequestSchema.index(
+    { renewsSubscriptionId: 1 },
+    { name: INDEX_NAMES.openRenewal, unique: true, partialFilterExpression: { kind: "renewal", status: { $in: OPEN_STATUSES } } }
+);
+PaymentRequestSchema.index({ checkoutKey: 1 }, { name: INDEX_NAMES.checkoutKey, unique: true, partialFilterExpression: { checkoutKey: { $type: "string" } } });
+
+// MongoDB duplicate-key error, optionally for one named index
+export const isDuplicateKey = (err, indexName) =>
+    err?.code === 11000 && (!indexName || String(err.message || "").includes(indexName) || Object.keys(err.keyPattern || {}).join(",") === indexKeyOf(indexName));
+const indexKeyOf = (name) => {
+    const found = PaymentRequestSchema.indexes().find(([, opts]) => opts.name === name);
+    return found ? Object.keys(found[0]).join(",") : "";
+};
 
 // In dev, hot reload keeps the old compiled model, so schema edits would be ignored
 if (process.env.NODE_ENV !== "production") delete mongoose.models.PaymentRequest;

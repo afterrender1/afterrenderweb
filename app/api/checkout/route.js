@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import nodemailer from "nodemailer";
+import { createTransport } from "@/app/lib/mailer";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/checkout";
 import { SITE_URL } from "@/app/lib/seo";
 import { getCustomerSession } from "@/app/lib/auth";
-import { getCheckoutAccount, findCheckoutConflict } from "@/app/lib/checkoutAccount";
+import { getCheckoutAccount, findCheckoutConflict, pendingOrderConflict } from "@/app/lib/checkoutAccount";
 
 export const dynamic = "force-dynamic";
 
@@ -133,47 +133,47 @@ function buildEmail(customer, item, createdAt) {
     };
 }
 
+// The browser sends one random id per checkout attempt (crypto.randomUUID)
+const CHECKOUT_KEY_RE = /^[A-Za-z0-9-]{16,64}$/;
+
+const fail = (status, error, extra) => NextResponse.json({ success: false, error, ...extra }, { status });
+// Something we need is down: never place (or pretend to place) an order without it
+const unavailable = () => fail(503, "We couldn't place your order right now. Please try again in a moment.");
+
 export async function POST(req) {
     let body;
     try {
         body = await req.json();
     } catch {
-        return NextResponse.json({ success: false, error: "Invalid request" }, { status: 400 });
+        return fail(400, "Invalid request");
     }
 
-    // Signed-in customer: name, email and phone always come from their account, whatever the browser sent
-    const session = await getCustomerSession(req.headers);
+    // Signed-in customer: name, email and phone always come from their account, whatever the browser sent.
+    // If the account can't be loaded, stop: continuing as a guest would let the browser choose the email.
     let account = null;
-    if (session) {
-        try {
-            account = await getCheckoutAccount(session);
-        } catch (err) {
-            console.error("Checkout: failed to load the signed-in account:", err);
-        }
+    try {
+        const session = await getCustomerSession(req.headers);
+        if (session) account = await getCheckoutAccount(session);
+    } catch (err) {
+        console.error("Checkout: failed to load the signed-in account:", err);
+        return unavailable();
     }
 
     // Bot checks: the hidden field was filled, or the form went out faster than a person can fill it.
     // A person who somehow trips one gets an error to retry, never a fake success (that used to lose real orders).
     const tooFast = !account && typeof body?.elapsed === "number" && body.elapsed < 1000;
     if (body?.ar_check || tooFast) {
-        return NextResponse.json({ success: false, error: "We couldn't place your order. Please refresh the page and try again." }, { status: 400 });
+        return fail(400, "We couldn't place your order. Please refresh the page and try again.");
     }
 
     const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
-    if (rateLimited(ip)) {
-        return NextResponse.json(
-            { success: false, error: "Too many requests. Please try again in a few minutes." },
-            { status: 429 }
-        );
-    }
+    if (rateLimited(ip)) return fail(429, "Too many requests. Please try again in a few minutes.");
 
     const input = account
         ? { ...body, firstName: account.firstName || body.firstName, lastName: account.lastName || body.lastName, email: account.email, phone: account.phone || body.phone }
         : body;
     const { data: customer, errors } = validateCustomer(input);
-    if (Object.keys(errors).length) {
-        return NextResponse.json({ success: false, error: "Please check the highlighted fields.", errors }, { status: 400 });
-    }
+    if (Object.keys(errors).length) return fail(400, "Please check the highlighted fields.", { errors });
 
     // Price is always recalculated here from the live event, never taken from the browser
     const event = await getActiveEvent();
@@ -181,27 +181,54 @@ export async function POST(req) {
         { plan: String(body?.plan ?? ""), period: String(body?.period ?? "") },
         { prices: event?.prices, discountPercent: event?.offer?.discountPercent }
     );
-    if (!item) {
-        return NextResponse.json({ success: false, error: "This plan is no longer available." }, { status: 400 });
-    }
+    if (!item) return fail(400, "This plan is no longer available.");
 
-    // One subscription per plan: an active plan is renewed from the dashboard, a pending order is paid by its invoice
-    try {
-        const conflict = await findCheckoutConflict({ email: customer.email, userId: account?.userId }, item);
-        if (conflict) return NextResponse.json({ success: false, error: conflict.message, conflict }, { status: 409 });
-    } catch (err) {
-        console.error("Checkout: conflict check failed:", err);
-    }
+    const checkoutKey = CHECKOUT_KEY_RE.test(String(body?.checkoutKey ?? "")) ? String(body.checkoutKey) : null;
+    const success = () => NextResponse.json({ success: true, item, firstName: customer.firstName, email: customer.email });
 
-    const createdAt = new Date();
-
-    // 1) Save to admin → Payment requests
-    let purchase = null;
+    let PaymentRequest, nextInvoiceNumber, isDuplicateKey, INDEX_NAMES;
     try {
         const { default: dbConnect } = await import("@/app/lib/db");
-        const { default: PaymentRequest } = await import("@/app/models/PaymentRequest");
-        const { nextInvoiceNumber } = await import("@/app/lib/billing");
+        ({ default: PaymentRequest, isDuplicateKey, INDEX_NAMES } = await import("@/app/models/PaymentRequest"));
+        ({ nextInvoiceNumber } = await import("@/app/lib/billing"));
         await dbConnect();
+    } catch (err) {
+        console.error("Checkout: database unavailable:", err);
+        return unavailable();
+    }
+
+    // A retry of an attempt that was already saved (double-click, lost response): same answer, no second order
+    const replay = async () => {
+        const saved = await PaymentRequest.findOne({ checkoutKey }).select("email itemId periodId").lean();
+        if (!saved) return null;
+        const same = saved.email === customer.email && saved.itemId === item.id && (saved.periodId || null) === (item.periodId || null);
+        return same ? success() : fail(409, "Please refresh the page and try again.");
+    };
+    // An identical attempt saved a moment ago (by a concurrent retry) is a success, not a conflict
+    const pendingConflict = async (conflict) => (checkoutKey && (await replay().catch(() => null))) || fail(409, conflict.message, { conflict });
+    if (checkoutKey) {
+        try {
+            const replayed = await replay();
+            if (replayed) return replayed;
+        } catch (err) {
+            console.error("Checkout: retry lookup failed:", err);
+            return unavailable();
+        }
+    }
+
+    // One subscription per plan: an active plan is renewed from the dashboard, a pending order is paid by its invoice.
+    // If this check can't run, checkout stops (the database also refuses a second open order for the same plan).
+    try {
+        const conflict = await findCheckoutConflict({ email: customer.email, userId: account?.userId }, item);
+        if (conflict) return conflict.type === "pending_order" ? await pendingConflict(conflict) : fail(409, conflict.message, { conflict });
+    } catch (err) {
+        console.error("Checkout: conflict check failed:", err);
+        return unavailable();
+    }
+
+    // 1) Save to admin → Payment requests. Success is only ever reported for an order that was saved.
+    let purchase;
+    try {
         purchase = await PaymentRequest.create({
             ...customer,
             userId: account?.userId || null,
@@ -217,20 +244,27 @@ export async function POST(req) {
             discountPercent: item.discountPercent,
             unitPrice: item.unitPrice,
             total: item.total,
+            ...(checkoutKey ? { checkoutKey } : {}),
         });
     } catch (err) {
+        // Lost a race with an identical request: answer like the one that won. MongoDB reports only one of the
+        // violated indexes, so a retry of a saved attempt may surface as either the key or the open-order index.
+        if (isDuplicateKey(err, INDEX_NAMES.checkoutKey) || isDuplicateKey(err, INDEX_NAMES.openOrder)) {
+            return pendingConflict(pendingOrderConflict(item));
+        }
         console.error("Checkout: failed to save payment request:", err);
+        return unavailable();
     }
 
-    // 2) Notify the team by email
-    let emailSent = false;
+    // 2) Notify the team by email. The order is already saved: a failed email is recorded (emailSent stays false,
+    // the admin panel flags it) and the customer still gets their confirmation screen.
     try {
         if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) throw new Error("EMAIL_USER / EMAIL_PASS not set");
-        const transporter = nodemailer.createTransport({
+        const transporter = createTransport({
             service: "gmail",
             auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
         });
-        const { subject, html, text } = buildEmail(customer, item, purchase?.createdAt || createdAt);
+        const { subject, html, text } = buildEmail(customer, item, purchase.createdAt || new Date());
         await transporter.sendMail({
             from: `"AfterRender Checkout" <${process.env.EMAIL_USER}>`,
             to: process.env.RECEIVER_EMAIL || process.env.EMAIL_USER,
@@ -239,25 +273,14 @@ export async function POST(req) {
             html,
             text,
         });
-        emailSent = true;
-    } catch (err) {
-        console.error("Checkout: failed to send notification email:", err);
-    }
-
-    if (!purchase && !emailSent) {
-        return NextResponse.json(
-            { success: false, error: "We couldn't submit your order right now. Please try again in a moment." },
-            { status: 500 }
-        );
-    }
-
-    if (purchase && emailSent) {
         try {
             await purchase.updateOne({ emailSent: true });
         } catch (err) {
             console.error("Checkout: failed to flag emailSent:", err);
         }
+    } catch (err) {
+        console.error("Checkout: failed to send notification email:", err);
     }
 
-    return NextResponse.json({ success: true, item, firstName: customer.firstName, email: customer.email });
+    return success();
 }

@@ -33,9 +33,9 @@ export const ColorField = ({ label, value, onChange }) => {
     return (
         <div>
             <label className={labelClass}>{label}</label>
-            <div className="flex items-center h-10 sm:h-9 rounded-md border border-stone-200 bg-white hover:border-stone-300 focus-within:border-stone-400 focus-within:ring-2 focus-within:ring-stone-900/10 transition-colors overflow-hidden">
-                <label className="relative w-10 sm:w-9 h-full shrink-0 border-r border-stone-200 cursor-pointer">
-                    <span className="absolute inset-1.5 rounded border border-black/10" style={{ backgroundColor: value }} />
+            <div className="flex items-center h-10 rounded-lg border border-stone-200 bg-white hover:border-stone-300 focus-within:border-stone-400 focus-within:ring-2 focus-within:ring-stone-900/10 transition-colors overflow-hidden">
+                <label className="relative w-10 h-full shrink-0 border-r border-stone-200 cursor-pointer">
+                    <span className="absolute inset-1.5 rounded-md border border-black/10" style={{ backgroundColor: value }} />
                     <input
                         type="color"
                         value={value}
@@ -89,7 +89,7 @@ const PaletteChip = ({ palette, active, onApply, onDelete, deleting }) => (
         <button
             type="button"
             onClick={() => onApply(palette.style)}
-            className={`flex items-center gap-2 h-9 max-w-full pl-1.5 pr-3 rounded-md border text-xs transition-colors cursor-pointer ${
+            className={`flex items-center gap-2 h-9 max-w-full pl-1.5 pr-3 rounded-lg border text-xs transition-colors cursor-pointer ${
                 active
                     ? "border-stone-900 bg-stone-100 text-stone-900 font-medium"
                     : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
@@ -299,16 +299,16 @@ const AnnouncementStyleEditor = ({ value, onChange }) => {
 
             <div>
                 <label className={labelClass}>Background</label>
-                <div className="inline-flex p-1 rounded-lg bg-stone-100">
+                <div className="inline-flex p-0.5 rounded-lg border border-stone-200 bg-stone-50">
                     {["solid", "gradient"].map((type) => (
                         <button
                             key={type}
                             type="button"
                             onClick={() => set("bgType")(type)}
-                            className={`h-8 px-3.5 rounded-md text-sm capitalize transition cursor-pointer ${
+                            className={`h-8 px-4 rounded-md text-sm font-semibold capitalize transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
                                 style.bgType === type
-                                    ? "bg-white text-stone-900 font-medium shadow-sm"
-                                    : "text-stone-600 hover:text-stone-900"
+                                    ? "bg-white text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.08)] ring-1 ring-stone-200"
+                                    : "text-stone-500 hover:text-stone-900"
                             }`}
                         >
                             {type}
@@ -328,7 +328,7 @@ const AnnouncementStyleEditor = ({ value, onChange }) => {
                         <button
                             type="button"
                             onClick={() => onChange({ ...style, gradientFrom: style.gradientTo, gradientTo: style.gradientFrom })}
-                            className={`${iconBtn} h-10 sm:h-9 w-full sm:w-9`}
+                            className={`${iconBtn} h-10 w-full sm:w-10`}
                             aria-label="Swap gradient colors"
                             title="Swap"
                         >

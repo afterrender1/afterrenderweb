@@ -1,4 +1,6 @@
+import Image from "next/image";
 import { requireSession } from "@/app/lib/session";
+import { avatarSrc } from "@/app/lib/cloudinaryUrl";
 
 const initialsOf = (name, email) =>
     (String(name || "")
@@ -12,11 +14,16 @@ const initialsOf = (name, email) =>
 // Signed-in customer at the bottom of the sidebar (streams in behind a Suspense boundary)
 export default async function SidebarUser() {
     const { user } = await requireSession();
+    const photo = avatarSrc(user.image);
     return (
         <div className="flex items-center gap-3 px-2 py-1.5">
-            <span className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-white/15 text-[13px] font-semibold text-white ring-1 ring-inset ring-white/10">
-                {initialsOf(user.name, user.email)}
-            </span>
+            {photo ? (
+                <Image src={photo} alt="" width={36} height={36} className="w-9 h-9 shrink-0 rounded-full object-cover ring-1 ring-white/15" />
+            ) : (
+                <span className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-white/15 text-[13px] font-semibold text-white ring-1 ring-inset ring-white/10">
+                    {initialsOf(user.name, user.email)}
+                </span>
+            )}
             <div className="min-w-0">
                 <p className="truncate text-[13.5px] font-semibold text-white">{user.name || "Your account"}</p>
                 <p className="truncate text-[12px] text-white/55" title={user.email}>
