@@ -15,6 +15,13 @@ export const SERVICES = [
     image: "/images/ai-avatars-images/video-edit.webp",
   },
   {
+    href: "/UGC-Videos",
+    title: "UGC Videos",
+    description: "Scroll-stopping UGC ads for TikTok and Meta.",
+    // Square still from one of our short-form edits (Cloudinary)
+    image: "https://res.cloudinary.com/dlurrugno/video/upload/so_1,w_96,h_96,c_fill,g_auto,q_auto/v1789471770/Gage_reel_1_qeemre.jpg",
+  },
+  {
     href: "/website",
     title: "Website",
     description: "Fast, custom and SEO-ready websites that win clients.",

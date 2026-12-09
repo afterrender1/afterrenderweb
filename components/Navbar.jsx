@@ -31,6 +31,7 @@ export default function Navbar({ hideHiring = false, logo = null } = {}) {
     pathname === "/our-work" ||
     pathname === "/about-us" ||
     pathname === "/real-estate" ||
+    pathname === "/UGC-Videos" ||
     pathname === "/website" ||
     pathname === "/ai-avatars" ||
     pathname === "/privacy-policy" ||

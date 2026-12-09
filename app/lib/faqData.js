@@ -117,6 +117,45 @@ export const REAL_ESTATE_FAQS = [
   },
 ];
 
+// /UGC-Videos FAQ (components/UgcFAQ.jsx)
+export const UGC_FAQS = [
+  {
+    question: "What is a UGC video ad?",
+    answer:
+      "UGC (user-generated content) ads are short, natural-looking videos in the style of a real customer or creator talking about your product. They feel native on TikTok, Reels and Shorts, which is why they often outperform polished brand ads.",
+  },
+  {
+    question: "What do I need to send you?",
+    answer:
+      "Just a product photo or a link to your website, store page or app listing. We take it from there: the angles, hooks, scripts, creator style and editing are all handled by our team.",
+  },
+  {
+    question: "Which platforms are the videos made for?",
+    answer:
+      "Every video is delivered vertical (9:16), ready for TikTok, Instagram Reels, YouTube Shorts and Facebook. Need a different size for feed placements? Mention it on the call.",
+  },
+  {
+    question: "Can I run these videos as paid ads on TikTok and Meta?",
+    answer:
+      "Yes. The videos are made for paid campaigns on TikTok and Meta, and you can post them on your organic channels too.",
+  },
+  {
+    question: "How long does delivery take?",
+    answer:
+      "It depends on the package and how many videos you order. We confirm your delivery date on the call, before any work starts.",
+  },
+  {
+    question: "Can I ask for changes?",
+    answer:
+      "Of course. Every package includes revision rounds, so if a hook, line or cut doesn't feel right, tell us and we'll fix it.",
+  },
+  {
+    question: "How do I get started?",
+    answer:
+      "Pick a package and book a quick call. We'll go over your product, audience and goals, then get to work on your first videos.",
+  },
+];
+
 // /applynow FAQ
 export const APPLY_FAQS = [
   {

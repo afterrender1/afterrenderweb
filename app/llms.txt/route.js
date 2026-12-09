@@ -47,6 +47,7 @@ AfterRender is a remote video editing and creative agency serving creators, coac
 - [On Demand pricing](${SITE_URL}/pricing/on-demand): pay-per-project packages
 - [Our Work](${SITE_URL}/our-work): video editing portfolio
 - [Real Estate video](${SITE_URL}/real-estate): done-for-you video content for local businesses
+- [UGC Videos](${SITE_URL}/UGC-Videos): UGC video ads for TikTok and Meta
 - [AI Avatars](${SITE_URL}/ai-avatars): AI avatar video service
 - [Website design](${SITE_URL}/website): website design and development
 - [About](${SITE_URL}/about-us)

@@ -13,6 +13,7 @@ const STATIC_PAGES = [
     { path: "/pricing/on-demand", changeFrequency: "weekly", priority: 0.9 },
     { path: "/our-work", changeFrequency: "weekly", priority: 0.8 },
     // /real-estate is intentionally left out of the sitemap
+    { path: "/UGC-Videos", changeFrequency: "monthly", priority: 0.8 },
     { path: "/website", changeFrequency: "monthly", priority: 0.8 },
     { path: "/ai-avatars", changeFrequency: "monthly", priority: 0.8 },
     { path: "/about-us", changeFrequency: "monthly", priority: 0.7 },
