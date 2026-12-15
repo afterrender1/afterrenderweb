@@ -3,6 +3,7 @@ import WebsiteHero from "@/components/WebsiteHero";
 import WebsiteSections from "@/components/WebsiteSections";
 import WebsitePortfolio from "@/components/WebsitePortfolio";
 import WebsiteIntroVideo from "@/components/WebsiteIntroVideo";
+import { ALLOW_INTRO_VIDEO } from "@/app/lib/mediaPolicy";
 import WebsiteVideoTestimonials from "@/components/WebsiteVideoTestimonials";
 import Footer from "@/components/Footer";
 import React from "react";
@@ -75,7 +76,8 @@ const WebsitePage = async () => {
           faqJsonLd(WEBSITE_FAQS, "/website")
         )}
       />
-      {isHalloweenEvent(event) && <WebsiteIntroVideo src={HALLOWEEN_INTRO_URL} mobileSrc={HALLOWEEN_INTRO_MOBILE_URL} />}
+      {/* Plays by itself, so only when explicitly approved (NEXT_PUBLIC_ALLOW_INTRO_VIDEO=on) */}
+      {ALLOW_INTRO_VIDEO && isHalloweenEvent(event) && <WebsiteIntroVideo src={HALLOWEEN_INTRO_URL} mobileSrc={HALLOWEEN_INTRO_MOBILE_URL} />}
       <Navbar />
       <WebsiteHero
         backgroundUrl={event?.backgroundUrl}

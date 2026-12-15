@@ -30,6 +30,7 @@ import {
     MonitorSmartphone,
 } from "lucide-react";
 import { Skeleton, EmptyState, Panel, Chip, Avatar, secondaryBtn, friendlyError } from "./ui";
+import CloudinaryUsageCard from "./CloudinaryUsageCard";
 import { useDashboard, usePaymentRequests, useUsers, useRenewals, useUserPhotos } from "./hooks";
 import { RequestStatus, STATUS_LABEL } from "./detail";
 import { formatRelative } from "./shared";
@@ -588,6 +589,8 @@ const Dashboard = () => {
     return (
         <>
             {header}
+
+            <CloudinaryUsageCard />
 
             {error && (
                 <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">

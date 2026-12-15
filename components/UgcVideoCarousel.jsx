@@ -3,14 +3,13 @@
 // Continuous, auto-playing row of vertical videos under the /UGC-Videos hero. The card nearest the
 // centre grows a little, so the row reads like a carousel while it drifts.
 // Light: transform-only animation from one requestAnimationFrame loop (positions are pure maths,
-// no layout reads per frame), tiny Cloudinary clips that only play while on screen (LoopVideo),
+// no layout reads per frame), static still frames (no video is downloaded),
 // everything stops while the section is off screen or the tab is hidden, eases to a stop on hover,
 // and stays still for prefers-reduced-motion.
 import React, { useEffect, useRef } from "react";
-import LoopVideo from "./LoopVideo";
+import VideoThumbnail from "./VideoThumbnail";
 
 const CLOUDINARY_VIDEO = "https://res.cloudinary.com/dlurrugno/video/upload";
-const CLIP = "du_8,q_auto:low,w_320,c_limit,vc_h264,ac_none";
 const POSTER = "so_0,w_320,c_limit,q_auto";
 
 // Vertical edits already on the site (Our Work)
@@ -171,8 +170,7 @@ export default function UgcVideoCarousel() {
                 aria-hidden={copy || undefined}
                 className="relative w-[136px] min-[420px]:w-[150px] sm:w-[178px] lg:w-[196px] aspect-[9/16] shrink-0 overflow-hidden rounded-[18px] border-[3px] border-white bg-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_16px_34px_-18px_rgba(16,24,40,0.4)] origin-center"
               >
-                <LoopVideo
-                  src={`${CLOUDINARY_VIDEO}/${CLIP}/${id}.mp4`}
+                <VideoThumbnail
                   poster={`${CLOUDINARY_VIDEO}/${POSTER}/${id}.jpg`}
                   label={copy ? undefined : `UGC-style video example ${i + 1}`}
                   className="absolute inset-0 h-full w-full object-cover pointer-events-none"

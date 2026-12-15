@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Play } from "lucide-react";
+import PlaybackVideo from "@/components/PlaybackVideo";
 
 // Long-form edits already on the site (same files and posters as Our Work → Long form edits).
 // Same coverflow as the shorts, in 16:9. Nothing autoplays: the centre card shows its poster until play is pressed.
@@ -76,7 +77,7 @@ export default function LongFormShowcase() {
             }}
           >
             {isActive && playing ? (
-              <video
+              <PlaybackVideo
                 src={v.src}
                 poster={v.poster}
                 controls

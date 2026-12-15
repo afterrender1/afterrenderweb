@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
 import { Play, Pause, ChevronLeft, ChevronRight } from "lucide-react";
+import PlaybackVideo from "@/components/PlaybackVideo";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -106,7 +107,7 @@ const VideoCard = ({ item, uniqueKey, currentPlayingKey, onTogglePlay }) => {
 
       {/* Video is only mounted after the visitor taps play */}
       {isPlaying && (
-        <video
+        <PlaybackVideo
           src={item.videoUrl}
           autoPlay
           loop

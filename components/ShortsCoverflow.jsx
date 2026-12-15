@@ -2,12 +2,10 @@
 
 import React, { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import LoopVideo from "./LoopVideo";
+import VideoThumbnail from "./VideoThumbnail";
 
-// Light Cloudinary versions (360px, low quality, H.264, no audio) so they start fast, like the other reel sections
+// Still frame of each short (no video is downloaded on this section)
 const CLOUDINARY_VIDEO = "https://res.cloudinary.com/dlurrugno/video/upload";
-const LIGHT_VIDEO = "q_auto:low,w_360,c_limit,vc_h264,ac_none";
-const videoSrc = (id) => `${CLOUDINARY_VIDEO}/${LIGHT_VIDEO}/${id}.mp4`;
 const posterSrc = (id) => `${CLOUDINARY_VIDEO}/so_0,w_360,c_limit,q_auto/${id}.jpg`;
 
 // Short-form edits already on the site
@@ -79,7 +77,7 @@ export default function ShortsCoverflow() {
               zIndex: st.z,
             }}
           >
-            <LoopVideo src={videoSrc(s.id)} poster={posterSrc(s.id)} label={s.label} className="absolute inset-0 h-full w-full object-cover pointer-events-none" />
+            <VideoThumbnail poster={posterSrc(s.id)} label={s.label} className="absolute inset-0 h-full w-full object-cover pointer-events-none" />
           </button>
         );
       })}

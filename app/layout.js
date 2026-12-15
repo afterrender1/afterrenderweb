@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import CrispChat from "@/components/CrispChat";
 import LazyFloatingChat from "@/components/LazyFloatingChat";
 import DeferredAnalytics from "@/components/DeferredAnalytics";
+import MediaGuard from "@/components/MediaGuard";
 import JsonLd from "@/components/JsonLd";
 import { Poppins, Montserrat, Michroma, Space_Grotesk, Plus_Jakarta_Sans } from "@/app/lib/fonts";
 import {
@@ -140,6 +141,8 @@ export default function RootLayout({ children }) {
         <Analytics />
         {children}
         <LazyFloatingChat />
+        {/* One video at a time, release removed players, media protection mode */}
+        <MediaGuard />
       </body>
     </html>
   );

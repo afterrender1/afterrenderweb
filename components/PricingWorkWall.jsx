@@ -4,20 +4,18 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Plus_Jakarta_Sans } from "@/app/lib/fonts";
-import LoopVideo from "./LoopVideo";
+import VideoThumbnail from "./VideoThumbnail";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
 });
 
-// Light 8-second loops straight from Cloudinary (all from Our Work), so nine videos can
-// play at once even on slow connections: low quality, H.264, no audio.
-// ~70–330 KB each instead of the 20–95 MB originals.
+// Still frames of edits from Our Work (no video is downloaded on this page section).
 const CLOUDINARY_VIDEO = "https://res.cloudinary.com/dlurrugno/video/upload";
 const CLIP = {
-  portrait: { video: "du_8,q_auto:low,w_288,c_limit,vc_h264,ac_none", poster: "so_0,w_288,c_limit,q_auto" },
-  landscape: { video: "du_8,q_auto:low,w_512,c_limit,vc_h264,ac_none", poster: "so_0,w_512,c_limit,q_auto" },
+  portrait: { poster: "so_0,w_288,c_limit,q_auto" },
+  landscape: { poster: "so_0,w_512,c_limit,q_auto" },
 };
 
 const VIDEOS = {
@@ -38,8 +36,7 @@ const Tile = ({ video, aspect }) => {
     <div
       className={`relative w-full overflow-hidden rounded-xl sm:rounded-2xl bg-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_14px_32px_-16px_rgba(16,24,40,0.3)] ${aspect}`}
     >
-      <LoopVideo
-        src={`${CLOUDINARY_VIDEO}/${clip.video}/${video.id}.mp4`}
+      <VideoThumbnail
         poster={`${CLOUDINARY_VIDEO}/${clip.poster}/${video.id}.jpg`}
         label={video.label}
         className="absolute inset-0 h-full w-full object-cover"

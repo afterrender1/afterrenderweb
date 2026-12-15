@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
-import LoopVideo from "./LoopVideo";
+import VideoThumbnail from "./VideoThumbnail";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -15,13 +15,8 @@ const playfair = Playfair_Display({
   weight: ["400", "600", "700"],
 });
 
-// Light versions straight from Cloudinary so the reels start almost instantly:
-// 360px wide, low quality, H.264 (plays everywhere), audio stripped (they play muted).
-// ~0.6–1.4 MB each instead of the 30–80 MB originals.
+// Still frame of each reel (no video is downloaded on this section)
 const CLOUDINARY_VIDEO = "https://res.cloudinary.com/dlurrugno/video/upload";
-const LIGHT_VIDEO = "q_auto:low,w_360,c_limit,vc_h264,ac_none";
-const videoSrc = (id) => `${CLOUDINARY_VIDEO}/${LIGHT_VIDEO}/${id}.mp4`;
-// First frame as a ~20 KB poster, shown until the video is playing
 const posterSrc = (id) => `${CLOUDINARY_VIDEO}/so_0,w_360,c_limit,q_auto/${id}.jpg`;
 
 // Staggered layout like the reference: mixed card sizes, some dropped lower.
@@ -83,8 +78,7 @@ const ReelEditingStyles = () => {
               key={reel.id}
               className={`relative aspect-[9/16] min-w-0 overflow-hidden rounded-2xl sm:rounded-[18px] bg-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_16px_36px_-16px_rgba(16,24,40,0.3)] ${reel.layout}`}
             >
-              <LoopVideo
-                src={videoSrc(reel.id)}
+              <VideoThumbnail
                 poster={posterSrc(reel.id)}
                 label={`${reel.label} reel`}
                 className="absolute inset-0 h-full w-full object-cover"

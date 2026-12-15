@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { Urbanist, Playfair_Display } from "@/app/lib/fonts";
 import { Play, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { cloudinaryVideoPoster } from "@/app/lib/cloudinaryUrl";
+import PlaybackVideo from "@/components/PlaybackVideo";
 
 const urbanist = Urbanist({
   subsets: ["latin"],
@@ -61,6 +63,8 @@ const SkeletonCard = ({ isLight = false }) => (
 
 const VideoCard = ({ item, index, onOpenModal, isLight = false }) => {
   const [posterLoaded, setPosterLoaded] = useState(false);
+  // No poster uploaded: the video's first frame (Cloudinary still), never the video itself
+  const thumb = item.poster || cloudinaryVideoPoster(item.videoUrl, 480);
 
   return (
     <button
@@ -72,32 +76,22 @@ const VideoCard = ({ item, index, onOpenModal, isLight = false }) => {
       }`}
     >
       {/* Skeleton shown until the poster has loaded */}
-      {item.poster && !posterLoaded && (
+      {thumb && !posterLoaded && (
         <div
           aria-hidden="true"
           className={`absolute inset-0 animate-pulse ${isLight ? "bg-black/[0.07]" : "bg-white/[0.07]"}`}
         />
       )}
 
-      {/* Poster Image or preview */}
-      {item.poster ? (
+      {/* Poster image (the video only loads in the player, after a click) */}
+      {thumb && (
         <Image
-          src={item.poster}
+          src={thumb}
           alt={item.clientName?.trim() ? `Video testimonial from ${item.clientName}` : "Client video testimonial"}
           fill
           sizes="(max-width: 640px) 168px, (max-width: 768px) 200px, 230px"
           onLoad={() => setPosterLoaded(true)}
           className={`object-cover transition-opacity duration-300 ${posterLoaded ? "opacity-100" : "opacity-0"}`}
-        />
-      ) : (
-        <video
-          src={item.videoUrl}
-          preload="metadata"
-          playsInline
-          muted
-          controlsList="nodownload"
-          onContextMenu={(e) => e.preventDefault()}
-          className="absolute inset-0 w-full h-full object-cover"
         />
       )}
 
@@ -580,7 +574,7 @@ const ShortVideoClientTestimonials = ({ isLight = false, initialVideos = null, p
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <video
+                  <PlaybackVideo
                     key={activeVideo.videoUrl}
                     src={activeVideo.videoUrl}
                     autoPlay

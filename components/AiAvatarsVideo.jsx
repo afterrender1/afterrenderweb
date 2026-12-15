@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { Play } from "lucide-react";
+import ClickToPlayVideo from "./ClickToPlayVideo";
+import { cloudinaryVideoPoster } from "@/app/lib/cloudinaryUrl";
 
 // Pulls the 11-char video id out of any YouTube link or embed code
 // (watch?v=, youtu.be/, /embed/, /shorts/, or a full <iframe> snippet).
@@ -12,7 +14,8 @@ const getYouTubeId = (url = "") => {
   return match ? match[1] : "";
 };
 
-// Direct files use the native video player. YouTube loads its iframe only on click.
+// Direct files: a still frame with a play button; the file loads only on click (ClickToPlayVideo).
+// YouTube loads its iframe only on click.
 const AiAvatarsVideo = ({ url, title = "AI Avatars video", poster }) => {
   const source = typeof url === "string" ? url.trim() : "";
   const videoId = getYouTubeId(source);
@@ -25,22 +28,15 @@ const AiAvatarsVideo = ({ url, title = "AI Avatars video", poster }) => {
     <div className="relative w-full rounded-2xl sm:rounded-[22px] bg-white p-1.5 sm:p-2 border border-zinc-200 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_24px_50px_-20px_rgba(15,23,42,0.28)]">
       <div className="relative aspect-video w-full overflow-hidden rounded-xl sm:rounded-2xl bg-zinc-900">
         {!videoId ? (
-          <video
+          <ClickToPlayVideo
             key={source}
             src={source}
-            poster={poster}
-            autoPlay
-            controls
-            playsInline
-            controlsList="nodownload"
+            poster={poster || cloudinaryVideoPoster(source, 1280)}
+            posterSizes="(min-width: 1024px) 896px, 100vw"
             loop
-            muted
-            preload="metadata"
-            aria-label={title}
-            className="absolute inset-0 h-full w-full bg-black object-contain"
-          >
-            Your browser does not support video playback. <a href={source}>Open video</a>.
-          </video>
+            title={title}
+            className="absolute inset-0 h-full w-full"
+          />
         ) : playing ? (
           <iframe
             src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1`}

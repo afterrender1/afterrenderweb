@@ -3,12 +3,15 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { Play } from "lucide-react";
-import { cloudinaryImage } from "@/app/lib/cloudinaryUrl";
+import { cloudinaryVideoPoster, isCloudinaryUrl } from "@/app/lib/cloudinaryUrl";
 import { isYouTubeUrl, getYouTubeEmbedUrl } from "@/app/lib/video";
 import { SectionTag, SectionHeader } from "./WebsiteSections";
+import PlaybackVideo from "@/components/PlaybackVideo";
 
 const ReviewCard = ({ item, isPlaying, onPlay }) => {
   const name = item.clientName?.trim() || item.role;
+  // No poster uploaded: the video's first frame (Cloudinary still), never the video itself
+  const thumb = item.poster || cloudinaryVideoPoster(item.videoUrl, 600);
 
   return (
     <div className="relative w-[150px] min-[400px]:w-[165px] sm:w-auto shrink-0 snap-start aspect-[9/16] rounded-xl sm:rounded-3xl overflow-hidden bg-white ring-1 ring-black/10 shadow-[0_10px_30px_rgba(0,0,0,0.06)] md:hover:-translate-y-1 transition-transform duration-300">
@@ -21,7 +24,7 @@ const ReviewCard = ({ item, isPlaying, onPlay }) => {
             className="absolute inset-0 w-full h-full bg-black"
           />
         ) : (
-          <video
+          <PlaybackVideo
             src={item.videoUrl}
             autoPlay
             controls
@@ -41,23 +44,17 @@ const ReviewCard = ({ item, isPlaying, onPlay }) => {
           aria-label={`Play video review from ${name}`}
           className="group absolute inset-0 w-full h-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#48A2FF] focus-visible:ring-inset"
         >
-          {item.poster ? (
+          {thumb ? (
             <Image
-              src={cloudinaryImage(item.poster, { width: 600 })}
+              src={thumb}
               alt={`${name}, video review`}
               fill
               sizes="(max-width: 640px) 165px, 300px"
               className="object-cover"
-              unoptimized
+              unoptimized={!isCloudinaryUrl(thumb)}
             />
           ) : (
-            <video
-              src={item.videoUrl}
-              preload="metadata"
-              muted
-              playsInline
-              className="absolute inset-0 w-full h-full object-cover"
-            />
+            <span aria-hidden="true" className="absolute inset-0 bg-gray-200" />
           )}
 
           <span className="absolute inset-0 flex items-center justify-center">

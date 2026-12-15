@@ -25,6 +25,15 @@ const nextConfig = {
   },
   images: {
     formats: ['image/avif', 'image/webp'],
+    // Optimized images (most come from Cloudinary) stay in the server's disk cache (.next/cache/images)
+    // for 30 days: Cloudinary is asked for each image + width + format once per 30 days instead of once per
+    // visitor, as long as that cache survives (it is lost if a deployment starts from a fresh checkout).
+    // Cloudinary URLs are versioned (…/v123/…), so a replaced image gets a new URL and a fresh entry.
+    minimumCacheTTL: 2592000,
+    // Hard cap for that disk cache (least recently used entries are evicted). Without it Next.js lets the
+    // cache grow to half of the free disk space, which on shared hosting could eat the storage quota.
+    // The site needs only tens of MB; an evicted image is simply fetched from Cloudinary again.
+    maximumDiskCacheSize: 500_000_000,
     remotePatterns: [
       {
         protocol: 'https',

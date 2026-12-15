@@ -4,7 +4,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Building2, Check, FileText, Megaphone, ShieldCheck, Target, UserRound } from "lucide-react";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
-import LoopVideo from "./LoopVideo";
+import VideoThumbnail from "./VideoThumbnail";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -21,7 +21,6 @@ const CLOUDINARY_VIDEO = "https://res.cloudinary.com/dlurrugno/video/upload";
 const RECORD_VIDEO = "v1789471786/Alex_short_1_agkwns";
 const DELIVER_VIDEO = "v1788183792/Matt_Short_03_jjo3qx";
 const clip = (id, width, posterAt = 0) => ({
-  src: `${CLOUDINARY_VIDEO}/du_6,q_auto:low,w_${width},c_limit,vc_h264,ac_none/${id}.mp4`,
   poster: `${CLOUDINARY_VIDEO}/so_${posterAt},w_${width},c_limit,q_auto/${id}.jpg`,
 });
 
@@ -96,7 +95,7 @@ const RecordVisual = () => (
   <Panel>
     <div className="flex h-full items-center justify-center gap-4 px-4">
       <div className={`${frame} w-[78px] aspect-[9/16] rounded-[14px]`}>
-        <LoopVideo {...clip(RECORD_VIDEO, 160)} label="A real UGC creator filming" className="absolute inset-0 h-full w-full object-cover" />
+        <VideoThumbnail {...clip(RECORD_VIDEO, 160)} label="A real UGC creator filming" className="absolute inset-0 h-full w-full object-cover" />
         <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-1.5 py-0.5 text-[8.5px] font-bold text-white">
           <span className="w-1.5 h-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" aria-hidden="true" />
           REC
@@ -128,13 +127,13 @@ const DeliverVisual = () => {
       <div className="flex h-full items-end justify-center gap-3 px-4 pb-4">
         <figure className="flex flex-col items-center gap-1.5">
           <div className={`${frame} w-[64px] aspect-[9/16] rounded-xl`}>
-            <LoopVideo {...video} label="Finished ad in 9:16" className="absolute inset-0 h-full w-full object-cover" />
+            <VideoThumbnail {...video} label="Finished ad in 9:16" className="absolute inset-0 h-full w-full object-cover" />
           </div>
           <figcaption className="text-[10px] font-bold text-gray-600">9:16</figcaption>
         </figure>
         <figure className="flex flex-col items-center gap-1.5">
           <div className={`${frame} w-[84px] aspect-[4/5] rounded-xl`}>
-            <LoopVideo {...video} label="Finished ad in 4:5" className="absolute inset-0 h-full w-full object-cover" />
+            <VideoThumbnail {...video} label="Finished ad in 4:5" className="absolute inset-0 h-full w-full object-cover" />
           </div>
           <figcaption className="text-[10px] font-bold text-gray-600">4:5</figcaption>
         </figure>

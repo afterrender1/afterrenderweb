@@ -1,20 +1,22 @@
 "use client";
 
 // Hero background for /pricing/on-demand: two arced rows of video cards drifting in opposite
-// directions (an "eye" shape). Adapted from Originkit's Eye Gallery to play videos:
+// directions (an "eye" shape). Adapted from Originkit's Eye Gallery:
 // top row = long form (landscape), bottom row = short form (portrait).
-// Fast + light: tiny 6-second, 15 fps Cloudinary clips (~30–120 KB, no audio), only cards in the middle of the screen
-// play, everything pauses while the hero is scrolled away, and nothing renders
-// until the container is measured (no hydration mismatch, no wasted downloads).
+// Decorative, so the cards are still frames (no video is downloaded). They come through next/image,
+// so visitors get them from the site's image cache; duplicated cards reuse the same image.
+// The drift pauses while the hero is scrolled away, and nothing renders until the container is
+// measured (no hydration mismatch).
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Image from "next/image";
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const CLOUDINARY_VIDEO = "https://res.cloudinary.com/dlurrugno/video/upload";
 const CLIP = {
-  long: { video: "du_6,fps_15,q_auto:low,w_320,c_limit,vc_h264,ac_none", poster: "so_0,w_320,c_limit,q_auto" },
-  short: { video: "du_6,fps_15,q_auto:low,w_200,c_limit,vc_h264,ac_none", poster: "so_0,w_200,c_limit,q_auto" },
+  long: { poster: "so_0,w_320,c_limit,q_auto" },
+  short: { poster: "so_0,w_200,c_limit,q_auto" },
 };
 
 // All from Our Work
@@ -54,14 +56,11 @@ const GAP = 28;
 const ROW_GAP = 170;
 const ARC = 0.63; // how far the rows bow apart in the middle (0–1)
 const PX_PER_SECOND = 56;
-const PLAY_ZONE = 0.12; // cards whose centre is in the outer 12% (under the edge fade) don't play
 // Kept small: big blurred shadows on ~20 moving layers are costly to composite
 const CARD_SHADOW = "0 8px 20px rgba(22, 24, 29, 0.12)";
 
 function TickerRow({ row, side, width, height, scale, running, still }) {
   const cardRefs = useRef([]);
-  const videoRefs = useRef([]);
-  const shown = useRef([]);
   // Distance travelled so far, kept across pauses so the row resumes instead of jumping back
   const travelRef = useRef(0);
 
@@ -92,24 +91,6 @@ function TickerRow({ row, side, width, height, scale, running, still }) {
   };
 
   useEffect(() => {
-    // React doesn't reliably render `muted`; browsers only autoplay muted video
-    for (const v of videoRefs.current) {
-      if (v) {
-        v.muted = true;
-        v.defaultMuted = true;
-      }
-    }
-    shown.current = [];
-
-    const setVisible = (i, visible) => {
-      if (shown.current[i] === visible) return;
-      shown.current[i] = visible;
-      const v = videoRefs.current[i];
-      if (!v) return;
-      if (visible && running) v.play()?.catch(() => {});
-      else v.pause();
-    };
-
     const sign = row.direction === "left" ? -1 : 1;
     const start = performance.now();
     const startTravel = travelRef.current;
@@ -135,15 +116,11 @@ function TickerRow({ row, side, width, height, scale, running, still }) {
           el.style.zIndex = String(z);
           lastZ[i] = z;
         }
-        // Only cards in the middle play; the faded edge ones hold their frame (less decoding)
-        const center = x + cardW / 2;
-        setVisible(i, visible && center > width * PLAY_ZONE && center < width * (1 - PLAY_ZONE));
       }
       if (running && !still) frame = requestAnimationFrame(tick);
     };
 
     tick(performance.now());
-    if (!running) for (const v of videoRefs.current) v?.pause();
 
     return () => cancelAnimationFrame(frame);
     // placeAt only depends on the values below
@@ -178,21 +155,13 @@ function TickerRow({ row, side, width, height, scale, running, still }) {
               zIndex: at.z,
             }}
           >
-            <video
-              ref={(el) => {
-                videoRefs.current[i] = el;
-              }}
-              src={`${CLOUDINARY_VIDEO}/${clip.video}/${id}.mp4`}
-              poster={`${CLOUDINARY_VIDEO}/${clip.poster}/${id}.jpg`}
-              muted
-              loop
-              playsInline
-              preload="auto"
-              disablePictureInPicture
-              disableRemotePlayback
-              tabIndex={-1}
-              aria-hidden="true"
-              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            <Image
+              src={`${CLOUDINARY_VIDEO}/${clip.poster}/${id}.jpg`}
+              alt=""
+              fill
+              sizes={`${Math.ceil(cardW)}px`}
+              draggable={false}
+              style={{ objectFit: "cover" }}
             />
           </div>
         );
@@ -220,7 +189,7 @@ export default function OnDemandTicker({ className = "" }) {
     return () => observer.disconnect();
   }, []);
 
-  // Pause everything (videos + animation) while the hero is scrolled away
+  // Pause the drift while the hero is scrolled away
   useEffect(() => {
     const node = containerRef.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
@@ -229,7 +198,7 @@ export default function OnDemandTicker({ className = "" }) {
     return () => observer.disconnect();
   }, []);
 
-  // Reduced motion: keep the cards (and videos) but stop the drifting
+  // Reduced motion: keep the cards but stop the drifting
   useEffect(() => {
     const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     if (!query) return;

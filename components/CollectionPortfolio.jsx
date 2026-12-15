@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
 import { Play, X, Video } from "lucide-react";
+import PlaybackVideo from "@/components/PlaybackVideo";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -970,7 +971,7 @@ export default function CollectionPortfolio() {
                 <X size={20} />
               </button>
 
-              <video
+              <PlaybackVideo
                 key={selectedVideo.videoUrl}
                 src={selectedVideo.videoUrl}
                 autoPlay
