@@ -68,7 +68,7 @@ export const auth = betterAuth({
         updateAge: 60 * 60 * 24, // refreshed at most once a day while in use
     },
 
-    // Customer session cookies (separate names from the admin cookie): HttpOnly, SameSite=Lax, Secure in production
+    // Session cookies (one cookie for customers and the admin; the role decides access): HttpOnly, SameSite=Lax, Secure in production
     advanced: {
         useSecureCookies: process.env.NODE_ENV === "production",
         defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" },

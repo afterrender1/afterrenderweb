@@ -1,16 +1,17 @@
 "use client";
 import Link from "next/link";
-import { LayoutDashboard, LogIn } from "lucide-react";
+import { LayoutDashboard, LogIn, ShieldCheck } from "lucide-react";
 import { authClient } from "@/app/lib/authClient";
 
-// "Log in" for visitors, "Dashboard" for signed-in customers. The session is read in the browser
+// "Log in" for visitors, "Dashboard" for signed-in customers, "Admin" for the admin account. The session is read in the browser
 // so the marketing pages stay static; a same-size placeholder holds the spot while it loads.
 export default function NavAccountLink({ variant = "desktop", light = false, onNavigate }) {
     const { data, isPending } = authClient.useSession();
     const signedIn = Boolean(data?.user);
-    const href = signedIn ? "/dashboard" : "/login";
-    const label = signedIn ? "Dashboard" : "Log in";
-    const Icon = signedIn ? LayoutDashboard : LogIn;
+    const isAdmin = data?.user?.role === "admin";
+    const href = !signedIn ? "/login" : isAdmin ? "/admin" : "/dashboard";
+    const label = !signedIn ? "Log in" : isAdmin ? "Admin" : "Dashboard";
+    const Icon = !signedIn ? LogIn : isAdmin ? ShieldCheck : LayoutDashboard;
 
     if (variant === "mobile") {
         if (isPending) {
