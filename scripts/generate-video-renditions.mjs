@@ -9,6 +9,8 @@
 //   node scripts/generate-video-renditions.mjs --reviews-from https://www.afterrender.com
 //                                                                    # + the video reviews (public API, read-only)
 //   node scripts/generate-video-renditions.mjs --apply --max-credits 2.5 [--reviews-from ...]
+//   node scripts/generate-video-renditions.mjs --only Reel_04_c8woob,Reel-1_pxvgud [--apply --max-credits 0.3]
+//                                                                    # only these public ids
 //
 // --apply needs --max-credits: generation stops before the estimated cost would pass it, and also before
 // it would leave fewer than 1 credit of the plan unused. Cheapest videos first. Originals are never
@@ -39,6 +41,7 @@ const value = (name) => {
 const APPLY = flag("--apply");
 const MAX_CREDITS = Number(value("--max-credits"));
 const REVIEWS_FROM = value("--reviews-from");
+const ONLY = value("--only")?.split(",").map((s) => s.trim()).filter(Boolean);
 if (APPLY && !(MAX_CREDITS > 0)) {
     console.error("--apply needs --max-credits <credits> (the most this run may spend).");
     process.exit(1);
@@ -71,6 +74,11 @@ if (REVIEWS_FROM) {
     const res = await fetch(new URL("/api/video-reviews", REVIEWS_FROM));
     if (!res.ok) throw new Error(`Couldn't read the video reviews (HTTP ${res.status})`);
     collect(JSON.stringify(await res.json()), "video reviews");
+}
+// --only: exactly these public ids (also ones the code builds from an id, e.g. the reel cards)
+if (ONLY) {
+    for (const id of [...ids.keys()]) if (!ONLY.includes(id)) ids.delete(id);
+    for (const id of ONLY) if (!ids.has(id)) ids.set(id, new Set(["--only"]));
 }
 
 const usage = await admin("/usage");

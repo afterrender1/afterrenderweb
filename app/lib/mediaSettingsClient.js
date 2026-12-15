@@ -9,9 +9,13 @@ import { cloudinaryPlaybackUrl } from "@/app/lib/cloudinaryUrl";
 const DEFAULTS = Object.freeze({ protection: MEDIA_PROTECTION, renditions: false });
 let current = DEFAULTS;
 let pending = null;
+let settled = false;
 const listeners = new Set();
 
 export const getMediaSettingsSnapshot = () => current;
+
+// True once the settings request has finished (with the saved settings, or the defaults if it failed)
+export const mediaSettingsLoaded = () => settled;
 
 // Fetches the settings once (later calls reuse the same request/result)
 export function loadMediaSettings() {
@@ -24,7 +28,10 @@ export function loadMediaSettings() {
             }
             return current;
         })
-        .catch(() => current);
+        .catch(() => current)
+        .finally(() => {
+            settled = true;
+        });
     return pending;
 }
 

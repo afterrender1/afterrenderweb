@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
-import VideoThumbnail from "./VideoThumbnail";
+import ClickToPlayVideo from "./ClickToPlayVideo";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -15,8 +15,10 @@ const playfair = Playfair_Display({
   weight: ["400", "600", "700"],
 });
 
-// Still frame of each reel (no video is downloaded on this section)
+// Each card shows the reel's still frame with a play button; the reel loads only when the visitor
+// presses play, as its pre-generated 720p rendition (the original file if that ever fails).
 const CLOUDINARY_VIDEO = "https://res.cloudinary.com/dlurrugno/video/upload";
+const videoSrc = (id) => `${CLOUDINARY_VIDEO}/${id}.mp4`;
 const posterSrc = (id) => `${CLOUDINARY_VIDEO}/so_0,w_360,c_limit,q_auto/${id}.jpg`;
 
 // Staggered layout like the reference: mixed card sizes, some dropped lower.
@@ -78,10 +80,19 @@ const ReelEditingStyles = () => {
               key={reel.id}
               className={`relative aspect-[9/16] min-w-0 overflow-hidden rounded-2xl sm:rounded-[18px] bg-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_16px_36px_-16px_rgba(16,24,40,0.3)] ${reel.layout}`}
             >
-              <VideoThumbnail
+              <ClickToPlayVideo
+                src={videoSrc(reel.id)}
                 poster={posterSrc(reel.id)}
-                label={`${reel.label} reel`}
-                className="absolute inset-0 h-full w-full object-cover"
+                posterAlt={`${reel.label} reel`}
+                posterSizes="(min-width: 1280px) 300px, (min-width: 640px) 24vw, 50vw"
+                title={`${reel.label} reel`}
+                playLabel={`Play the ${reel.label} reel`}
+                fit="cover"
+                size="sm"
+                // 720p H.264 renditions generated for these four reels (originals are 32–83 MB)
+                preferRendition
+                loop
+                className="absolute inset-0 h-full w-full"
               />
             </div>
           ))}

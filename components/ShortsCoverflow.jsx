@@ -3,9 +3,12 @@
 import React, { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import VideoThumbnail from "./VideoThumbnail";
+import ClickToPlayVideo from "./ClickToPlayVideo";
 
-// Still frame of each short (no video is downloaded on this section)
+// Still frame of each short. The centre card has a play button; its video (the same file as on
+// Our Work) loads only when the visitor presses play, and stops when another card is brought forward.
 const CLOUDINARY_VIDEO = "https://res.cloudinary.com/dlurrugno/video/upload";
+const videoSrc = (id) => `${CLOUDINARY_VIDEO}/${id}.mp4`;
 const posterSrc = (id) => `${CLOUDINARY_VIDEO}/so_0,w_360,c_limit,q_auto/${id}.jpg`;
 
 // Short-form edits already on the site
@@ -48,7 +51,8 @@ export default function ShortsCoverflow() {
       role="region"
       aria-roledescription="carousel"
       aria-label="Short-form edits"
-      onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+      // Swipes on a playing video's controls (seeking) don't switch cards
+      onTouchStart={(e) => (touchX.current = e.target.closest?.("video") ? null : e.touches[0].clientX)}
       onTouchEnd={(e) => {
         if (touchX.current === null) return;
         const dx = e.changedTouches[0].clientX - touchX.current;
@@ -61,15 +65,11 @@ export default function ShortsCoverflow() {
         const st = STYLES[Math.abs(o)];
         const isActive = o === 0;
         return (
-          <button
+          <div
             key={s.id}
-            type="button"
-            onClick={() => !isActive && setActive(i)}
-            aria-label={isActive ? s.label : `Show ${s.label}`}
             aria-current={isActive ? "true" : undefined}
-            tabIndex={isActive ? -1 : 0}
             className={`absolute left-1/2 top-1/2 w-[200px] sm:w-[260px] aspect-[9/16] overflow-hidden rounded-[20px] bg-gray-200 border border-white/60 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-              isActive ? "shadow-[0_24px_50px_-20px_rgba(16,24,40,0.45)] cursor-default" : "shadow-[0_12px_30px_-16px_rgba(16,24,40,0.35)] cursor-pointer"
+              isActive ? "shadow-[0_24px_50px_-20px_rgba(16,24,40,0.45)]" : "shadow-[0_12px_30px_-16px_rgba(16,24,40,0.35)]"
             }`}
             style={{
               transform: `translate(-50%, -50%) translateX(${o < 0 ? "-" : ""}${st.x}) scale(${st.scale})`,
@@ -77,8 +77,30 @@ export default function ShortsCoverflow() {
               zIndex: st.z,
             }}
           >
-            <VideoThumbnail poster={posterSrc(s.id)} label={s.label} className="absolute inset-0 h-full w-full object-cover pointer-events-none" />
-          </button>
+            {isActive ? (
+              <ClickToPlayVideo
+                src={videoSrc(s.id)}
+                poster={posterSrc(s.id)}
+                posterAlt={s.label}
+                posterSizes="260px"
+                title={s.label}
+                playLabel={`Play ${s.label}`}
+                fit="cover"
+                size="sm"
+                loop
+                className="absolute inset-0 h-full w-full"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActive(i)}
+                aria-label={`Show ${s.label}`}
+                className="absolute inset-0 h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#48A2FF]"
+              >
+                <VideoThumbnail poster={posterSrc(s.id)} label={s.label} className="absolute inset-0 h-full w-full object-cover pointer-events-none" />
+              </button>
+            )}
+          </div>
         );
       })}
 

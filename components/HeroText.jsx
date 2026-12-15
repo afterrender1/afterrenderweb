@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Urbanist, Playfair_Display } from "@/app/lib/fonts";
@@ -7,7 +7,6 @@ import BookACall from "./BookACall";
 import AnnouncementTrack, { announcementWrapperStyle } from "./AnnouncementTrack";
 import { cloudinaryImage, cloudinarySrcSet } from "@/app/lib/cloudinaryUrl";
 import { announcementBackground } from "@/app/lib/announcementStyle";
-import ClickToPlayVideo from "./ClickToPlayVideo";
 
 export const urbanist = Urbanist({
   subsets: ["latin"],
@@ -26,14 +25,12 @@ export const editorialSerif = Playfair_Display({
 const words = ["Video Edits", "Graphic Design", "AI Avatars"];
 const LONGEST_WORD = words.reduce((a, b) => (b.length > a.length ? b : a));
 
-// Original upload is ~23MB; Cloudinary transcodes to a right-sized, compressed
-// rendition (~1.5MB mobile / ~4MB desktop) with the best codec per browser.
-const VIDEO_BASE = "https://res.cloudinary.com/dlurrugno/video/upload";
-const VIDEO_ID = "v1791555685/Afterrendershowreel_uv3d14.mp4";
-const videoSrc = (isMobile) =>
-  `${VIDEO_BASE}/${isMobile ? "q_auto:eco,vc_auto,w_720" : "q_auto,vc_auto,w_1280"}/${VIDEO_ID}`;
-// The poster is the page's LCP element (high priority, responsive). The showreel itself only
-// loads when the visitor presses play.
+// The showreel autoplays from the site's own server (public/media/videos), so it uses no Cloudinary
+// bandwidth. H.264 with the index at the start (plays in every browser and starts streaming at once):
+// ~4 MB 1280px for desktop, ~1.6 MB 720px for phones.
+const videoSrc = () =>
+  window.matchMedia("(max-width: 767px)").matches ? "/media/videos/showreel-720.mp4" : "/media/videos/showreel-1280.mp4";
+// The poster is the page's LCP element (high priority, responsive); it shows until the video plays.
 const POSTER_URL = "https://res.cloudinary.com/dlurrugno/image/upload/v1791545041/main-poster_a9zfxj.webp";
 // Rendered width of the video frame: 80% of the 960px content column on xl, ~75-90% of the viewport below
 const POSTER_SIZES = "(min-width: 1280px) 768px, (min-width: 1024px) 720px, 85vw";
@@ -197,6 +194,37 @@ const HeroText = ({ event = null }) => {
   const videoFrame = hasBar
     ? { background: announcementBackground({ ...event.announcementStyle, bgOpacity: 100 }) }
     : undefined;
+  const videoRef = useRef(null);
+
+  // Autoplay (muted, looped), started only after the page has loaded so the video doesn't compete
+  // with the hero image, fonts and JS; the poster shows until then.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let idleId;
+    let timer;
+
+    const start = () => {
+      // React doesn't reliably render `muted` on SSR'd video; autoplay needs it
+      video.muted = true;
+      // src is set here (not in the HTML) so nothing downloads before page load
+      if (!video.getAttribute("src")) video.src = videoSrc();
+      video.play().catch(() => {});
+    };
+    const schedule = () => {
+      if ("requestIdleCallback" in window) idleId = window.requestIdleCallback(start, { timeout: 2000 });
+      else timer = setTimeout(start, 200);
+    };
+
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (idleId) window.cancelIdleCallback(idleId);
+      clearTimeout(timer);
+    };
+  }, []);
 
   return (
     <section
@@ -244,18 +272,39 @@ const HeroText = ({ event = null }) => {
             }`}
             style={videoFrame}
           >
-          {/* Poster with a play button; the showreel loads only after a click */}
-          <ClickToPlayVideo
-            src={{ desktop: videoSrc(false), mobile: videoSrc(true) }}
-            poster={POSTER_URL}
-            posterAlt="AfterRender video editing showreel"
-            posterSizes={POSTER_SIZES}
-            priority
-            loop
-            title="AfterRender Introduction Video"
-            playLabel="Play the AfterRender showreel"
-            className={`block w-full aspect-[1804/966] ${videoFrame ? "rounded-[10px]" : ""}`}
-          />
+          <div className="relative">
+            {/* Poster sits behind the video; a <video> with no frames yet is transparent */}
+            <Image
+              src={POSTER_URL}
+              alt="AfterRender video editing showreel"
+              aria-hidden="true"
+              fill
+              sizes={POSTER_SIZES}
+              priority
+              className={`object-cover ${videoFrame ? "rounded-[10px]" : ""}`}
+            />
+            <video
+              ref={videoRef}
+              preload="none"
+              aria-label="AfterRender Introduction Video"
+              controls
+              muted
+              loop
+              controlsList="nodownload"
+              playsInline
+              width={1804}
+              height={966}
+              className={`relative block w-full h-auto ${videoFrame ? "rounded-[10px]" : ""}`}
+              onPlay={(e) => {
+                // Visitor pressed play before the deferred start attached a source
+                const video = e.currentTarget;
+                if (!video.getAttribute("src")) {
+                  video.src = videoSrc();
+                  video.play().catch(() => {});
+                }
+              }}
+            />
+          </div>
           </div>
         </div>
 

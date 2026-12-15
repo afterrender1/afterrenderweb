@@ -4,8 +4,8 @@
 // - Only one video plays at a time: starting one pauses all the others.
 // - A video removed from the page (closed modal, switched card, unmounted player) releases its source,
 //   so the browser stops downloading it right away instead of whenever it gets garbage collected.
-// - Media protection mode (admin setting, or NEXT_PUBLIC_MEDIA_PROTECTION=on): any video that starts
-//   loading is stopped and its source released, and a short note explains why.
+// - Media protection mode (admin setting, or NEXT_PUBLIC_MEDIA_PROTECTION=on): any Cloudinary video that
+//   starts loading is stopped and its source released, and a short note explains why.
 // It also loads the runtime media settings once the page is idle, so players have them before a click.
 import { useEffect, useState } from "react";
 import { MEDIA_PAUSED_MESSAGE } from "@/app/lib/mediaPolicy";
@@ -35,6 +35,8 @@ export default function MediaGuard() {
     };
     const onLoadStart = (e) => {
       if (!getMediaSettingsSnapshot().protection || !(e.target instanceof HTMLVideoElement)) return;
+      // Videos served by the site itself (e.g. the homepage showreel) use no Cloudinary bandwidth
+      if (!(e.target.currentSrc || e.target.getAttribute("src") || "").includes("res.cloudinary.com")) return;
       release(e.target);
       setNotice(true);
     };

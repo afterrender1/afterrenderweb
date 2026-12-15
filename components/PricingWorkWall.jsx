@@ -4,14 +4,15 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Plus_Jakarta_Sans } from "@/app/lib/fonts";
-import VideoThumbnail from "./VideoThumbnail";
+import ClickToPlayVideo from "./ClickToPlayVideo";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
 });
 
-// Still frames of edits from Our Work (no video is downloaded on this page section).
+// Still frames of edits from Our Work with a play button; a video (the same file as on Our Work) loads
+// only when the visitor presses play.
 const CLOUDINARY_VIDEO = "https://res.cloudinary.com/dlurrugno/video/upload";
 const CLIP = {
   portrait: { poster: "so_0,w_288,c_limit,q_auto" },
@@ -36,10 +37,18 @@ const Tile = ({ video, aspect }) => {
     <div
       className={`relative w-full overflow-hidden rounded-xl sm:rounded-2xl bg-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_14px_32px_-16px_rgba(16,24,40,0.3)] ${aspect}`}
     >
-      <VideoThumbnail
+      <ClickToPlayVideo
+        src={`${CLOUDINARY_VIDEO}/${video.id}.mp4`}
         poster={`${CLOUDINARY_VIDEO}/${clip.poster}/${video.id}.jpg`}
-        label={video.label}
-        className="absolute inset-0 h-full w-full object-cover"
+        posterAlt={video.label}
+        posterSizes={video.orientation === "landscape" ? "(min-width: 768px) 440px, 100vw" : "(min-width: 768px) 230px, 50vw"}
+        title={video.label}
+        playLabel={`Play video: ${video.label}`}
+        // Square tiles hold portrait edits: show the whole frame once playing
+        fit={aspect === "aspect-square" ? "contain" : "cover"}
+        size="sm"
+        loop
+        className="absolute inset-0 h-full w-full"
       />
     </div>
   );
