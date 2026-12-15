@@ -3,14 +3,17 @@
 // Continuous, auto-playing row of vertical videos under the /UGC-Videos hero. The card nearest the
 // centre grows a little, so the row reads like a carousel while it drifts.
 // Light: transform-only animation from one requestAnimationFrame loop (positions are pure maths,
-// no layout reads per frame), static still frames (no video is downloaded),
-// everything stops while the section is off screen or the tab is hidden, eases to a stop on hover,
-// and stays still for prefers-reduced-motion.
+// no layout reads per frame), still frames with a play button (a video loads only when clicked, and
+// is released again when it is paused or ends), everything stops while the section is off screen or
+// the tab is hidden, eases to a stop on hover and while a video plays, and stays still for
+// prefers-reduced-motion.
 import React, { useEffect, useRef } from "react";
-import VideoThumbnail from "./VideoThumbnail";
+import ClickToPlayVideo from "./ClickToPlayVideo";
 
 const CLOUDINARY_VIDEO = "https://res.cloudinary.com/dlurrugno/video/upload";
 const POSTER = "so_0,w_320,c_limit,q_auto";
+// Videos whose optimized rendition has already been generated (scripts/generate-video-renditions.mjs)
+const HAS_RENDITION = new Set(["v1788183664/Adam_reel-1_phvxsx", "v1788183792/Matt_Short_03_jjo3qx"]);
 
 // Vertical edits already on the site (Our Work)
 const VIDEOS = [
@@ -123,17 +126,34 @@ export default function UgcVideoCarousel() {
     const onVisibilityChange = () => (document.hidden ? stop() : start());
     document.addEventListener("visibilitychange", onVisibilityChange);
 
-    // Mouse hover eases the row to a stop (touch devices keep it moving)
+    // Mouse hover (touch devices keep it moving) and a playing video ease the row to a stop
+    let hovered = false;
+    let playing = false;
+    const updateTarget = () => {
+      target = reduceMotion || hovered || playing ? 0 : SPEED;
+    };
     const onEnter = (e) => {
-      if (e.pointerType === "mouse") target = 0;
+      if (e.pointerType !== "mouse") return;
+      hovered = true;
+      updateTarget();
     };
     const onLeave = (e) => {
-      if (e.pointerType === "mouse") target = SPEED;
+      if (e.pointerType !== "mouse") return;
+      hovered = false;
+      updateTarget();
     };
+    // Media events don't bubble: listen in the capture phase
+    const onMedia = () => {
+      playing = [...viewport.querySelectorAll("video")].some((v) => !v.paused && !v.ended);
+      updateTarget();
+    };
+    const MEDIA_EVENTS = ["play", "pause", "ended", "emptied"];
     viewport.addEventListener("pointerenter", onEnter);
     viewport.addEventListener("pointerleave", onLeave);
+    for (const type of MEDIA_EVENTS) viewport.addEventListener(type, onMedia, true);
 
     return () => {
+      for (const type of MEDIA_EVENTS) viewport.removeEventListener(type, onMedia, true);
       stop();
       resize.disconnect();
       visibility.disconnect();
@@ -167,13 +187,19 @@ export default function UgcVideoCarousel() {
                 ref={(el) => {
                   cardRefs.current[i] = el;
                 }}
-                aria-hidden={copy || undefined}
                 className="relative w-[136px] min-[420px]:w-[150px] sm:w-[178px] lg:w-[196px] aspect-[9/16] shrink-0 overflow-hidden rounded-[18px] border-[3px] border-white bg-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_16px_34px_-18px_rgba(16,24,40,0.4)] origin-center"
               >
-                <VideoThumbnail
+                <ClickToPlayVideo
+                  src={`${CLOUDINARY_VIDEO}/${id}.mp4`}
                   poster={`${CLOUDINARY_VIDEO}/${POSTER}/${id}.jpg`}
-                  label={copy ? undefined : `UGC-style video example ${i + 1}`}
-                  className="absolute inset-0 h-full w-full object-cover pointer-events-none"
+                  posterAlt={copy ? "" : `UGC-style video example ${i + 1}`}
+                  posterSizes="(min-width: 1024px) 224px, (min-width: 640px) 203px, 171px"
+                  title={`UGC-style video example ${(i % VIDEOS.length) + 1}`}
+                  fit="cover"
+                  size="sm"
+                  preferRendition={HAS_RENDITION.has(id)}
+                  releaseOnPause
+                  className="absolute inset-0 h-full w-full"
                 />
               </li>
             );

@@ -26,6 +26,7 @@ import { getMediaSettingsSnapshot, loadMediaSettings, mediaSettingsLoaded } from
 // `preferRendition`: play the optimized rendition even while the admin "renditions" switch is off. Only
 //   for videos whose rendition has already been generated (scripts/generate-video-renditions.mjs --only);
 //   a missing rendition would otherwise be processed on the fly, which costs credits.
+// `releaseOnPause`: when playback is paused or ends, return to the thumbnail and release the source.
 export default function ClickToPlayVideo({
   src,
   poster,
@@ -36,6 +37,7 @@ export default function ClickToPlayVideo({
   fit = "contain",
   size = "md",
   preferRendition = false,
+  releaseOnPause = false,
   className = "",
   playLabel,
 }) {
@@ -91,8 +93,9 @@ export default function ClickToPlayVideo({
 
   // Paused before it ever started (another video was started meanwhile, see MediaGuard): back to the
   // thumbnail, and the player is removed so its download stops instead of competing with the new one
+  // With `releaseOnPause`, a pause or the end of the video also goes back to the thumbnail.
   const onPause = () => {
-    if (state !== "loading") return;
+    if (state !== "loading" && !(releaseOnPause && state === "playing")) return;
     setSource(null);
     setState("idle");
   };
