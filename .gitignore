@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Original showreel (HEVC, 23 MB): kept locally, not deployed
+/public/media/videos/Afterrendershowreel.mp4

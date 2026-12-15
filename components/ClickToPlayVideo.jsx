@@ -18,10 +18,9 @@ import { cloudinaryPlaybackUrl, isCloudinaryUrl } from "@/app/lib/cloudinaryUrl"
 import { MEDIA_PAUSED_MESSAGE } from "@/app/lib/mediaPolicy";
 import { getMediaSettingsSnapshot, loadMediaSettings, mediaSettingsLoaded } from "@/app/lib/mediaSettingsClient";
 
-// `src`: one URL, or { desktop, mobile } to pick a lighter rendition on phones (max-width 767px).
+// `src`: the video URL.
 // `poster`: thumbnail URL (local /images/... or Cloudinary; served through next/image).
-// `posterSizes` / `priority`: passed to next/image (priority for an above-the-fold thumbnail).
-// `posterClassName`: extra classes for the thumbnail (e.g. rounded corners).
+// `posterSizes`: passed to next/image.
 // `fit`: object-fit of the playing video ("contain" or "cover").
 // `size`: play button size, "md" (default, hero players) or "sm" (small cards).
 // `preferRendition`: play the optimized rendition even while the admin "renditions" switch is off. Only
@@ -33,13 +32,11 @@ export default function ClickToPlayVideo({
   title,
   posterAlt = "",
   posterSizes = "100vw",
-  priority = false,
   loop = false,
   fit = "contain",
   size = "md",
   preferRendition = false,
   className = "",
-  posterClassName = "",
   playLabel,
 }) {
   const [state, setState] = useState("idle"); // idle | loading | ready | playing | error | blocked
@@ -62,8 +59,7 @@ export default function ClickToPlayVideo({
       setState("blocked");
       return;
     }
-    const isMobile = window.matchMedia("(max-width: 767px)").matches;
-    const chosen = typeof src === "string" ? src : (isMobile && src?.mobile) || src?.desktop;
+    const chosen = src;
     original.current = chosen;
     // Mount the player now (still inside the click) so play() counts as started by the visitor
     flushSync(() => {
@@ -131,9 +127,8 @@ export default function ClickToPlayVideo({
           alt={posterAlt}
           fill
           sizes={posterSizes}
-          priority={priority}
           unoptimized={!isCloudinaryUrl(poster) && !poster.startsWith("/")}
-          className={`object-cover ${posterClassName} ${state === "playing" ? "opacity-0" : "opacity-100"}`}
+          className={`object-cover ${state === "playing" ? "opacity-0" : "opacity-100"}`}
         />
       )}
 
