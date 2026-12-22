@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import CalendlyEmbed from "./CalendlyEmbed";
 import { Loader, Calendar } from "lucide-react";
 import { Urbanist, Playfair_Display } from "@/app/lib/fonts";
 
@@ -124,17 +125,16 @@ const WorkWithUs = () => {
                   </div>
                 )}
 
-                {/* Calendly Interactive Iframe with lazy loading */}
-                <iframe
-                  src={CALENDLY_SRC}
-                  width="100%"
-                  height="100%"
-                  loading="lazy"
-                  frameBorder="0"
-                  title="Schedule an Intro Call with AfterRender"
-                  onLoad={() => setIframeLoaded(true)}
-                  className="w-full h-full min-h-[640px] sm:min-h-[750px] rounded-2xl"
-                />
+                {/* Calendly iframe that grows to its content height (no inner scrollbar). Full-width
+                    wrapper: as a direct flex item the iframe could shrink to a narrow column on phones */}
+                <div className="w-full self-stretch">
+                  <CalendlyEmbed
+                    url={CALENDLY_SRC}
+                    title="Schedule an Intro Call with AfterRender"
+                    onLoad={() => setIframeLoaded(true)}
+                    className="min-h-[640px] sm:min-h-[750px] rounded-2xl"
+                  />
+                </div>
               </>
             )}
           </div>
