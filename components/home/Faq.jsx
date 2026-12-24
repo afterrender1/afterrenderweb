@@ -4,8 +4,9 @@ import { useId, useState } from "react";
 import { GENERAL_FAQS } from "@/app/lib/faqData";
 import { Container, Heading } from "./ui";
 
-// Same questions and wording as the FAQPage structured data on this page (app/page.js)
-export default function Faq() {
+// Same questions and wording as the FAQPage structured data on the page (app/page.js, app/pricing/page.jsx).
+// `aside`: optional content under the heading (e.g. a "Book a call" prompt).
+export default function Faq({ aside = null }) {
   const [open, setOpen] = useState(0);
   const uid = useId();
 
@@ -15,7 +16,10 @@ export default function Faq() {
       className="bg-[linear-gradient(180deg,rgba(11,7,16,0)_0%,#2a1525_26%,#45233d_54%,#2a1525_80%,rgba(11,7,16,0)_100%)] py-24 lg:pb-[150px] lg:pt-[180px]"
     >
       <Container className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-8 xl:grid-cols-[560px_minmax(0,1fr)] xl:gap-0">
-        <Heading id="home-faq" light="Questions," bold="Answered" breakBold className="ar-reveal lg:!text-[70px]" />
+        <div className="ar-reveal">
+          <Heading id="home-faq" light="Questions," bold="Answered" breakBold className="lg:!text-[70px]" />
+          {aside}
+        </div>
         <ul className="ar-reveal border-t border-white/25">
           {GENERAL_FAQS.map(({ question, answer }, i) => {
             const isOpen = open === i;

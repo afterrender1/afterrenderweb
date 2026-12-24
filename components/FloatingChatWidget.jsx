@@ -13,7 +13,7 @@ const manrope = Manrope({ subsets: ["latin"] });
 
 // Pages already on the 2026 design system get the matching widget; every other page keeps the
 // current look until it is redesigned. Only class names differ: behaviour is identical.
-const REDESIGNED_PATHS = new Set(["/"]);
+const REDESIGNED_PATHS = new Set(["/", "/pricing"]);
 
 const LEGACY_UI = {
   font: "",

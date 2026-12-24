@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Zap } from "lucide-react";
 import { Plus_Jakarta_Sans } from "@/app/lib/fonts";
 import { PLANS } from "./PricingHero";
+import { TEXT_ROWS, CHECK_ROWS } from "@/app/lib/planDetails";
 import { checkoutHref } from "@/app/lib/checkout";
 import { trackInitiateCheckout } from "@/app/lib/metaPixel";
 
@@ -14,7 +15,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 const PLAN_IDS = PLANS.map((plan) => plan.id);
-const ALL = ["basic", "plus", "ultra"];
+
+// Comparison rows live in app/lib/planDetails.js (shared with the redesigned pricing page)
+export { TEXT_ROWS, CHECK_ROWS };
 
 // Same colors as the plan cards: Basic peach, Plus indigo, Ultra sky
 const PLAN_STYLES = {
@@ -34,43 +37,6 @@ const PLAN_STYLES = {
     tab: "border-sky-500 text-gray-950",
   },
 };
-
-// Text rows: one value per plan, in PLAN_IDS order
-export const TEXT_ROWS = [
-  {
-    label: "Editing requests",
-    values: Array(3).fill({ text: "Unlimited requests & revisions", note: "One at a time, nonstop workflow" }),
-  },
-  {
-    label: "Types of content",
-    values: [
-      { text: "All kinds of content", note: "Except weddings" },
-      { text: "All kinds of content", note: "Including weddings" },
-      { text: "All kinds of content", note: "Including weddings" },
-    ],
-  },
-  { label: "Duration of final edits", values: Array(3).fill({ text: "No limits" }) },
-  { label: "Brands or businesses", values: Array(3).fill({ text: "Unlimited" }) },
-  { label: "Revisions", values: Array(3).fill({ text: "Unlimited" }) },
-];
-
-// Check rows: which plans include the feature
-export const CHECK_ROWS = [
-  { label: "Color grading", plans: ALL },
-  { label: "Thumbnails / covers", plans: ALL },
-  { label: "Captions", plans: ALL },
-  { label: "Stock footage and music", plans: ALL },
-  { label: "Same editor for all your projects", plans: ALL },
-  { label: "Post-production manager", plans: ALL },
-  { label: "Animations", note: "Motion graphics", plans: ALL },
-  { label: "Speed ramps", plans: ALL },
-  { label: "Photography editing", note: "Lightroom", plans: ALL },
-  { label: "Graphic design", note: "Adobe Illustrator or Canva", plans: ALL },
-  { label: "Video edits for weddings", plans: ["plus", "ultra"] },
-  { label: "Same day deliveries", plans: ["ultra"] },
-  { label: "Weekly calls with the team", note: "Upon request", plans: ["ultra"] },
-  { label: "Software integration", note: "Beta", plans: ["ultra"] },
-];
 
 // Plan cells: all three columns on desktop; on phones only the plan picked above the table.
 // The Plus column carries a faint indigo tint, like its card.

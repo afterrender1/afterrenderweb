@@ -21,7 +21,7 @@ const note = (f) => {
 
 // The card's list, all from the plan data the pricing page uses: monthly output, standard
 // delivery times, then the plan's features for the chosen billing period.
-function rowsFor(plan, periodId) {
+export function rowsFor(plan, periodId) {
   const [short, long] = plan.output;
   const rows = [`${short.count} short-form and ${long.count} long-form a month`];
   for (const d of plan.standard) rows.push(`${d.label}: ${d.time.toLowerCase()}${d.batch ? ` (${d.batch.toLowerCase()})` : ""}`);

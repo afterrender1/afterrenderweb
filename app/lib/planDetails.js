@@ -97,3 +97,42 @@ export const PLANS = [
   },
 ];
 
+// Plan comparison table rows (PricingCompare, CompareCompact and the redesigned pricing page)
+const ALL = ["basic", "plus", "ultra"];
+
+// Text rows: one value per plan, in PLAN_IDS order
+export const TEXT_ROWS = [
+  {
+    label: "Editing requests",
+    values: Array(3).fill({ text: "Unlimited requests & revisions", note: "One at a time, nonstop workflow" }),
+  },
+  {
+    label: "Types of content",
+    values: [
+      { text: "All kinds of content", note: "Except weddings" },
+      { text: "All kinds of content", note: "Including weddings" },
+      { text: "All kinds of content", note: "Including weddings" },
+    ],
+  },
+  { label: "Duration of final edits", values: Array(3).fill({ text: "No limits" }) },
+  { label: "Brands or businesses", values: Array(3).fill({ text: "Unlimited" }) },
+  { label: "Revisions", values: Array(3).fill({ text: "Unlimited" }) },
+];
+
+// Check rows: which plans include the feature
+export const CHECK_ROWS = [
+  { label: "Color grading", plans: ALL },
+  { label: "Thumbnails / covers", plans: ALL },
+  { label: "Captions", plans: ALL },
+  { label: "Stock footage and music", plans: ALL },
+  { label: "Same editor for all your projects", plans: ALL },
+  { label: "Post-production manager", plans: ALL },
+  { label: "Animations", note: "Motion graphics", plans: ALL },
+  { label: "Speed ramps", plans: ALL },
+  { label: "Photography editing", note: "Lightroom", plans: ALL },
+  { label: "Graphic design", note: "Adobe Illustrator or Canva", plans: ALL },
+  { label: "Video edits for weddings", plans: ["plus", "ultra"] },
+  { label: "Same day deliveries", plans: ["ultra"] },
+  { label: "Weekly calls with the team", note: "Upon request", plans: ["ultra"] },
+  { label: "Software integration", note: "Beta", plans: ["ultra"] },
+];
