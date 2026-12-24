@@ -99,7 +99,7 @@ function Showreel() {
         type="button"
         onClick={show}
         aria-label="Play the AfterRender showreel with sound"
-        className="group relative block aspect-[4/4.1] w-full cursor-pointer overflow-hidden rounded-[24px] border border-white/20 bg-[linear-gradient(135deg,#9d5c7f_0%,#5a3049_45%,#1d0f1a_100%)] text-left sm:aspect-[16/10] xl:aspect-square"
+        className="group relative block aspect-video w-full cursor-pointer overflow-hidden rounded-[24px] border border-white/20 bg-[linear-gradient(135deg,#9d5c7f_0%,#5a3049_45%,#1d0f1a_100%)] text-left"
       >
         <Image
           src={POSTER_URL}
@@ -123,7 +123,7 @@ function Showreel() {
         {/* Plum wash, as in the reference, so the caption always reads */}
         <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(140deg,rgba(157,92,127,0.38)_0%,rgba(60,28,50,0.25)_45%,rgba(18,10,18,0.85)_100%)]" />
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/5 bg-[linear-gradient(180deg,rgba(18,10,18,0)_0%,rgba(18,10,18,0.88)_100%)]" />
-        <span className="absolute inset-x-0 bottom-0 flex items-center gap-3.5 p-5 sm:p-6">
+        <span className="absolute inset-x-0 bottom-0 flex items-center gap-3.5 p-4 sm:p-6">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/80 bg-white/0 backdrop-blur-[2px] transition-[background-color,transform] duration-300 ease-[var(--ease-ar)] group-hover:scale-105 group-hover:bg-white/15">
             <svg viewBox="0 0 24 24" aria-hidden="true" className="ml-0.5 h-3.5 w-3.5 fill-white">
               <path d="M6 3.8v16.4c0 .8.9 1.3 1.6.8l12.3-8.2c.6-.4.6-1.2 0-1.6L7.6 3c-.7-.5-1.6 0-1.6.8Z" />
@@ -131,7 +131,7 @@ function Showreel() {
           </span>
           <span>
             <span className="block text-[16.5px] font-semibold tracking-[-0.01em]">AfterRender showreel</span>
-            <span className="block text-[13px] text-white/65">
+            <span className="hidden text-[13px] text-white/65 sm:block">
               Short-form, long-form and design work<span className="hidden sm:inline"> · play with sound</span>
             </span>
           </span>
@@ -193,7 +193,7 @@ export default function HomeHero({ event = null, priceStrip = [] }) {
           <Container className="relative !px-4 sm:!px-6 lg:!px-[68px]">
             <HomeNav />
 
-            <div className="grid gap-10 pb-10 pt-9 sm:pt-12 lg:pt-[56px] xl:grid-cols-[minmax(0,1fr)_minmax(0,600px)] xl:gap-[10px] xl:pb-0 xl:pt-[65px]">
+            <div className="grid gap-10 pb-10 pt-9 sm:pt-12 lg:pt-[56px] xl:grid-cols-[minmax(0,1fr)_minmax(0,620px)] xl:gap-[10px] xl:pb-0 xl:pt-[65px]">
               <div className="ar-rise flex flex-col">
                 <ul className="flex flex-wrap gap-2" aria-label="What we edit">
                   {offer && (
@@ -245,7 +245,7 @@ export default function HomeHero({ event = null, priceStrip = [] }) {
                 </div>
               </div>
 
-              <div className="ar-rise [animation-delay:120ms] xl:mr-10">
+              <div className="ar-rise [animation-delay:120ms] xl:self-center">
                 <Showreel />
               </div>
             </div>

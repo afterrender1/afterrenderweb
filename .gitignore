@@ -42,11 +42,3 @@ next-env.d.ts
 
 # Original showreel (HEVC, 23 MB): kept locally, not deployed
 /public/media/videos/Afterrendershowreel.mp4
-
-# Full-size source reels (40-92 MB each): kept locally, not deployed. The auth pages use the small cuts in public/media/auth
-/public/media/videos/portfolio-shorts-form-edits__Reel-9_qm1qmz.mp4
-/public/media/videos/portfolio-shorts-form-edits__Reel_09_wszdtq.mp4
-/public/media/videos/portfolio-shorts-form-edits__reel-7_py9rkc.mp4
-/public/media/videos/pricing-reel-editing-styles__Reel-1_pxvgud (1).mp4
-/public/media/videos/pricing-reel-editing-styles__Reel_04_c8woob.mp4
-/public/media/videos/ugc-videos-carousel__Nade_reel-1_revise_ejrqar.mp4
