@@ -60,6 +60,14 @@ const michroma = localFont({
   display: "swap",
 });
 
+// AfterRender redesign (homepage first): the display + text face of the new design system
+const manrope = localFont({
+  src: "../fonts/manrope-normal-200-800.woff2",
+  weight: "200 800",
+  variable: "--font-manrope",
+  display: "swap",
+});
+
 const poppins = localFont({
   src: [
     { path: "../fonts/poppins-normal-300.woff2", weight: "300", style: "normal" },
@@ -82,3 +90,4 @@ export const Space_Grotesk = () => spaceGrotesk;
 export const Caveat = () => caveat;
 export const Michroma = () => michroma;
 export const Poppins = () => poppins;
+export const Manrope = () => manrope;

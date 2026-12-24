@@ -277,7 +277,7 @@ export default function Navbar({ hideHiring = false, logo = null } = {}) {
                         >
                           <div className="overflow-hidden">
                             <div className="flex flex-col gap-3 pb-4">
-                              {PRICING_LINKS.map(({ href, title, image, imageClassName = "", imageSizes = "36px" }) => (
+                              {PRICING_LINKS.map(({ href, title }) => (
                                 <Link
                                   key={href}
                                   href={href}
@@ -287,11 +287,6 @@ export default function Navbar({ hideHiring = false, logo = null } = {}) {
                                     pathname === href ? "text-[#59B7FF]" : "text-gray-200 hover:text-[#59B7FF]"
                                   }`}
                                 >
-                                  <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md bg-white/10">
-                                    {image && (
-                                      <Image src={image} alt="" fill sizes={imageSizes} className={`object-cover ${imageClassName}`} />
-                                    )}
-                                  </span>
                                   <span>{title}</span>
                                 </Link>
                               ))}
@@ -325,7 +320,7 @@ export default function Navbar({ hideHiring = false, logo = null } = {}) {
                         >
                           <div className="overflow-hidden">
                             <div className="flex flex-col gap-3 pb-4">
-                              {SERVICES.map(({ href, title, image, badge }) => (
+                              {SERVICES.map(({ href, title, badge }) => (
                                 <Link
                                   key={href}
                                   href={href}
@@ -335,11 +330,6 @@ export default function Navbar({ hideHiring = false, logo = null } = {}) {
                                     pathname === href ? "text-[#59B7FF]" : "text-gray-200 hover:text-[#59B7FF]"
                                   }`}
                                 >
-                                  <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md bg-white/10">
-                                    {image && (
-                                      <Image src={image} alt={title} fill sizes="36px" className="object-cover" />
-                                    )}
-                                  </span>
                                   <span>{title}</span>
                                   {badge && (
                                     <span className="rounded-full bg-[#59B7FF]/15 px-1.5 py-px text-[10px] font-semibold text-[#8ccbff]">

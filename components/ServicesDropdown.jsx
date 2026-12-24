@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 
@@ -12,33 +11,24 @@ export const SERVICES = [
     href: "/pricing",
     title: "Video Editing",
     description: "Pro editing for reels, YouTube and ads, delivered fast.",
-    image: "/images/ai-avatars-images/video-edit.webp",
   },
   {
     href: "/UGC-Videos",
     title: "UGC Videos",
     description: "Scroll-stopping UGC ads for TikTok and Meta.",
-    // Square still from one of our short-form edits (Cloudinary)
-    image: "https://res.cloudinary.com/dlurrugno/video/upload/so_1,w_96,h_96,c_fill,g_auto,q_auto/v1789471770/Gage_reel_1_qeemre.jpg",
   },
   {
     href: "/website",
     title: "Website",
     description: "Fast, custom and SEO-ready websites that win clients.",
-    image: "/images/ai-avatars-images/website.webp",
   },
   {
     href: "/ai-avatars",
     title: "AI Avatars",
     description: "Your digital twin makes videos for you, no camera needed.",
-    image: "/images/ai-avatars-images/ai-avatar.webp",
     badge: "New",
   },
 ];
-
-// The pricing icons sit in the middle of a wide white canvas; this zoom crops them
-// so the icon itself fills the small square thumbnail.
-export const PRICING_ICON_ZOOM = "scale-[1.52]";
 
 // Navbar "Pricing" dropdown (desktop + mobile drawer)
 export const PRICING_LINKS = [
@@ -46,21 +36,11 @@ export const PRICING_LINKS = [
     href: "/pricing",
     title: "AfterRender Subscription",
     description: "Unlimited edits for one monthly price.",
-    image: "/images/price-images/AfterRender-Subscription-Icon.webp",
-    imageClassName: PRICING_ICON_ZOOM,
-    // Rendered ~82px wide (3:2 canvas, zoomed 1.52x into a 36px box); ask for ~2x that so the
-    // browser fetches a 256-640px copy and the icon stays crisp on normal and retina screens
-    imageSizes: "168px",
   },
   {
     href: "/pricing/on-demand",
     title: "AfterRender On Demand",
     description: "Pay per project, no subscription.",
-    image: "/images/price-images/On-Demand-Play-Clapperboard-Icon.webp",
-    imageClassName: PRICING_ICON_ZOOM,
-    // Rendered ~82px wide (3:2 canvas, zoomed 1.52x into a 36px box); ask for ~2x that so the
-    // browser fetches a 256-640px copy and the icon stays crisp on normal and retina screens
-    imageSizes: "168px",
   },
 ];
 
@@ -88,7 +68,10 @@ export default function ServicesDropdown({
   menuId = "services-dropdown",
   // Pages that shouldn't light up this trigger (e.g. /pricing belongs to the Pricing menu)
   ignoreActive = [],
+  // "dark": the menu panel for the redesigned (dark) pages; "light" (default) everywhere else
+  tone = "light",
 }) {
+  const dark = tone === "dark";
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -206,7 +189,7 @@ export default function ServicesDropdown({
         aria-expanded={open}
         aria-controls={menuId}
         className={`inline-flex items-center gap-1 transition-colors cursor-pointer outline-none ${
-          isServicePage ? "text-[#59B7FF]" : triggerClassName
+          isServicePage && !dark ? "text-[#59B7FF]" : triggerClassName
         }`}
       >
         {label}
@@ -226,8 +209,14 @@ export default function ServicesDropdown({
           open ? "visible opacity-100 scale-100 translate-y-0" : "invisible opacity-0 scale-[0.97] -translate-y-1"
         }`}
       >
-        <ul className="rounded-xl border border-zinc-200 bg-white p-1.5 text-zinc-950 shadow-[0_10px_38px_-10px_rgba(15,23,42,0.25),0_10px_20px_-15px_rgba(15,23,42,0.2)]">
-          {items.map(({ href, title, description, image, imageClassName = "", imageSizes = "36px", badge }) => {
+        <ul
+          className={
+            dark
+              ? "rounded-2xl border border-white/10 bg-[#1a141d]/95 p-1.5 text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
+              : "rounded-xl border border-zinc-200 bg-white p-1.5 text-zinc-950 shadow-[0_10px_38px_-10px_rgba(15,23,42,0.25),0_10px_20px_-15px_rgba(15,23,42,0.2)]"
+          }
+        >
+          {items.map(({ href, title, description, badge }) => {
             const active = pathname === href;
             return (
               <li key={href}>
@@ -235,25 +224,26 @@ export default function ServicesDropdown({
                   href={href}
                   onClick={closeMenu}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-start gap-3 rounded-lg p-2.5 transition-colors outline-none focus-visible:bg-zinc-100 ${
-                    active ? "bg-zinc-100" : "hover:bg-zinc-100"
+                  className={`block rounded-lg px-3 py-2.5 transition-colors outline-none ${
+                    dark
+                      ? `focus-visible:bg-white/[0.07] ${active ? "bg-white/[0.07]" : "hover:bg-white/[0.07]"}`
+                      : `focus-visible:bg-zinc-100 ${active ? "bg-zinc-100" : "hover:bg-zinc-100"}`
                   }`}
                 >
-                  <span className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-zinc-200 bg-zinc-50">
-                    {image && (
-                      <Image src={image} alt="" fill sizes={imageSizes} className={`object-cover ${imageClassName}`} />
-                    )}
-                  </span>
-                  <span className="min-w-0">
+                  <span className="block min-w-0">
                     <span className="flex items-center gap-2 text-sm font-semibold leading-tight">
                       {title}
                       {badge && (
-                        <span className="rounded-full bg-[#E8F3FF] px-1.5 py-px text-[10px] font-semibold text-[#1a73e8]">
+                        <span
+                          className={`rounded-full px-1.5 py-px text-[10px] font-semibold ${
+                            dark ? "bg-[#f28b8b]/15 text-[#f6a5a5]" : "bg-[#E8F3FF] text-[#1a73e8]"
+                          }`}
+                        >
                           {badge}
                         </span>
                       )}
                     </span>
-                    <span className="mt-1 block text-[13px] font-normal leading-snug text-zinc-500">
+                    <span className={`mt-1 block text-[13px] font-normal leading-snug ${dark ? "text-white/55" : "text-zinc-500"}`}>
                       {description}
                     </span>
                   </span>

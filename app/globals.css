@@ -607,3 +607,203 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .auth-reel-drift { animation: none; }
 }
+
+/* ==========================================================================
+   AfterRender design system (2026 redesign). Live on the homepage first; other
+   pages opt in by wrapping their content in `.ar-site` when they are redesigned.
+   Tokens are plain Tailwind theme colors (bg-ar-bg, text-ar-coral, ...).
+   ========================================================================== */
+@theme {
+  --color-ar-bg: #0b0710;
+  --color-ar-surface: #151117;
+  --color-ar-raised: #1c171f;
+  --color-ar-chip: #342d34;
+  --color-ar-line: rgb(255 255 255 / 0.14);
+  --color-ar-muted: #b3afb6;
+  --color-ar-subtle: #8d8891;
+  --color-ar-coral: #f28b8b;
+  --color-ar-coral-deep: #d57a7c;
+  --color-ar-plum-300: #ae6984;
+  --color-ar-plum-400: #9d5c7f;
+  --color-ar-plum-500: #794767;
+  --color-ar-plum-700: #4e2b43;
+  --color-ar-plum-800: #3b1e34;
+  --color-ar-plum-900: #21121b;
+  --ease-ar: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ar-site {
+  background: var(--color-ar-bg);
+  color: #fff;
+  font-family: var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01" off;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Page chrome follows the page: dark overscroll and a quiet scrollbar */
+html:has(.ar-site),
+html:has(.ar-site) body {
+  background: var(--color-ar-bg);
+}
+html:has(.ar-site) ::-webkit-scrollbar-track {
+  background: var(--color-ar-bg);
+}
+html:has(.ar-site) ::-webkit-scrollbar-thumb {
+  background: #3a3140;
+  border-radius: 8px;
+  animation: none;
+}
+html:has(.ar-site) ::-webkit-scrollbar-thumb:hover {
+  background: #4e4356;
+}
+
+.ar-site ::selection {
+  background: rgb(242 139 139 / 0.35);
+  color: #fff;
+}
+
+/* Headings: light display weight with an emphasised bold phrase */
+.ar-display {
+  font-weight: 200;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.ar-display strong {
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+/* Sections ease in as they scroll into view (scroll-driven, no JS). Browsers without
+   support, and visitors who prefer reduced motion, simply see everything in place. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ar-reveal {
+      animation: ar-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 32%;
+    }
+  }
+}
+@keyframes ar-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Calm entrance for the hero copy (CSS only, visible without JS) */
+@keyframes ar-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ar-rise {
+  animation: ar-rise 0.9s var(--ease-ar) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ar-rise {
+    animation: none;
+  }
+}
+
+/* Wide screens: the page fills the screen in the 1440px reference's proportions instead of
+   leaving empty sides, but text and buttons grow only ~55% as fast as the screen so nothing
+   looks oversized (1920px → 1.18×). Pure CSS steps: no JS, no layout shift. Only the page
+   wrapper scales; overlays (video lightbox, chat) stay at their normal size. */
+@media (min-width: 1520px) {
+  .ar-scale {
+    zoom: 1.0306;
+  }
+}
+@media (min-width: 1600px) {
+  .ar-scale {
+    zoom: 1.0611;
+  }
+}
+@media (min-width: 1680px) {
+  .ar-scale {
+    zoom: 1.0917;
+  }
+}
+@media (min-width: 1760px) {
+  .ar-scale {
+    zoom: 1.1222;
+  }
+}
+@media (min-width: 1840px) {
+  .ar-scale {
+    zoom: 1.1528;
+  }
+}
+@media (min-width: 1920px) {
+  .ar-scale {
+    zoom: 1.1833;
+  }
+}
+@media (min-width: 2000px) {
+  .ar-scale {
+    zoom: 1.2139;
+  }
+}
+@media (min-width: 2080px) {
+  .ar-scale {
+    zoom: 1.2444;
+  }
+}
+@media (min-width: 2160px) {
+  .ar-scale {
+    zoom: 1.2750;
+  }
+}
+@media (min-width: 2240px) {
+  .ar-scale {
+    zoom: 1.3056;
+  }
+}
+@media (min-width: 2400px) {
+  .ar-scale {
+    zoom: 1.3667;
+  }
+}
+@media (min-width: 2560px) {
+  .ar-scale {
+    zoom: 1.4278;
+  }
+}
+@media (min-width: 2720px) {
+  .ar-scale {
+    zoom: 1.4889;
+  }
+}
+@media (min-width: 2880px) {
+  .ar-scale {
+    zoom: 1.5500;
+  }
+}
+@media (min-width: 3200px) {
+  .ar-scale {
+    zoom: 1.6722;
+  }
+}
+@media (min-width: 3520px) {
+  .ar-scale {
+    zoom: 1.7944;
+  }
+}
+@media (min-width: 3840px) {
+  .ar-scale {
+    zoom: 1.9167;
+  }
+}
