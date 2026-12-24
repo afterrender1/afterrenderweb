@@ -14,35 +14,42 @@ const Fact = ({ label, children }) => (
     </div>
 );
 
+// "Your plans" on the dashboard overview (hidden when there is nothing to list: the plan picker shows instead)
+const Section = ({ children }) => (
+    <section aria-labelledby="plans-heading">
+        <h2 id="plans-heading" className="mb-3 text-[13px] font-semibold text-gray-700">
+            Your plans
+        </h2>
+        {children}
+    </section>
+);
+
 // Dashboard overview: subscriptions, On Demand packages and orders still waiting for payment.
 // Reads the signed-in customer's own records from the SWR cache (instant on revisit, refreshed in the background).
 export default function PlanList() {
     const { data, error, isLoading, mutate } = useBilling();
 
-    if (isLoading && !data) return <PlanListSkeleton />;
+    if (isLoading && !data) return <Section><PlanListSkeleton /></Section>;
     if (error && !data) {
         return (
+            <Section>
             <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
                 We couldn&apos;t load your plans right now.{" "}
                 <button type="button" onClick={() => mutate()} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
                     Try again
                 </button>
             </div>
+            </Section>
         );
     }
 
     const { subscriptions = [], packages = [], pendingOrders = [], catalog = [] } = data || {};
-    if (!subscriptions.length && !packages.length && !pendingOrders.length) {
-        return (
-            <div className="rounded-xl bg-white border border-dashed border-gray-300 px-5 py-4 text-[13.5px] text-gray-500">
-                <span className="font-semibold text-gray-950">No plan running yet.</span> Pick one below and it shows up here once your invoice is paid.
-            </div>
-        );
-    }
+    if (!subscriptions.length && !packages.length && !pendingOrders.length) return null;
 
     const now = new Date();
 
     return (
+        <Section>
         <ul className="space-y-3">
             {subscriptions.map((sub) => {
                 const state = subscriptionState(sub, now);
@@ -122,6 +129,7 @@ export default function PlanList() {
                 </Card>
             ))}
         </ul>
+        </Section>
     );
 }
 

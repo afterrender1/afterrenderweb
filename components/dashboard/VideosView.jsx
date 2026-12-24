@@ -353,7 +353,9 @@ export default function VideosView() {
     const { mutate } = useSWRConfig();
     const data = videosRes.data;
     const edits = editsRes.data;
-    const history = useHistory(edits?.onboarding ? KEYS.videoHistory : null);
+    // Onboarding only gates a client who can request videos; one without a plan sees their (test edit) videos as they are
+    const gated = !edits?.onboarding && Boolean(data?.access?.canRequest);
+    const history = useHistory(edits && data && !gated ? KEYS.videoHistory : null);
     const [view, setView] = useState("board");
     const [openId, setOpenId] = useState(null);
 
@@ -378,7 +380,7 @@ export default function VideosView() {
 
     const { onboarding, items = [], defaultInstagram = "" } = edits || {};
 
-    if (!onboarding) {
+    if (gated) {
         return (
             <div className="space-y-4">
                 <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5">
@@ -458,6 +460,8 @@ export default function VideosView() {
 
             {items.length > 0 && <EditsTable items={items} />}
 
+            {/* The onboarding brief (a client without a plan may not have one yet) */}
+            {onboarding && (
             <BriefCard
                 submitted={formatDay(onboarding.createdAt)}
                 wantsShorts={onboarding.wantsShorts}
@@ -468,6 +472,7 @@ export default function VideosView() {
                 colorTheme={onboarding.colorTheme}
                 instagram={onboarding.instagram}
             />
+            )}
         </div>
     );
 }

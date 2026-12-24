@@ -8,7 +8,7 @@ import { checkoutHref, formatUsd } from "@/app/lib/checkout";
 import { subscriptionState } from "@/app/lib/subscriptions";
 import { trackInitiateCheckout } from "@/app/lib/metaPixel";
 import { rowsFor } from "@/components/home/Pricing";
-import { useBilling } from "./swr";
+import { useBilling, useTestEdit } from "./swr";
 
 const PERIOD_TABS = { monthly: "Monthly", quarterly: "Quarterly", semiAnnual: "6 months" };
 const BILLED = { monthly: "Billed monthly", quarterly: "Billed every 3 months", semiAnnual: "Billed every 6 months" };
@@ -16,8 +16,10 @@ const BILLED = { monthly: "Billed monthly", quarterly: "Billed every 3 months", 
 // A plan the customer can still use: running, ending at period close, or in the renewal grace days
 const LIVE_STATES = new Set(["active", "cancel_scheduled", "renewal_due"]);
 export const hasLivePlan = (subscriptions = [], now = new Date()) => subscriptions.some((s) => LIVE_STATES.has(subscriptionState(s, now).key));
+// First orders still waiting for payment (a plan or pack already ordered: no $15 offer, no plan picker)
+export const hasPendingFirstOrder = (billing) => Boolean(billing?.pendingOrders?.some((o) => o.itemType === "subscription" || o.itemType === "package"));
 
-function PlanCard({ plan, prices, discount }) {
+function PlanCard({ plan, prices, discount, credit }) {
     const [period, setPeriod] = useState("monthly");
     const base = prices[plan.id][period];
     const price = discount ? Math.round(base * (1 - discount / 100)) : base;
@@ -71,6 +73,7 @@ function PlanCard({ plan, prices, discount }) {
                 {BILLED[period]}
                 {saving > 0 && <span className="text-[#f28b8b]"> · save {saving}%</span>}
             </p>
+            {credit > 0 && <p className="mt-1 text-[12.5px] font-medium text-[#f28b8b]">−{formatUsd(credit)} test edit credit at checkout</p>}
 
             <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-5">
                 {rowsFor(plan, period)
@@ -98,23 +101,29 @@ function PlanCard({ plan, prices, discount }) {
 }
 
 // The website's plans (live prices and offer from admin → Events), shown in the dashboard while the
-// customer has no plan running. Each card goes to the normal checkout.
-export function PlanGrid({ prices = null, offer = null, title = "Pick your plan", description = "Unlimited requests, a dedicated team and no contracts. Cancel anytime." }) {
+// customer has no plan running. Each card goes to the normal checkout. `credit`: the approved test edit's
+// $15, taken off at checkout. `compact`: inside the start modal (its header carries the title).
+export function PlanGrid({ prices = null, offer = null, credit = 0, compact = false, title = "Pick your plan", description = "Unlimited requests, a dedicated team and no contracts. Cancel anytime." }) {
     const pricing = withPricingDefaults(prices);
     const discount = offer?.discountPercent > 0 ? offer.discountPercent : 0;
     return (
-        <section aria-labelledby="plan-picker-heading" className="mt-8">
-            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
+        <section aria-labelledby={compact ? undefined : "plan-picker-heading"} aria-label={compact ? "Plans" : undefined} className={compact ? "" : "mt-8"}>
+            <div className={`mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between ${compact ? "text-white" : ""}`}>
+                <div className={compact ? "contents" : undefined}>
                     {offer?.text && (
                         <span className="mb-2.5 inline-flex h-7 items-center rounded-full px-3 text-[12px] font-semibold text-white" style={{ backgroundColor: offer.badgeColor }}>
                             {offer.text}
                         </span>
                     )}
-                    <h2 id="plan-picker-heading" className="text-[18px] font-semibold tracking-tight text-gray-950">
-                        {title}
-                    </h2>
-                    <p className="mt-0.5 text-[13.5px] text-gray-500">{description}</p>
+                    {!compact && (
+                        <>
+                            <h2 id="plan-picker-heading" className="text-[18px] font-semibold tracking-tight text-gray-950">
+                                {title}
+                            </h2>
+                            <p className="mt-0.5 text-[13.5px] text-gray-500">{description}</p>
+                        </>
+                    )}
+                    {compact && <p className="text-[13.5px] text-white/60">{description}</p>}
                 </div>
                 <Link href="/pricing" className="text-[13px] font-medium text-gray-500 hover:text-gray-900 shrink-0">
                     Compare every feature
@@ -122,7 +131,7 @@ export function PlanGrid({ prices = null, offer = null, title = "Pick your plan"
             </div>
             <ul className="grid gap-4 lg:grid-cols-3">
                 {PLANS.map((plan) => (
-                    <PlanCard key={plan.id} plan={plan} prices={pricing} discount={discount} />
+                    <PlanCard key={plan.id} plan={plan} prices={pricing} discount={discount} credit={credit} />
                 ))}
             </ul>
             <p className="mt-4 text-[13px] text-gray-500">
@@ -135,9 +144,18 @@ export function PlanGrid({ prices = null, offer = null, title = "Pick your plan"
     );
 }
 
-// Shows PlanGrid only once the billing data says no plan is running (nothing while it loads)
+// Shows PlanGrid only once the billing data says no plan is running and none is waiting for payment
+// (nothing while it loads). A client with an On Demand pack sees it as an upgrade.
 export default function PlanPicker(props) {
     const { data } = useBilling();
-    if (!data || hasLivePlan(data.subscriptions)) return null;
-    return <PlanGrid {...props} />;
+    const { data: test } = useTestEdit();
+    if (!data || hasLivePlan(data.subscriptions) || hasPendingFirstOrder(data)) return null;
+    const hasPack = data.packages?.some((p) => !p.videos || (p.videosDelivered || 0) < p.videos);
+    return (
+        <PlanGrid
+            credit={test?.testEdit?.credit || 0}
+            {...(hasPack ? { title: "Want unlimited videos?", description: "Your pack stays as it is. A monthly plan adds unlimited requests and a dedicated team." } : {})}
+            {...props}
+        />
+    );
 }

@@ -10,26 +10,27 @@ import { getActiveEvent } from "@/app/lib/heroEvents";
 
 export const metadata = { title: { absolute: "Dashboard | AfterRender" } };
 
+// "Welcome" on the first day after signing up, "Welcome back" after that
+const signedUpToday = (createdAt) => Boolean(createdAt) && Date.now() - new Date(createdAt).getTime() < 24 * 60 * 60 * 1000;
+
 export default async function DashboardPage() {
     // Live plan prices and offer (admin → Events) for the plan picker; never rejects (null = default prices)
     const [{ user }, event] = await Promise.all([requireSession(), getActiveEvent()]);
     const firstName = String(user.name || "").split(" ")[0];
+    const greeting = signedUpToday(user.createdAt) ? "Welcome" : "Welcome back";
+    const prices = event?.prices || null;
+    const offer = event?.offer || null;
 
     return (
         <>
-            <PageTitle title={firstName ? `Welcome back, ${firstName}` : "Welcome back"} description="Here's where your videos and plans stand." />
-            <TestEditCard />
+            <PageTitle title={firstName ? `${greeting}, ${firstName}` : greeting} description="Here's where your videos and plans stand." />
+            <TestEditCard prices={prices} offer={offer} />
             <Suspense fallback={null}>
-                <OnboardingBanner userId={user.id} />
+                <OnboardingBanner user={user} />
             </Suspense>
             <VideoSummary />
-            <section aria-labelledby="plans-heading">
-                <h2 id="plans-heading" className="mb-3 text-[13px] font-semibold text-gray-700">
-                    Your plans
-                </h2>
-                <PlanList />
-            </section>
-            <PlanPicker prices={event?.prices || null} offer={event?.offer || null} />
+            <PlanList />
+            <PlanPicker prices={prices} offer={offer} />
         </>
     );
 }

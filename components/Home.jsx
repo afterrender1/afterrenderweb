@@ -6,7 +6,6 @@ import { withPricingDefaults } from "@/app/lib/pricingPlans";
 import { formatUsd } from "@/app/lib/checkout";
 import HomeHero from "./home/HomeHero";
 import Work from "./home/Work";
-import Pricing from "./home/Pricing";
 import Faq from "./home/Faq";
 import ContactCta from "./home/ContactCta";
 import HomeFooter from "./home/HomeFooter";
@@ -54,7 +53,6 @@ export default async function Home() {
         />
         <Steps />
         <TestOffer />
-        <Pricing prices={event?.prices} offer={event?.offer} />
         <Guarantee />
         <Faq />
         <ContactCta />

@@ -183,6 +183,9 @@ export default function NewRequestForm() {
         );
     }
 
+    // No plan or pack: choosing one comes first (onboarding only matters once they can request)
+    if (!data.access.canRequest) return <PlanAccessCard access={data.access} deliveredThisMonth={data.deliveredThisMonth} />;
+
     if (!data.onboarded) {
         return (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5">
@@ -199,8 +202,6 @@ export default function NewRequestForm() {
             </div>
         );
     }
-
-    if (!data.access.canRequest) return <PlanAccessCard access={data.access} deliveredThisMonth={data.deliveredThisMonth} />;
 
     return (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">

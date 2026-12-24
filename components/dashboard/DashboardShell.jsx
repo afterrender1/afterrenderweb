@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, Clapperboard, Repeat, Receipt, UserRound, MessageSquare, Menu, X, SquarePlus } from "lucide-react";
 import SignOutButton from "./SignOutButton";
 import { ToastProvider } from "./Toaster";
-import { DashboardSWR, Prefetch } from "./swr";
+import { DashboardSWR, Prefetch, useVideos } from "./swr";
 import { useDarkBody } from "@/components/theme/useDarkBody";
 
 const SECTIONS = [
@@ -44,6 +44,10 @@ const SidebarBackdrop = () => (
 );
 
 function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
+    // "New request" only once the client can request videos (a plan or pack running); hidden while that's unknown
+    // only when the answer is no, so clients with a plan never see it flicker
+    const { data: videos } = useVideos();
+    const noRequests = Boolean(videos) && !videos.access?.canRequest;
     return (
         <div className="relative flex h-full flex-col">
             <div className="px-6 h-[72px] flex items-center shrink-0">
@@ -57,7 +61,7 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
                     <div key={section.title} className="[&:not(:first-child)]:mt-4 [&:not(:first-child)]:pt-4 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-white/10">
                         <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.1em] text-white/45">{section.title}</p>
                         <ul className="space-y-0.5">
-                            {section.links.map(({ label, href, icon: Icon, except }) => {
+                            {section.links.filter(({ href }) => !(noRequests && href === "/dashboard/edits/new")).map(({ label, href, icon: Icon, except }) => {
                                 const active = isActive(pathname, href, except);
                                 return (
                                     <li key={href}>

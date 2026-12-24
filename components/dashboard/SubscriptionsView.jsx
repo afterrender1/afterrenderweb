@@ -6,7 +6,7 @@ import { daysLeftText, formatDay, formatDayTime, subscriptionState } from "@/app
 import { EmptyState } from "./ui";
 import { StateBadge, RenewAction, UpcomingPlanNote } from "./billingUi";
 import { useBilling } from "./swr";
-import { PlanGrid, hasLivePlan } from "./PlanPicker";
+import { PlanGrid, hasLivePlan, hasPendingFirstOrder } from "./PlanPicker";
 
 const Fact = ({ label, children, hint }) => (
     <div className="min-w-0">
@@ -103,11 +103,17 @@ export default function SubscriptionsView({ prices = null, offer = null }) {
     }
 
     const { subscriptions = [], catalog = [] } = data || {};
+    // A first order waiting for payment: no plan picker (the invoice is on its way)
+    const pending = hasPendingFirstOrder(data);
     if (!subscriptions.length) {
         return (
             <>
-                <EmptyState icon={Repeat} title="No subscription yet" text="Choose a plan below. Once your first invoice is settled, your plan, renewal date and status appear here." />
-                <PlanGrid prices={prices} offer={offer} />
+                <EmptyState
+                    icon={Repeat}
+                    title={pending ? "Your order is waiting for payment" : "No subscription yet"}
+                    text={pending ? "Your plan appears here as soon as the invoice is paid. Find it on Invoices." : "Choose a plan below. Once your first invoice is settled, your plan, renewal date and status appear here."}
+                />
+                {!pending && <PlanGrid prices={prices} offer={offer} />}
             </>
         );
     }
@@ -127,7 +133,7 @@ export default function SubscriptionsView({ prices = null, offer = null }) {
                 </Link>
                 .
             </p>
-            {!hasLivePlan(subscriptions, now) && <PlanGrid prices={prices} offer={offer} title="Start a new plan" />}
+            {!hasLivePlan(subscriptions, now) && !pending && <PlanGrid prices={prices} offer={offer} title="Start a new plan" />}
         </>
     );
 }

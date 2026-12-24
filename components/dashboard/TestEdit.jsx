@@ -11,7 +11,8 @@ import { localDate, localDateTime } from "@/app/lib/videoStatus";
 import { REFUND_DETAILS_MAX, REFUND_METHODS, REFUND_REASON_MAX } from "@/app/lib/testEdit";
 import { formatUsd } from "@/app/lib/checkout";
 import { useToast } from "./Toaster";
-import { useTestEdit, KEYS } from "./swr";
+import { useBilling, useTestEdit, KEYS } from "./swr";
+import { PlanGrid, hasPendingFirstOrder } from "./PlanPicker";
 import { primaryCls, secondaryCls } from "./videoUi";
 
 const TITLE_MAX = 120;
@@ -62,12 +63,17 @@ const CARD_TEXT = {
     refund_requested: ["Refund requested", "We'll send your $15 back soon. You can keep the video."],
 };
 
-// Dashboard home and My videos: the offer for new clients, then where their test edit stands
-export function TestEditCard() {
+// Dashboard home and My videos: the offer for new clients, then where their test edit stands.
+// `prices` / `offer`: live plan prices for the plans step of the start modal.
+export function TestEditCard({ prices = null, offer = null }) {
     const { data } = useTestEdit();
+    const { data: billing } = useBilling();
+    const [modal, setModal] = useState(null); // null | "test" | "plans"
     const t = data?.testEdit;
     const stage = testStage(t);
     if (!stage || stage === "closed" || stage === "refunded" || (stage === "approved" && !t.credit)) return null;
+    if (stage === "offer" && hasPendingFirstOrder(billing)) return null;
+    const startModal = modal && <StartModal view={modal} onView={setModal} onClose={() => setModal(null)} price={t.price} eligible={stage === "offer"} credit={t.credit || 0} prices={prices} offer={offer} />;
 
     if (stage === "offer") {
         return (
@@ -83,14 +89,21 @@ export function TestEditCard() {
                             Send one clip and get a finished short-form video in 24 hours, with 1 revision. Love it? The $15 comes off your first plan.
                         </p>
                     </div>
-                    <Link
-                        href="/dashboard/test-edit"
-                        className="inline-flex shrink-0 items-center justify-center gap-1.5 h-11 px-5 rounded-full bg-[#ffffff] text-[#0b0710] text-[14px] font-semibold hover:bg-[#f3eef2] transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/50"
-                    >
-                        Start my $15 test edit
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </Link>
+                    <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+                        <button
+                            type="button"
+                            onClick={() => setModal("test")}
+                            className="inline-flex cursor-pointer items-center justify-center gap-1.5 h-11 px-5 rounded-full bg-[#ffffff] text-[#0b0710] text-[14px] font-semibold hover:bg-[#f3eef2] transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/50"
+                        >
+                            Start my $15 test edit
+                            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <button type="button" onClick={() => setModal("plans")} className="cursor-pointer text-[13px] font-medium text-white/70 hover:text-white">
+                            Or see monthly plans
+                        </button>
+                    </div>
                 </div>
+                {startModal}
             </section>
         );
     }
@@ -110,12 +123,123 @@ export function TestEditCard() {
                         <p className="mt-0.5 text-[13.5px] text-gray-500">{text}</p>
                     </div>
                 </div>
-                <Link href={stage === "approved" ? "/pricing" : "/dashboard/test-edit"} className={`${highlight ? primaryCls : secondaryCls} sm:shrink-0`}>
-                    {stage === "approved" ? "Choose a plan" : stage === "review" ? "Review it" : "Open test edit"}
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
+                {stage === "approved" ? (
+                    <button type="button" onClick={() => setModal("plans")} className={`${primaryCls} sm:shrink-0`}>
+                        Choose a plan
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                ) : (
+                    <Link href="/dashboard/test-edit" className={`${highlight ? primaryCls : secondaryCls} sm:shrink-0`}>
+                        {stage === "review" ? "Review it" : "Open test edit"}
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                )}
             </div>
+            {startModal}
         </section>
+    );
+}
+
+/* ---------- Start modal (dashboard) ---------- */
+
+const START_POINTS = (price) => ["1 short-form video", "Delivered in 24 hours", "1 revision included", `${formatUsd(price)} off your first plan`];
+
+// "Start my $15 test edit": the order form in a modal, with "Skip" to the plans (each plan goes to the
+// normal checkout). `view`: "test" or "plans". `eligible`: the $15 offer can still be ordered.
+function StartModal({ view, onView, onClose, price, eligible, credit, prices, offer }) {
+    const router = useRouter();
+    const { mutate } = useSWRConfig();
+    const panelRef = useRef(null);
+    const showTest = eligible && view === "test";
+
+    useEffect(() => {
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        const onKey = (e) => e.key === "Escape" && onClose();
+        window.addEventListener("keydown", onKey);
+        return () => {
+            document.body.style.overflow = prev;
+            window.removeEventListener("keydown", onKey);
+        };
+    }, [onClose]);
+
+    // Back to the top when switching between the $15 offer and the plans
+    useEffect(() => {
+        panelRef.current?.scrollTo({ top: 0 });
+    }, [view]);
+
+    // Order sent: refresh what shows the test edit, then its page (payment link and next steps)
+    const ordered = async (fresh) => {
+        if (fresh?.testEdit) await mutate(KEYS.testEdit, { success: true, testEdit: fresh.testEdit }, { revalidate: false });
+        mutate(KEYS.billing);
+        onClose();
+        router.push("/dashboard/test-edit");
+    };
+
+    return (
+        <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="start-modal-title">
+            <div className="absolute inset-0 bg-gray-950/45 checkout-fade" onClick={onClose} />
+            <div ref={panelRef} className="relative w-full sm:max-w-[1040px] max-h-[94dvh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl border border-white/10 bg-[#0e0910] text-white shadow-xl">
+                <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-white/10 bg-[#0e0910]/95 px-5 py-4 backdrop-blur sm:px-7">
+                    <div className="min-w-0">
+                        <p className="text-[12.5px] font-medium text-[#f28b8b]">{showTest ? "New client offer" : credit ? `${formatUsd(credit)} credit applied at checkout` : "Monthly plans"}</p>
+                        <h2 id="start-modal-title" className="mt-0.5 text-[19px] sm:text-[21px] font-semibold tracking-tight">
+                            {showTest ? `Start with a ${formatUsd(price)} test edit` : "Choose your plan"}
+                        </h2>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                        {showTest ? (
+                            <button type="button" onClick={() => onView("plans")} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/25 px-3.5 sm:px-4 text-[13px] font-semibold hover:border-white/50 hover:bg-white/[0.06]">
+                                <span className="sm:hidden">Skip</span>
+                                <span className="hidden sm:inline">Skip, show me plans</span>
+                                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                        ) : (
+                            eligible && (
+                                <button type="button" onClick={() => onView("test")} className="hidden sm:inline-flex h-9 cursor-pointer items-center rounded-full border border-white/25 px-4 text-[13px] font-semibold hover:border-white/50 hover:bg-white/[0.06]">
+                                    Back to {formatUsd(price)} test edit
+                                </button>
+                            )
+                        )}
+                        <button type="button" onClick={onClose} className="grid size-9 cursor-pointer place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white" aria-label="Close">
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+
+                <div className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-7 sm:pb-7">
+                    {showTest ? (
+                        <>
+                            <ul className="mb-5 flex flex-wrap gap-x-6 gap-y-2">
+                                {START_POINTS(price).map((p) => (
+                                    <li key={p} className="flex items-center gap-2 text-[13.5px] text-white/80">
+                                        <Check className="w-4 h-4 text-[#f28b8b]" aria-hidden="true" />
+                                        {p}
+                                    </li>
+                                ))}
+                            </ul>
+                            <OrderForm price={price} onDone={ordered} />
+                            <div className="mt-5 flex flex-col items-center gap-1 border-t border-white/10 pt-5 text-center">
+                                <p className="text-[13.5px] text-white/60">Already know what you need?</p>
+                                <button type="button" onClick={() => onView("plans")} className="inline-flex cursor-pointer items-center gap-1.5 text-[14px] font-semibold text-white hover:text-[#f28b8b]">
+                                    Skip the test edit and see our plans
+                                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <PlanGrid prices={prices} offer={offer} credit={credit} compact />
+                            {eligible && (
+                                <button type="button" onClick={() => onView("test")} className="mt-5 inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] font-semibold text-white/75 hover:text-white sm:hidden">
+                                    Back to {formatUsd(price)} test edit
+                                </button>
+                            )}
+                        </>
+                    )}
+                </div>
+            </div>
+        </div>
     );
 }
 

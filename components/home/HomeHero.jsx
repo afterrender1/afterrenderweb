@@ -199,7 +199,7 @@ export default function HomeHero({ event = null, priceStrip = [] }) {
                   {offer && (
                     <li>
                       <a
-                        href="#pricing"
+                        href="/pricing"
                         className="inline-flex h-[34px] items-center rounded-lg px-3.5 text-[14px] font-semibold transition-[filter] hover:brightness-110"
                         style={{ backgroundColor: offer.badgeColor, color: "#fff" }}
                       >
