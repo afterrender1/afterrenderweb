@@ -8,6 +8,9 @@ import useSWR, { SWRConfig } from "swr";
 export const KEYS = {
     billing: "/api/dashboard/billing",
     edits: "/api/dashboard/edits",
+    videos: "/api/dashboard/videos",
+    videoHistory: "/api/dashboard/videos/history",
+    testEdit: "/api/dashboard/test-edit",
 };
 
 const fetcher = async (url) => {
@@ -50,10 +53,16 @@ export function DashboardSWR({ children }) {
 
 export const useBilling = () => useSWR(KEYS.billing);
 export const useEditsData = () => useSWR(KEYS.edits);
+// Video requests + what the plan allows (polled so a delivery shows up without a reload)
+export const useVideos = () => useSWR(KEYS.videos, { refreshInterval: 60_000 });
+// The $15 test edit: offer, order, its video and the plan credit
+export const useTestEdit = () => useSWR(KEYS.testEdit, { refreshInterval: 60_000 });
 
-// Loads both once the dashboard opens, so every page is already cached when you get to it
+// Loads everything once the dashboard opens, so every page is already cached when you get to it
 export function Prefetch() {
     useBilling();
     useEditsData();
+    useVideos();
+    useTestEdit();
     return null;
 }

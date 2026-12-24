@@ -5,6 +5,7 @@ import { formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/chec
 import { SITE_URL } from "@/app/lib/seo";
 import { getCustomerSession } from "@/app/lib/auth";
 import { getCheckoutAccount, findCheckoutConflict, pendingOrderConflict } from "@/app/lib/checkoutAccount";
+import { applyTestCredit } from "@/app/lib/testEdit";
 
 export const dynamic = "force-dynamic";
 
@@ -32,14 +33,19 @@ const rateLimited = (ip) => {
 };
 
 const priceLines = (item) => {
-    if (item.type === "package") return [["Price", `${formatUsd(item.total)} (one-time)`]];
+    // $15 test edit credit (first plan or package after an approved test edit)
+    const credit = item.credit ? [["Test edit credit", `−${formatUsd(item.credit)}`]] : [];
+    if (item.type === "package") {
+        return [["Price", `${formatUsd(item.total + (item.credit || 0))} (one-time)`], ...credit, ...(item.credit ? [["Amount due", formatUsd(item.total)]] : [])];
+    }
     const lines = [];
     if (item.discountPercent) lines.push(["Regular price", `${formatUsd(item.basePrice)}/mo`]);
     if (item.discountPercent) lines.push(["Discount", `${item.discountPercent}% off`]);
     lines.push(["Monthly price", `${formatUsd(item.unitPrice)}/mo`]);
+    lines.push(...credit);
     lines.push([
         "Amount due",
-        `${formatUsd(item.total)}${item.months > 1 ? ` (${formatUsd(item.unitPrice)} × ${item.months} months)` : ""}`,
+        `${formatUsd(item.total)}${item.months > 1 ? ` (${formatUsd(item.unitPrice)} × ${item.months} months${item.credit ? `, less ${formatUsd(item.credit)} credit` : ""})` : ""}`,
     ]);
     return lines;
 };
@@ -184,7 +190,9 @@ export async function POST(req) {
     if (!item) return fail(400, "This plan is no longer available.");
 
     const checkoutKey = CHECKOUT_KEY_RE.test(String(body?.checkoutKey ?? "")) ? String(body.checkoutKey) : null;
-    const success = () => NextResponse.json({ success: true, item, firstName: customer.firstName, email: customer.email });
+    // What is charged: the item, less the test edit credit when the signed-in client has one (set below)
+    let charged = item;
+    const success = () => NextResponse.json({ success: true, item: charged, firstName: customer.firstName, email: customer.email });
 
     let PaymentRequest, nextInvoiceNumber, isDuplicateKey, INDEX_NAMES;
     try {
@@ -226,6 +234,17 @@ export async function POST(req) {
         return unavailable();
     }
 
+    // Approved $15 test edit: $15 off the first plan or package (checked here, never taken from the browser)
+    if (account) {
+        try {
+            const { testCreditFor } = await import("@/app/lib/testEdits");
+            charged = applyTestCredit(item, await testCreditFor({ id: account.userId, email: account.email }));
+        } catch (err) {
+            console.error("Checkout: test edit credit check failed:", err);
+            return unavailable();
+        }
+    }
+
     // 1) Save to admin → Payment requests. Success is only ever reported for an order that was saved.
     let purchase;
     try {
@@ -243,7 +262,8 @@ export async function POST(req) {
             basePrice: item.basePrice,
             discountPercent: item.discountPercent,
             unitPrice: item.unitPrice,
-            total: item.total,
+            total: charged.total,
+            creditApplied: charged.credit || 0,
             ...(checkoutKey ? { checkoutKey } : {}),
         });
     } catch (err) {
@@ -264,7 +284,7 @@ export async function POST(req) {
             service: "gmail",
             auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
         });
-        const { subject, html, text } = buildEmail(customer, item, purchase.createdAt || new Date());
+        const { subject, html, text } = buildEmail(customer, charged, purchase.createdAt || new Date());
         await transporter.sendMail({
             from: `"AfterRender Checkout" <${process.env.EMAIL_USER}>`,
             to: process.env.RECEIVER_EMAIL || process.env.EMAIL_USER,

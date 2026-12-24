@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/app/lib/authClient";
 import { EMAIL_RE } from "@/app/lib/checkout";
-import { Field, TextInput, PasswordInput, SubmitButton, Notice } from "./fields";
+import { Field, TextInput, PasswordInput, PrimaryButton, Notice } from "./darkFields";
 
 const resetLink = (
-    <Link href="/forgot-password" className="font-semibold underline underline-offset-2">
+    <Link href="/forgot-password" className="font-semibold text-white underline underline-offset-2">
         reset your password
     </Link>
 );
@@ -97,7 +97,7 @@ export default function LoginForm({ notice }) {
                 label="Password"
                 error={fieldErrors.password}
                 action={
-                    <Link href="/forgot-password" className="text-[12.5px] font-medium text-[#1747A6] hover:underline">
+                    <Link href="/forgot-password" className="text-[12.5px] font-medium text-[#8fb6ff] hover:text-white hover:underline">
                         Forgot password?
                     </Link>
                 }
@@ -116,9 +116,9 @@ export default function LoginForm({ notice }) {
                 />
             </Field>
 
-            <SubmitButton loading={loading} loadingText="Signing in…">
+            <PrimaryButton loading={loading} loadingText="Signing in…">
                 Log in
-            </SubmitButton>
+            </PrimaryButton>
         </form>
     );
 }

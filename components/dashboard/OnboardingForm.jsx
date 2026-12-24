@@ -101,6 +101,7 @@ export default function OnboardingForm({ defaultInstagram = "" }) {
             if (res.status === 409) {
                 // Already on file: show the unlocked page
                 mutate(KEYS.edits);
+                mutate(KEYS.videos);
                 router.refresh();
                 return;
             }
@@ -110,9 +111,10 @@ export default function OnboardingForm({ defaultInstagram = "" }) {
                 setLoading(false);
                 return;
             }
-            // Re-renders the page and the sidebar: "Your edits" unlocks
-            toast.success("Thanks! Your brief is in and Your edits is unlocked.");
+            // Re-renders the page and the sidebar: "My videos" unlocks
+            toast.success("Thanks! Your brief is in and My videos is unlocked.");
             mutate(KEYS.edits);
+            mutate(KEYS.videos);
             router.refresh();
         } catch {
             setError("We couldn't reach the server. Check your connection and try again.");

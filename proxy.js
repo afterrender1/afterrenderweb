@@ -10,6 +10,8 @@ const unauthorized = () => NextResponse.json({ success: false, error: "Unauthori
 //  - /api/admin/*: a session cookie is required (each handler then checks the session and the admin role)
 //  - /dashboard/* and /api/dashboard/*: a customer session cookie is required (the pages and handlers
 //    verify the session itself and only ever read that customer's own data)
+//  - /editor/* and /api/editor/*: same, for editors (handlers check the editor role and only read
+//    the work assigned to that editor)
 // Admin and customer are separate roles on the same login system: a customer session never passes an admin check.
 export function proxy(request) {
     const { pathname } = request.nextUrl;
@@ -19,11 +21,11 @@ export function proxy(request) {
         return getSessionCookie(request) ? NextResponse.next() : unauthorized();
     }
 
-    if (pathname.startsWith("/api/dashboard/")) {
+    if (pathname.startsWith("/api/dashboard/") || pathname.startsWith("/api/editor/")) {
         return getSessionCookie(request) ? NextResponse.next() : unauthorized();
     }
 
-    // /dashboard pages: no session cookie → straight to /login with a real HTTP redirect
+    // /dashboard and /editor pages: no session cookie → straight to /login with a real HTTP redirect
     if (!getSessionCookie(request)) {
         return NextResponse.redirect(new URL("/login", request.url));
     }
@@ -31,5 +33,5 @@ export function proxy(request) {
 }
 
 export const config = {
-    matcher: ["/dashboard/:path*", "/api/admin/:path*", "/api/dashboard/:path*"],
+    matcher: ["/dashboard/:path*", "/editor/:path*", "/api/admin/:path*", "/api/dashboard/:path*", "/api/editor/:path*"],
 };

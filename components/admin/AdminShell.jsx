@@ -3,7 +3,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText, Users, CalendarClock, ChevronRight, UserRound } from "lucide-react";
+import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText, Users, CalendarClock, ChevronRight, UserRound, Clapperboard, UserCog } from "lucide-react";
+import { useDarkBody } from "@/components/theme/useDarkBody";
 import AdminLogin from "./AdminLogin";
 import { SWRConfig } from "swr";
 import { Skeleton, lockPageScroll, fetcher } from "./ui";
@@ -16,8 +17,10 @@ const RENEWALS_HREF = "/admin/renewals";
 const NAV_GROUPS = [
     [
         { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
+        { label: "Production", href: "/admin/production", icon: Clapperboard },
         { label: "Payment requests", href: REQUESTS_HREF, icon: ReceiptText },
-        { label: "Users", href: "/admin/users", icon: Users },
+        { label: "Clients", href: "/admin/users", icon: Users },
+        { label: "Editors", href: "/admin/editors", icon: UserCog },
         { label: "Renewals", href: RENEWALS_HREF, icon: CalendarClock },
     ],
     [
@@ -178,7 +181,7 @@ const Breadcrumb = ({ current }) => (
 );
 
 const ShellSkeleton = () => (
-    <div className={`min-h-dvh ${SHELL_BG} font-[family-name:var(--font-jakarta)] antialiased md:flex`}>
+    <div className={`theme-dark min-h-dvh ${SHELL_BG} text-stone-900 font-[family-name:var(--font-jakarta)] antialiased md:flex`}>
         <div className="hidden md:block md:w-[72px] lg:w-64 p-3 lg:p-4 space-y-2">
             <Skeleton className="h-8 w-full" />
             <Skeleton className="h-10 w-full" />
@@ -202,6 +205,7 @@ const AdminShell = ({ children }) => {
     // remembers which path the drawer was opened on, so it closes itself on navigation
     const [drawerPath, setDrawerPath] = useState(null);
     const drawerOpen = drawerPath === pathname;
+    useDarkBody();
 
     useEffect(() => {
         fetch("/api/admin/session")
@@ -252,7 +256,7 @@ const AdminShell = ({ children }) => {
                 },
             }}
         >
-        <div className={`relative isolate min-h-dvh ${SHELL_BG} font-[family-name:var(--font-jakarta)] antialiased md:flex`}>
+        <div className={`theme-dark relative isolate min-h-dvh ${SHELL_BG} text-stone-900 font-[family-name:var(--font-jakarta)] antialiased md:flex`}>
             {/* Top-left corner shade for lg+: sits at z-0 so it stays behind the sidebar (z-10)
                 and cleanly tucks underneath the white content panel's rounded corner (z-20) */}
             <Shade corner className="hidden lg:block w-[336px] h-[104px]" />

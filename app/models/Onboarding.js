@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// A customer's onboarding answers (one per dashboard account). Submitting it unlocks "Your edits".
+// A customer's onboarding answers (one per dashboard account). Submitting it unlocks "My videos".
 const OnboardingSchema = new mongoose.Schema(
     {
         userId: { type: String, required: true, unique: true },

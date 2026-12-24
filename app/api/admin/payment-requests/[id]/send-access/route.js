@@ -65,6 +65,7 @@ export async function POST(req, { params }) {
         const existing = await ctx.internalAdapter.findUserByEmail(data.to);
         // The admin account is never turned into (or reset as) a customer login
         if (existing?.user?.role === "admin") return fail(400, "This email belongs to the admin account. Use a different email for the customer.");
+        if (existing?.user?.role === "editor") return fail(400, "This email belongs to an editor account. Use a different email for the customer.");
 
         if (mode === "instructions") {
             if (!existing?.user) return fail(409, "No dashboard login exists for this email yet. Send login details to create one.", { code: "no_account" });

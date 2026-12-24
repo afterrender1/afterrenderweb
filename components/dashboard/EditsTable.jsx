@@ -72,7 +72,7 @@ export default function EditsTable({ items }) {
     return (
         <div className="rounded-xl bg-white border border-gray-200 overflow-hidden">
             <div className="flex items-center justify-between gap-3 px-4 sm:px-5 h-[52px] border-b border-gray-100 bg-gray-50/40">
-                <h2 className="text-[15px] font-semibold text-gray-950">Your edits</h2>
+                <h2 className="text-[15px] font-semibold text-gray-950">Shared files</h2>
                 <span className="text-[12.5px] text-gray-500">
                     {rows.length} of {items.length}
                 </span>

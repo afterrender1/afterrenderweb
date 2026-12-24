@@ -31,23 +31,27 @@ import {
 } from "lucide-react";
 import { Skeleton, EmptyState, Panel, Chip, Avatar, secondaryBtn, friendlyError } from "./ui";
 import CloudinaryUsageCard from "./CloudinaryUsageCard";
+import ProductionOverview from "./ProductionOverview";
 import { useDashboard, usePaymentRequests, useUsers, useRenewals, useUserPhotos } from "./hooks";
 import { RequestStatus, STATUS_LABEL } from "./detail";
 import { formatRelative } from "./shared";
 import { formatUsd, REQUEST_STATUSES } from "@/app/lib/checkout";
 import { STATE_META, daysLeftText, formatDay, subscriptionState } from "@/app/lib/subscriptions";
 
-/* ---------- Chart tokens: monochrome, like the reference ----------
-   Three stone steps far enough apart in lightness to tell apart without color. */
+/* ---------- Chart tokens: monochrome on the dark panel ----------
+   Three neutral steps far enough apart in lightness to tell apart without color. */
 const SERIES = [
-    { key: "blogs", label: "Blogs", color: "#1c1917" },
-    { key: "portfolio", label: "Portfolio", color: "#78716c" },
-    { key: "reviews", label: "Video reviews", color: "#b5b0aa" },
+    { key: "blogs", label: "Blogs", color: "#ececef" },
+    { key: "portfolio", label: "Portfolio", color: "#8e9099" },
+    { key: "reviews", label: "Video reviews", color: "#4a4c54" },
 ];
-const INK = "#1c1917";
-const INK_MUTED = "#8a847e";
-const GRID = "#eeedeb";
-const SURFACE = "#ffffff";
+const INK = "#ececef";
+const INK_MUTED = "#888a93";
+const GRID = "#222328";
+const SURFACE = "#111215";
+const CURSOR_LINE = "#3a3c43";
+const CURSOR_FILL = "rgba(255,255,255,0.04)";
+const LABEL = "#a5a7af";
 const TICK = { fill: INK_MUTED, fontSize: 12 };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -590,6 +594,8 @@ const Dashboard = () => {
         <>
             {header}
 
+            <ProductionOverview />
+
             <CloudinaryUsageCard />
 
             {error && (
@@ -689,7 +695,7 @@ const Dashboard = () => {
                             <CartesianGrid vertical={false} stroke={GRID} />
                             <XAxis dataKey="month" tickFormatter={monthShort} tick={TICK} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={8} dy={8} />
                             <YAxis allowDecimals={false} tick={TICK} tickLine={false} axisLine={false} width={44} />
-                            <Tooltip content={<MonthlyTooltip />} cursor={{ stroke: "#d6d3d1", strokeDasharray: "3 3" }} />
+                            <Tooltip content={<MonthlyTooltip />} cursor={{ stroke: CURSOR_LINE, strokeDasharray: "3 3" }} />
                             {[...SERIES].reverse().map((s) => (
                                 <Line
                                     key={s.key}
@@ -753,7 +759,7 @@ const Dashboard = () => {
                                 <CartesianGrid vertical={false} stroke={GRID} />
                                 <XAxis dataKey="month" tickFormatter={monthShort} tick={TICK} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={8} dy={6} />
                                 <YAxis allowDecimals={false} tick={TICK} tickLine={false} axisLine={false} width={56} tickFormatter={(v) => formatUsd(v)} />
-                                <Tooltip content={<RevenueTooltip />} cursor={{ fill: "#f5f5f4" }} />
+                                <Tooltip content={<RevenueTooltip />} cursor={{ fill: CURSOR_FILL }} />
                                 <Bar dataKey="revenue" fill={INK} radius={[6, 6, 0, 0]} maxBarSize={32} isAnimationActive={false} />
                             </BarChart>
                         </ResponsiveContainer>
@@ -827,7 +833,7 @@ const Dashboard = () => {
                             <CartesianGrid vertical={false} stroke={GRID} />
                             <XAxis dataKey="month" tickFormatter={monthShort} tick={TICK} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={8} dy={6} />
                             <YAxis allowDecimals={false} tick={TICK} tickLine={false} axisLine={false} width={44} />
-                            <Tooltip content={<GrowthTooltip />} cursor={{ stroke: "#d6d3d1", strokeDasharray: "3 3" }} />
+                            <Tooltip content={<GrowthTooltip />} cursor={{ stroke: CURSOR_LINE, strokeDasharray: "3 3" }} />
                             <Line type="monotone" dataKey="total" stroke={INK} strokeWidth={2.25} dot={false} activeDot={{ r: 4, stroke: SURFACE, strokeWidth: 2 }} isAnimationActive={false} />
                         </LineChart>
                     </ResponsiveContainer>
@@ -848,14 +854,14 @@ const Dashboard = () => {
                                     type="category"
                                     dataKey="name"
                                     width={110}
-                                    tick={{ ...TICK, fill: "#57534e" }}
+                                    tick={{ ...TICK, fill: LABEL }}
                                     tickLine={false}
                                     axisLine={false}
                                     tickFormatter={(v) => (v.length > 16 ? `${v.slice(0, 15)}…` : v)}
                                 />
-                                <Tooltip content={<CategoryTooltip />} cursor={{ fill: "#f5f5f4" }} />
+                                <Tooltip content={<CategoryTooltip />} cursor={{ fill: CURSOR_FILL }} />
                                 <Bar dataKey="count" fill={INK} radius={[0, 6, 6, 0]} maxBarSize={18} isAnimationActive={false}>
-                                    <LabelList dataKey="count" position="right" style={{ fill: "#57534e", fontSize: 12 }} />
+                                    <LabelList dataKey="count" position="right" style={{ fill: LABEL, fontSize: 12 }} />
                                 </Bar>
                             </BarChart>
                         </ResponsiveContainer>

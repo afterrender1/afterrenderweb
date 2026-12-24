@@ -193,7 +193,8 @@ export default function FloatingChatWidget() {
     });
   };
 
-  if (pathname?.startsWith("/admin")) return null;
+  // Not in the admin panel or the editor workspace (staff areas)
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/editor")) return null;
 
   return (
     <aside aria-label="Floating Live Chat Widget">

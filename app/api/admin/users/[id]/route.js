@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { ObjectId } from "mongodb";
 import dbConnect from "@/app/lib/db";
 import { fail, ok, isAdmin, handleError } from "@/app/lib/adminApi";
+import { STAFF_ROLES } from "@/app/lib/auth";
 
 // Pause or restore a customer's login. Pausing also signs them out everywhere.
 export async function POST(req, { params }) {
@@ -15,8 +16,8 @@ export async function POST(req, { params }) {
         await dbConnect();
         const db = mongoose.connection.db;
         const _id = new ObjectId(id);
-        // Only customer accounts can be paused (not the admin)
-        const res = await db.collection("user").updateOne({ _id, role: { $ne: "admin" } }, { $set: { blocked: action === "block", updatedAt: new Date() } });
+        // Only customer accounts can be paused here (not the admin; editors are managed on the Editors page)
+        const res = await db.collection("user").updateOne({ _id, role: { $nin: STAFF_ROLES } }, { $set: { blocked: action === "block", updatedAt: new Date() } });
         if (!res.matchedCount) return fail(404, "User not found");
         if (action === "block") await db.collection("session").deleteMany({ userId: { $in: [_id, id] } });
         return ok({ blocked: action === "block" });

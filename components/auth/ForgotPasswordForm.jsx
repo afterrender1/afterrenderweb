@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { authClient } from "@/app/lib/authClient";
 import { EMAIL_RE } from "@/app/lib/checkout";
-import { Field, TextInput, SubmitButton, Notice } from "./fields";
+import { Field, TextInput, PrimaryButton, Notice } from "./darkFields";
 
 export default function ForgotPasswordForm() {
     const [email, setEmail] = useState("");
@@ -43,10 +43,10 @@ export default function ForgotPasswordForm() {
                 <Notice type="success">
                     If an account exists for <span className="font-semibold break-all">{sentTo}</span>, a reset link is on its way. It expires in 1 hour.
                 </Notice>
-                <p className="text-sm leading-relaxed text-gray-500">Didn&apos;t get it? Check your spam folder, or try again in a few minutes.</p>
+                <p className="text-[13px] leading-relaxed text-white/55">Didn&apos;t get it? Check your spam folder, or try again in a few minutes.</p>
                 <Link
                     href="/login"
-                    className="flex items-center justify-center w-full min-h-11 rounded-[9px] border border-gray-300 bg-white text-[14px] font-semibold text-gray-900 hover:bg-gray-50 transition-colors"
+                    className="flex h-11 w-full items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[14px] font-semibold text-white transition-colors hover:bg-white/[0.08]"
                 >
                     Back to log in
                 </Link>
@@ -71,9 +71,9 @@ export default function ForgotPasswordForm() {
                     error={fieldError}
                 />
             </Field>
-            <SubmitButton loading={loading} loadingText="Sending…">
+            <PrimaryButton loading={loading} loadingText="Sending…">
                 Send reset link
-            </SubmitButton>
+            </PrimaryButton>
         </form>
     );
 }

@@ -1,7 +1,7 @@
 import { getSession } from "@/app/lib/session";
 import { getOnboarding } from "@/app/lib/customer";
 
-// Pulsing light next to "Your edits" until the customer completes onboarding (streams in; renders nothing when done)
+// Pulsing light next to "My videos" until the customer completes onboarding (streams in; renders nothing when done)
 export default async function OnboardingDot() {
     const session = await getSession();
     if (!session) return null;

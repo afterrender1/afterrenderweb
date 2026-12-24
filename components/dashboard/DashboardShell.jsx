@@ -3,17 +3,19 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Clapperboard, Repeat, Receipt, UserRound, MessageSquare, Menu, X } from "lucide-react";
+import { LayoutDashboard, Clapperboard, Repeat, Receipt, UserRound, MessageSquare, Menu, X, SquarePlus } from "lucide-react";
 import SignOutButton from "./SignOutButton";
 import { ToastProvider } from "./Toaster";
 import { DashboardSWR, Prefetch } from "./swr";
+import { useDarkBody } from "@/components/theme/useDarkBody";
 
 const SECTIONS = [
     {
         title: "Activity",
         links: [
             { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-            { label: "Your edits", href: "/dashboard/edits", icon: Clapperboard },
+            { label: "My videos", href: "/dashboard/edits", icon: Clapperboard, except: "/dashboard/edits/new" },
+            { label: "New request", href: "/dashboard/edits/new", icon: SquarePlus },
         ],
     },
     {
@@ -27,8 +29,9 @@ const SECTIONS = [
     { title: "Support", links: [{ label: "Messages", href: "/dashboard/messages", icon: MessageSquare }] },
 ];
 
-// /dashboard only matches exactly; the other pages also match their sub-pages
-const isActive = (pathname, href) => (href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
+// /dashboard only matches exactly; the other pages also match their sub-pages (except one that has its own link)
+const isActive = (pathname, href, except) =>
+    href === "/dashboard" ? pathname === href : (pathname === href || pathname.startsWith(`${href}/`)) && !(except && (pathname === except || pathname.startsWith(`${except}/`)));
 
 const Brand = () => <Image src="/logos/arlogo.png" alt="AfterRender" width={170} height={43} priority className="h-auto w-[150px]" />;
 
@@ -56,8 +59,8 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
                     <div key={section.title} className="[&:not(:first-child)]:mt-4 [&:not(:first-child)]:pt-4 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-white/10">
                         <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.1em] text-white/45">{section.title}</p>
                         <ul className="space-y-0.5">
-                            {section.links.map(({ label, href, icon: Icon }) => {
-                                const active = isActive(pathname, href);
+                            {section.links.map(({ label, href, icon: Icon, except }) => {
+                                const active = isActive(pathname, href, except);
                                 return (
                                     <li key={href}>
                                         <Link
@@ -96,6 +99,7 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
     // The drawer remembers the path it was opened on, so it closes itself on navigation
     const [drawerPath, setDrawerPath] = useState(null);
     const drawerOpen = drawerPath === pathname;
+    useDarkBody();
 
     useEffect(() => {
         if (!drawerOpen) return;
@@ -113,7 +117,7 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
         <DashboardSWR>
         <Prefetch />
         <ToastProvider>
-        <div className="min-h-dvh bg-[#F6F7F9] text-gray-950 lg:flex">
+        <div className="theme-dark min-h-dvh bg-[#F6F7F9] text-gray-950 lg:flex">
             <aside className="hidden lg:block relative w-[17.5rem] shrink-0 h-dvh sticky top-0 text-white">
                 <SidebarBackdrop />
                 <div className="relative h-full pr-8">

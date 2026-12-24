@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/app/lib/authClient";
 import { PASSWORD_MIN, passwordProblem } from "@/app/lib/account";
-import { Field, PasswordInput, SubmitButton, Notice } from "./fields";
-import styles from "./LoginShell.module.css";
+import { Field, PasswordInput, PrimaryButton, Notice } from "./darkFields";
 
-export default function ResetPasswordForm({ token }) {
+export default function ResetPasswordForm({ token, invite = false }) {
     const router = useRouter();
     const [password, setPassword] = useState("");
     const [confirm, setConfirm] = useState("");
@@ -18,11 +17,8 @@ export default function ResetPasswordForm({ token }) {
     if (!token) {
         return (
             <div className="space-y-4">
-                <Notice>This reset link is invalid or has expired.</Notice>
-                <Link
-                    href="/forgot-password"
-                    className={styles.recoveryLink}
-                >
+                <Notice>{invite ? "This invite link is invalid or has expired. Request a new link with your email below, or ask the team for a new invite." : "This reset link is invalid or has expired."}</Notice>
+                <Link href="/forgot-password" className="inline-flex text-[13.5px] font-semibold text-[#8fb6ff] hover:text-white hover:underline">
                     Request a new link
                 </Link>
             </div>
@@ -46,12 +42,14 @@ export default function ResetPasswordForm({ token }) {
                 setError(
                     authError.status === 429
                         ? "Too many attempts. Please wait a few minutes."
-                        : "This reset link is invalid or has expired. Request a new one."
+                        : invite
+                          ? "This invite link is invalid or has expired. Ask the team for a new invite."
+                          : "This reset link is invalid or has expired. Request a new one."
                 );
                 setLoading(false);
                 return;
             }
-            router.replace("/login?reset=1");
+            router.replace(invite ? "/login?invited=1" : "/login?reset=1");
         } catch {
             setError("Network error. Check your connection and try again.");
             setLoading(false);
@@ -61,7 +59,7 @@ export default function ResetPasswordForm({ token }) {
     return (
         <form onSubmit={onSubmit} noValidate className="space-y-4">
             {error && <Notice>{error}</Notice>}
-            <Field id="password" label="New password" error={fieldErrors.password} hint={`At least ${PASSWORD_MIN} characters`}>
+            <Field id="password" label={invite ? "Password" : "New password"} error={fieldErrors.password} hint={`At least ${PASSWORD_MIN} characters`}>
                 <PasswordInput
                     id="password"
                     autoComplete="new-password"
@@ -72,7 +70,7 @@ export default function ResetPasswordForm({ token }) {
                     error={fieldErrors.password}
                 />
             </Field>
-            <Field id="confirm" label="Confirm new password" error={fieldErrors.confirm}>
+            <Field id="confirm" label={invite ? "Confirm password" : "Confirm new password"} error={fieldErrors.confirm}>
                 <PasswordInput
                     id="confirm"
                     autoComplete="new-password"
@@ -82,9 +80,9 @@ export default function ResetPasswordForm({ token }) {
                     error={fieldErrors.confirm}
                 />
             </Field>
-            <SubmitButton loading={loading} loadingText="Saving…">
-                Set new password
-            </SubmitButton>
+            <PrimaryButton loading={loading} loadingText="Saving…">
+                {invite ? "Set password" : "Set new password"}
+            </PrimaryButton>
         </form>
     );
 }

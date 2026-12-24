@@ -6,6 +6,7 @@ import {
     Ban,
     Check,
     CircleDot,
+    Clapperboard,
     Clock,
     DollarSign,
     Download,
@@ -55,12 +56,14 @@ import {
     friendlyError,
 } from "./ui";
 import { useSWRConfig } from "swr";
+import { useRouter } from "next/navigation";
 import { KEYS, usePaymentRequests, useUserPhotos, useUsers } from "./hooks";
 import { customerHref, formatFull, formatShort, formatRelative, useIsDesktop, useUrlState } from "./shared";
 import { REQUEST_LABEL, RequestChip, Rows, CopyValue } from "./detail";
 import SendPaymentLinkModal from "./SendPaymentLinkModal";
 import SendAccessModal from "./SendAccessModal";
 import { REQUEST_STATUSES, formatUsd, requestBillingText } from "@/app/lib/checkout";
+import { refundMethodLabel } from "@/app/lib/testEdit";
 
 /* ---------- Helpers ---------- */
 
@@ -68,6 +71,20 @@ const fullName = (r) => `${r.firstName} ${r.lastName}`.trim();
 const num = (n) => Number(n || 0).toLocaleString("en-US");
 const plural = (n, word) => `${num(n)} ${word}${n === 1 ? "" : "s"}`;
 const last = (list) => (list?.length ? list[list.length - 1] : null);
+const isTest = (r) => r.itemType === "test";
+const typeText = (r) => (r.itemType === "subscription" ? "Subscription" : isTest(r) ? "$15 test edit" : "On Demand package");
+
+// $15 test edit refunds: "Refund requested" needs the admin, "Refunded" is done
+const RefundChip = ({ refund }) =>
+    refund ? (
+        <span
+            className={`inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-semibold ring-1 ring-inset ${
+                refund.status === "requested" ? "bg-red-50 text-red-700 ring-red-600/20" : "bg-stone-100 text-stone-600 ring-stone-500/20"
+            }`}
+        >
+            {refund.status === "requested" ? "Refund requested" : "Refunded"}
+        </span>
+    ) : null;
 
 // New customer, existing customer or renewal. Paid orders use what was recorded when they were paid;
 // open ones check for a dashboard account (by user id or the exact account email). null while accounts load.
@@ -102,7 +119,7 @@ const TypeLabel = ({ type, className = "" }) => {
 // Everything that happened to a request, oldest first
 const activityOf = (r) => {
     const items = [
-        { at: r.createdAt, text: `Checkout submitted (${r.itemName}, ${formatUsd(r.total)})` },
+        { at: r.createdAt, text: isTest(r) ? `Ordered from the client dashboard (${formatUsd(r.total)})` : `Checkout submitted (${r.itemName}, ${formatUsd(r.total)})` },
         { at: r.createdAt, text: r.emailSent ? "Notification emailed to you" : "Notification email failed (saved here only)", warn: !r.emailSent },
         ...(r.linkEmails || []).map((e) => ({ at: e.sentAt, text: `Payment link sent to ${[e.to, ...(e.cc || [])].join(", ")}` })),
         ...(r.accessEmails || []).map((e) => ({
@@ -112,7 +129,10 @@ const activityOf = (r) => {
                 : `${e.accountCreated ? "Dashboard account created, login sent" : "New login details sent"} to ${e.to}`,
         })),
     ];
-    if (r.paidAt) items.push({ at: r.paidAt, text: "Marked as paid" });
+    if (r.paidAt) items.push({ at: r.paidAt, text: isTest(r) ? "Marked as paid · test edit sent to Production" : "Marked as paid" });
+    if (r.refund?.requestedAt) items.push({ at: r.refund.requestedAt, text: `Client asked for a refund (${refundMethodLabel(r.refund.method)})`, warn: r.refund.status === "requested" });
+    if (r.refund?.refundedAt) items.push({ at: r.refund.refundedAt, text: "Marked as refunded · client emailed" });
+    if (r.creditApplied > 0) items.push({ at: r.createdAt, text: `${formatUsd(r.creditApplied)} test edit credit applied` });
     return items.sort((a, b) => new Date(a.at) - new Date(b.at));
 };
 
@@ -125,8 +145,9 @@ const progressOf = (r, type) => {
     const confirmations = access.filter((e) => e.confirmation);
     const logins = access.filter((e) => !e.confirmation);
 
-    const final =
-        type === "renewal"
+    const final = isTest(r)
+        ? { label: "Test edit started", done: paid && Boolean(r.videoId), at: paid ? r.paidAt : null }
+        : type === "renewal"
             ? { label: "Plan extended", done: paid, at: paid ? r.paidAt : null }
             : type === "existing"
               ? { label: "Confirmation sent", done: confirmations.length > 0, at: last(confirmations)?.sentAt }
@@ -165,6 +186,21 @@ const stageOf = (r, type, hasAccount) => {
         };
     }
     // Paid
+    if (isTest(r)) {
+        if (r.refund?.status === "requested") {
+            return {
+                title: "Refund requested",
+                text: `The client asked for their ${formatUsd(r.total)} back by ${refundMethodLabel(r.refund.method)} (details below). Send it, then mark it refunded: they're emailed and their payout details are deleted.`,
+                primary: { id: "refund", label: "Mark refunded", icon: Check },
+            };
+        }
+        if (r.refund?.status === "refunded") return { title: "Refunded", text: `Refunded ${formatShort(r.refund.refundedAt)}. The client was emailed and keeps the video.` };
+        return {
+            title: "Test edit in Production",
+            text: `Paid ${formatShort(r.paidAt)}. The video is in Production, due 24 hours after payment. Pick its editor there.`,
+            primary: { id: "production", label: "Open Production", icon: Clapperboard },
+        };
+    }
     if (type === "renewal") {
         return { title: "Complete", text: `Paid ${formatShort(r.paidAt)}. The subscription was extended automatically and the customer got a confirmation email.` };
     }
@@ -220,7 +256,8 @@ const ListItem = ({ r, type, active, onSelect, photo }) => {
                     </span>
                     <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                         <RequestChip status={r.status} />
-                        <TypeLabel type={type} className="text-xs" />
+                        <RefundChip refund={r.refund} />
+                        {!isTest(r) && <TypeLabel type={type} className="text-xs" />}
                     </span>
                 </span>
             </button>
@@ -313,7 +350,8 @@ function RequestDetail({ r, type, customerId, hasAccount, photo, busy, onAction,
                         <h2 className="text-lg font-semibold tracking-tight text-stone-900 truncate">{name}</h2>
                         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-stone-500">
                             <RequestChip status={r.status} />
-                            <TypeLabel type={type} className="text-[13px]" />
+                            <RefundChip refund={r.refund} />
+                            {isTest(r) ? <span className="text-[13px] font-medium text-stone-700">$15 test edit</span> : <TypeLabel type={type} className="text-[13px]" />}
                             <span>
                                 {r.kind === "renewal" ? "Renewal requested" : "Requested"} <time dateTime={r.createdAt}>{formatShort(r.createdAt)}</time>
                             </span>
@@ -397,17 +435,51 @@ function RequestDetail({ r, type, customerId, hasAccount, photo, busy, onAction,
                 <Block title="Pricing">
                     <Rows
                         rows={[
-                            ["Type", sub ? "Subscription" : "On Demand package"],
+                            ["Type", typeText(r)],
                             ["Billing", requestBillingText(r)],
                             sub && r.discountPercent > 0 && ["Regular price", `${formatUsd(r.basePrice)}/mo (${r.discountPercent}% off)`],
                             sub && ["Monthly price", `${formatUsd(r.unitPrice)}/mo`],
                             sub && r.months > 1 && ["Calculation", `${formatUsd(r.unitPrice)} × ${r.months} months`],
+                            r.creditApplied > 0 && ["Test edit credit", <span key="c" className="text-emerald-700 tabular-nums">−{formatUsd(r.creditApplied)}</span>],
                             ["Total", <span key="t" className="font-semibold tabular-nums">{formatUsd(r.total)}</span>],
                             link && ["Payment link", <CopyValue key="l" value={link} label="Payment link" href={link} onCopy={onCopy} mono />],
                         ]}
                     />
                 </Block>
             </div>
+
+            {isTest(r) && r.testEdit && (
+                <div className="mt-4">
+                    <Block title="Test edit brief">
+                        <Rows
+                            rows={[
+                                ["Title", r.testEdit.title || "Test edit"],
+                                ["Footage", <CopyValue key="f" value={r.testEdit.footageLink} label="Footage link" href={r.testEdit.footageLink} onCopy={onCopy} mono />],
+                                r.testEdit.referenceLink && ["Reference", <CopyValue key="rl" value={r.testEdit.referenceLink} label="Reference link" href={r.testEdit.referenceLink} onCopy={onCopy} mono />],
+                                ["Brief", <span key="b" className="whitespace-pre-line break-words">{r.testEdit.brief}</span>],
+                            ]}
+                        />
+                    </Block>
+                </div>
+            )}
+
+            {r.refund && (
+                <div className="mt-4">
+                    <Block title="Refund">
+                        <Rows
+                            rows={[
+                                ["Status", r.refund.status === "requested" ? <span key="s" className="font-semibold text-red-700">Waiting for you</span> : `Refunded ${formatShort(r.refund.refundedAt)}`],
+                                ["Send to", refundMethodLabel(r.refund.method)],
+                                r.refund.details
+                                    ? ["Payout details", <CopyValue key="d" value={r.refund.details} label="Payout details" onCopy={onCopy} mono />]
+                                    : ["Payout details", <span key="d" className="text-stone-400">Deleted after the refund</span>],
+                                r.refund.reason && ["Reason", <span key="r" className="whitespace-pre-line break-words">{r.refund.reason}</span>],
+                                ["Requested", formatShort(r.refund.requestedAt)],
+                            ]}
+                        />
+                    </Block>
+                </div>
+            )}
 
             <div className="mt-4">
                 <Block title="Activity">
@@ -447,7 +519,12 @@ const MissingRequest = ({ onClear }) => (
 
 /* ---------- Page ---------- */
 
-const FILTERS = [{ id: "all", label: "All" }, { id: "unread", label: "Unread" }, ...REQUEST_STATUSES.map((s) => ({ id: s.id, label: REQUEST_LABEL[s.id] }))];
+const FILTERS = [
+    { id: "all", label: "All" },
+    { id: "unread", label: "Unread" },
+    ...REQUEST_STATUSES.map((s) => ({ id: s.id, label: REQUEST_LABEL[s.id] })),
+    { id: "refunds", label: "Refunds" },
+];
 const FILTER_IDS = new Set(FILTERS.map((f) => f.id));
 
 export default function PaymentRequestsInbox() {
@@ -455,6 +532,7 @@ export default function PaymentRequestsInbox() {
     const { data: usersData } = useUsers();
     const photoOf = useUserPhotos();
     const { mutate: globalMutate } = useSWRConfig();
+    const router = useRouter();
     const requests = useMemo(() => data?.requests ?? [], [data]);
     const isDesktop = useIsDesktop();
 
@@ -487,14 +565,16 @@ export default function PaymentRequestsInbox() {
     const typeOf = useCallback((r) => purchaseType(r, Boolean(customerIdOf(r)), accounts.ready), [customerIdOf, accounts.ready]);
 
     const { counts, paidRevenue, outstanding } = useMemo(() => {
-        const c = { all: requests.length, unread: 0 };
+        const c = { all: requests.length, unread: 0, refunds: 0 };
         for (const s of REQUEST_STATUSES) c[s.id] = 0;
         let paid = 0;
         let open = 0;
         for (const r of requests) {
             if (!r.read) c.unread += 1;
             c[r.status] = (c[r.status] || 0) + 1;
-            if (r.status === "paid") paid += r.total || 0;
+            if (r.refund) c.refunds += 1;
+            // A refunded test edit isn't money collected
+            if (r.status === "paid" && r.refund?.status !== "refunded") paid += r.total || 0;
             if (r.status === "link_sent") open += r.total || 0;
         }
         return { counts: c, paidRevenue: paid, outstanding: open };
@@ -504,7 +584,8 @@ export default function PaymentRequestsInbox() {
         const q = query.trim().toLowerCase();
         return requests.filter((r) => {
             if (filter === "unread" && r.read) return false;
-            if (filter !== "all" && filter !== "unread" && r.status !== filter) return false;
+            if (filter === "refunds" && !r.refund) return false;
+            if (!["all", "unread", "refunds"].includes(filter) && r.status !== filter) return false;
             if (!q) return true;
             return [fullName(r), r.email, r.phone, r.instagram, r.itemName, r.invoiceNumber].some((v) => String(v || "").toLowerCase().includes(q));
         });
@@ -555,7 +636,9 @@ export default function PaymentRequestsInbox() {
         const sub = r.itemType === "subscription";
         const label = REQUEST_LABEL[status];
         const message =
-            status === "paid" && sub
+            status === "paid" && isTest(r)
+                ? { title: "Payment received", message: "The test edit is in Production and the client was emailed. Pick its editor there." }
+                : status === "paid" && sub
                 ? r.kind === "renewal"
                     ? { title: "Payment received", message: "The subscription is extended and the customer was emailed." }
                     : { title: "Payment received", message: "Marked as Paid. The subscription has started." }
@@ -641,6 +724,22 @@ export default function PaymentRequestsInbox() {
         }
     };
 
+    // $15 test edit: the team sent the money back by hand
+    const doRefund = async (r) => {
+        setBusyId(r._id);
+        try {
+            const res = await api(`/api/admin/payment-requests/${r._id}/refund`, { method: "POST" });
+            replaceLocal(r._id, res.request);
+            setConfirm(null);
+            setToast({ type: "success", title: "Marked as refunded", message: `${fullName(r)} was emailed. Their payout details were deleted.` });
+            globalMutate(KEYS.users);
+        } catch (err) {
+            setToast({ type: "error", title: "Not saved", message: friendlyError(err, "Couldn't mark it refunded. Try again.") });
+        } finally {
+            setBusyId(null);
+        }
+    };
+
     // Where an unpaid request goes back to: awaiting payment if a link went out, otherwise Needs link
     const openStatusOf = (r) => ((r.linkEmails || []).length ? "link_sent" : "new");
 
@@ -653,7 +752,8 @@ export default function PaymentRequestsInbox() {
         if (id === "awaiting") return onStatus(r, "link_sent");
         if (id === "toNew") return onStatus(r, "new");
         if (id === "reopen") return onStatus(r, openStatusOf(r));
-        if (["paid", "revert", "cancel", "delete"].includes(id)) setConfirm({ type: id, r });
+        if (id === "production") return router.push("/admin/production");
+        if (["paid", "revert", "cancel", "delete", "refund"].includes(id)) setConfirm({ type: id, r });
     };
 
     // Confirmed status changes close the dialog when done (errors show as a toast)
@@ -810,8 +910,11 @@ export default function PaymentRequestsInbox() {
                     <ul className="list-disc pl-4 space-y-1">
                         {c.itemType === "subscription" && c.kind === "renewal" && <li>Extends the customer&apos;s subscription for another {c.periodLabel || "period"} and emails them a confirmation.</li>}
                         {c.itemType === "subscription" && c.kind !== "renewal" && <li>Starts the subscription now.</li>}
-                        {c.itemType !== "subscription" && <li>Records the On Demand package as paid.</li>}
+                        {c.itemType === "package" && <li>Records the On Demand package as paid.</li>}
+                        {isTest(c) && <li>Creates the test edit in Production, due 24 hours from now. Pick its editor there.</li>}
+                        {isTest(c) && <li>Emails the client that their payment came in.</li>}
                         {c.kind !== "renewal" &&
+                            !isTest(c) &&
                             (typeOf(c) === "existing" ? (
                                 <li>The customer already has a login, so their order confirmation is emailed automatically.</li>
                             ) : (
@@ -836,6 +939,11 @@ export default function PaymentRequestsInbox() {
                         {c.invoiceNumber || "This request"} for <span className="font-medium text-stone-900">{fullName(c)}</span> goes back to “{REQUEST_LABEL[openStatusOf(c)]}” and its
                         payment date is cleared.
                     </p>
+                    {isTest(c) && (
+                        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+                            The test edit video is cancelled. If an editor has already started on it, cancel it in Production first.
+                        </p>
+                    )}
                     {c.itemType === "subscription" && (
                         <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-800">
                             {c.kind === "renewal" ? "The extension this renewal gave the subscription is undone." : "The subscription this payment started is undone."}
@@ -877,6 +985,27 @@ export default function PaymentRequestsInbox() {
                         The request from <span className="font-medium text-stone-900">{fullName(c)}</span> for <span className="font-medium text-stone-900">{c.itemName}</span> will be
                         removed permanently. Emails already sent and the customer&apos;s dashboard account are not affected.
                     </p>
+                </ConfirmDialog>
+            )}
+            {confirm?.type === "refund" && (
+                <ConfirmDialog
+                    title="Mark as refunded?"
+                    icon={Check}
+                    confirmLabel="Mark refunded"
+                    busyLabel="Saving…"
+                    busy={confirmBusy}
+                    onClose={() => setConfirm(null)}
+                    onConfirm={() => doRefund(c)}
+                >
+                    <p>
+                        <span className="font-medium text-stone-900">{fullName(c)}</span> · {c.itemName} · <span className="font-medium text-stone-900 tabular-nums">{formatUsd(c.total)}</span>
+                        {c.refund?.method ? ` · ${refundMethodLabel(c.refund.method)}` : ""}
+                    </p>
+                    <ul className="list-disc pl-4 space-y-1">
+                        <li>Only confirm once you&apos;ve sent the money back.</li>
+                        <li>The client is emailed and sees &ldquo;Your $15 is on its way back&rdquo; on their dashboard.</li>
+                        <li>The payout details they gave are deleted.</li>
+                    </ul>
                 </ConfirmDialog>
             )}
             <Snackbar toast={toast} onClose={closeToast} />

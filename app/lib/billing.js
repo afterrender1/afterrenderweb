@@ -436,8 +436,8 @@ export async function confirmIfExistingCustomer(requestId) {
     if (!request || request.status !== "paid" || request.kind === "renewal") return { existing: false };
 
     const user = await mongoose.connection.db.collection("user").findOne({ email: request.email.toLowerCase() }, { projection: { _id: 1, role: 1 } });
-    // No account, or it's the admin's email: nothing to link
-    if (!user || user.role === "admin") return { existing: false };
+    // No account, or it's the admin's or an editor's email: nothing to link
+    if (!user || user.role === "admin" || user.role === "editor") return { existing: false };
 
     const userId = String(user._id);
     request.userId = userId;

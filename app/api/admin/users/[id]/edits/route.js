@@ -5,7 +5,7 @@ import EditItem from "@/app/models/EditItem";
 import { fail, ok, isAdmin, handleError } from "@/app/lib/adminApi";
 import { validateEditItem } from "@/app/lib/editItems";
 
-// Share something with a customer on their "Your edits" page
+// Share something with a customer on their "My videos" page (Shared files)
 export async function POST(req, { params }) {
     if (!(await isAdmin(req))) return fail(401, "Unauthorized");
     try {

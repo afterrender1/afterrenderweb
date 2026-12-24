@@ -9,7 +9,7 @@ export default async function OnboardingBanner({ userId }) {
     return (
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5">
             <div>
-                <p className="text-[14px] font-semibold text-amber-900">Finish onboarding to unlock your edits</p>
+                <p className="text-[14px] font-semibold text-amber-900">Finish onboarding to unlock your videos</p>
                 <p className="mt-0.5 text-[13px] text-amber-900/80">A few quick questions about the videos you want and where your footage is.</p>
             </div>
             <Link

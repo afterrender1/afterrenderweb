@@ -54,3 +54,10 @@ export const useUserPhotos = () => {
     }
     return (r) => photos.get(String(r?.userId || "")) || photos.get(String(r?.email || "").toLowerCase()) || null;
 };
+
+// Editors with their load (Editors page, editor pickers)
+export const useEditors = () => useSWR("/api/admin/editors");
+// Every video on the production board, plus the editors to filter by
+export const useProduction = () => useSWR("/api/admin/production", { refreshInterval: 60_000 });
+// Dashboard numbers for the production side (MRR, due today, activity)
+export const useProductionOverview = () => useSWR("/api/admin/production/overview", { refreshInterval: 60_000 });

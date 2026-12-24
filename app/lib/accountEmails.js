@@ -193,5 +193,40 @@ export function buildAdminLoginAlertEmail({ name, at, ip, userAgent, resetUrl })
     return { subject: "New sign-in to your AfterRender admin", html: layout("New admin sign-in", body), text };
 }
 
+// Self sign-up: the one-time code that proves the email is theirs
+export function buildSignupCodeEmail({ code, minutes }) {
+    const body = `
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937">Here's your code to create your AfterRender account:</p>
+      <p style="margin:6px 0 18px;font-size:30px;font-weight:700;letter-spacing:.3em;color:#111827;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">${escapeHtml(code)}</p>
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#1f2937">Enter it on the sign-up page. It expires in ${minutes} minutes and works once.</p>
+      <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#4b5563">If you didn't ask for this, you can ignore this email. No account is created without the code.</p>`;
+    const text = [
+        `Your AfterRender sign-up code: ${code}`,
+        "",
+        `Enter it on the sign-up page. It expires in ${minutes} minutes and works once.`,
+        "",
+        "If you didn't ask for this, you can ignore this email.",
+    ].join("\n");
+    return { subject: `${code} is your AfterRender code`, html: layout("Your sign-up code", body), text };
+}
+
+// Self sign-up with an email that already has an account: no code, just the way back in
+export function buildAccountExistsEmail({ loginUrl, resetUrl }) {
+    const body = `
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937">Someone tried to create an AfterRender account with this email, but you already have one.</p>
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937">Log in with your existing password, or reset it if you don't remember it.</p>
+      ${button(loginUrl, "Log in")}
+      <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#4b5563">Forgot your password? <a href="${escapeHtml(resetUrl)}" style="color:#1747a6">Reset it here</a>. If this wasn't you, you can ignore this email.</p>`;
+    const text = [
+        "Someone tried to create an AfterRender account with this email, but you already have one.",
+        "",
+        `Log in: ${loginUrl}`,
+        `Forgot your password? ${resetUrl}`,
+        "",
+        "If this wasn't you, you can ignore this email.",
+    ].join("\n");
+    return { subject: "You already have an AfterRender account", html: layout("You already have an account", body), text };
+}
+
 // Shared with the subscription emails so every customer email looks the same
 export { escapeHtml, paragraphs as emailParagraphs, button as emailButton, layout as emailLayout };

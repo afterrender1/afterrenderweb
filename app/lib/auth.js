@@ -1,5 +1,7 @@
-// Authentication for customers and the admin (Better Auth, email + password). Server only.
-// Customer accounts are created by the team from admin → Payment requests; nobody can sign up on their own.
+// Authentication for customers and the admin (Better Auth: email + password, and Google for customers). Server only.
+// Customer accounts are created by the team from admin → Payment requests, by the customer on /signup
+// after confirming a code sent to their email (app/lib/signup.js), or by "Continue with Google" (Google has verified
+// the email). Better Auth's own email sign-up endpoint stays off.
 // The admin is a user with role "admin" (created once). Customers can never give themselves that role.
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
@@ -18,6 +20,9 @@ if (!process.env.MONGO_URI) throw new Error("Please define MONGO_URI in .env.loc
 const mongo = (globalThis.__authMongoClient ??= new MongoClient(process.env.MONGO_URI));
 
 export const ADMIN_SESSION_SECONDS = 60 * 60 * 24; // 24 hours
+
+// "Continue with Google" is on only when both keys are set (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET)
+export const googleEnabled = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 const findUserDoc = (userId, projection) => {
     const id = String(userId);
@@ -56,7 +61,22 @@ export const auth = betterAuth({
         },
     },
 
-    // role: "customer" (default) or "admin". input:false = it can never be set through the API by a user.
+    // Google sign-in. A Google account joins an existing account with the same email only when Google has verified
+    // the email and our account's email is verified too (Better Auth's default linking rules); otherwise the person
+    // is asked to log in with their password. A new email creates a customer account.
+    ...(googleEnabled()
+        ? {
+              socialProviders: {
+                  google: {
+                      clientId: process.env.GOOGLE_CLIENT_ID,
+                      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+                      prompt: "select_account",
+                  },
+              },
+          }
+        : {}),
+
+    // role: "customer" (default), "editor" or "admin". input:false = it can never be set through the API by a user.
     user: {
         additionalFields: {
             role: { type: "string", defaultValue: "customer", input: false },
@@ -91,6 +111,18 @@ export const auth = betterAuth({
     // Paused accounts (admin → Users → Pause login) can't start a new session. `blocked` lives on the user
     // document but isn't part of the Better Auth schema, so customers can't change it through update-user.
     databaseHooks: {
+        // The admin account signs in with its password only: Google can never be attached to it
+        account: {
+            create: {
+                before: async (account) => {
+                    if (account.providerId === "credential") return;
+                    const user = await findUserDoc(account.userId, { role: 1 });
+                    if (user?.role === "admin") {
+                        throw new APIError("FORBIDDEN", { message: "Admin accounts sign in with a password", code: "PASSWORD_ONLY" });
+                    }
+                },
+            },
+        },
         session: {
             create: {
                 before: async (session) => {
@@ -135,9 +167,23 @@ export async function getCurrentSession(headers) {
 }
 
 export const isAdminUser = (user) => user?.role === "admin";
+// Editors (role "editor") are created by the admin and work from /editor
+export const isEditorUser = (user) => user?.role === "editor";
+// Customers: every account that is not the admin or an editor (older accounts may have no role stored)
+export const isCustomerUser = (user) => Boolean(user) && !isAdminUser(user) && !isEditorUser(user);
+// Where each role lands after signing in
+export const homeFor = (user) => (isAdminUser(user) ? "/admin" : isEditorUser(user) ? "/editor" : "/dashboard");
+// Roles that are never a customer (used by database queries)
+export const STAFF_ROLES = ["admin", "editor"];
 
-// The signed-in customer, or null. The admin account is never treated as a customer.
+// The signed-in customer, or null. The admin and editor accounts are never treated as customers.
 export async function getCustomerSession(headers) {
     const session = await getCurrentSession(headers);
-    return session && !isAdminUser(session.user) ? session : null;
+    return session && isCustomerUser(session.user) ? session : null;
+}
+
+// The signed-in editor, or null
+export async function getEditorSession(headers) {
+    const session = await getCurrentSession(headers);
+    return session && isEditorUser(session.user) ? session : null;
 }

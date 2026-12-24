@@ -61,6 +61,7 @@ import {
     friendlyError,
 } from "./ui";
 import { useUsers } from "./hooks";
+import ClientEditorPicker from "./ClientEditorPicker";
 import { formatDate, formatFull, formatRelative, formatShort, requestHref, useIsDesktop, useUrlState } from "./shared";
 import { RequestChip, Rows, CopyValue, Muted } from "./detail";
 import { useRefreshBilling, ExtendDialog, ChangePlanDialog, CancelDialog, ResumeDialog, RenewalInvoiceFlow } from "./subscriptionActions";
@@ -330,7 +331,7 @@ function PackageRow({ pkg, onToast }) {
     );
 }
 
-/* ---------- Your edits ---------- */
+/* ---------- Shared files (customer's My videos page) ---------- */
 
 const FieldLabel = ({ htmlFor, children, hint, count, max }) => (
     <div className="flex items-baseline justify-between gap-3">
@@ -363,7 +364,7 @@ function AddEditItemDialog({ user, onClose, onToast }) {
         try {
             await api(`/api/admin/users/${user.id}/edits`, { method: "POST", body: JSON.stringify(values) });
             await refresh();
-            onToast({ type: "success", title: "Edit shared", message: `“${values.title}” now shows on ${displayName(user)}'s Your edits page.` });
+            onToast({ type: "success", title: "Edit shared", message: `“${values.title}” now shows on ${displayName(user)}'s My videos page (Shared files).` });
             onClose();
         } catch (err) {
             onToast({ type: "error", title: "Couldn't share the edit", message: friendlyError(err) });
@@ -378,7 +379,7 @@ function AddEditItemDialog({ user, onClose, onToast }) {
                 <ModalHeader title="Share an edit" onClose={onClose} disabled={busy} />
                 <ModalBody className="space-y-4">
                     <p className="text-sm text-stone-600">
-                        Shows on <span className="font-medium text-stone-900">{displayName(user)}</span>&apos;s “Your edits” page with today&apos;s date. Add a link, a note, or both.
+                        Shows on <span className="font-medium text-stone-900">{displayName(user)}</span>&apos;s “My videos” page (Shared files) with today&apos;s date. Add a link, a note, or both.
                     </p>
                     {!user.onboarding && (
                         <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
@@ -430,7 +431,7 @@ function RemoveEditDialog({ user, item, onClose, onToast }) {
         try {
             await api(`/api/admin/edits/${item._id}`, { method: "DELETE" });
             await refresh();
-            onToast({ type: "success", title: "Item removed", message: `“${item.title}” is no longer on ${displayName(user)}'s Your edits page.` });
+            onToast({ type: "success", title: "Item removed", message: `“${item.title}” is no longer on ${displayName(user)}'s My videos page (Shared files).` });
             onClose();
         } catch (err) {
             onToast({ type: "error", title: "Couldn't remove the item", message: friendlyError(err) });
@@ -440,7 +441,7 @@ function RemoveEditDialog({ user, item, onClose, onToast }) {
     return (
         <ConfirmDialog title="Remove this edit?" tone="danger" icon={Trash2} confirmLabel="Remove" busyLabel="Removing…" busy={busy} onClose={onClose} onConfirm={remove}>
             <p>
-                <span className="font-medium text-stone-900">“{item.title}”</span> is removed from {displayName(user)}&apos;s “Your edits” page. The file behind the link isn&apos;t
+                <span className="font-medium text-stone-900">“{item.title}”</span> is removed from {displayName(user)}&apos;s “My videos” page (Shared files). The file behind the link isn&apos;t
                 touched.
             </p>
         </ConfirmDialog>
@@ -554,6 +555,8 @@ function OverviewTab({ u, now, onCopy, onTab }) {
                 )}
             </Block>
 
+            <ClientEditorPicker clientId={u.id} editorId={u.editorId} />
+
             <div className="grid gap-4 xl:grid-cols-2">
                 <Block title="Contact">
                     <Rows
@@ -597,7 +600,7 @@ function OverviewTab({ u, now, onCopy, onTab }) {
                         ]}
                     />
                 ) : (
-                    <p className="text-sm text-stone-500">Not submitted yet. Their “Your edits” page stays locked until they fill it in.</p>
+                    <p className="text-sm text-stone-500">Not submitted yet. Their “My videos” page stays locked until they fill it in.</p>
                 )}
             </Block>
         </div>
@@ -688,7 +691,7 @@ function EditsTab({ u, onDialog }) {
             ) : (
                 <div className="rounded-xl border border-dashed border-stone-300 px-6 py-10 text-center">
                     <p className="text-sm font-medium text-stone-900">Nothing shared yet</p>
-                    <p className="mt-1 text-sm text-stone-500">Share a finished video and it shows on the customer&apos;s “Your edits” page.</p>
+                    <p className="mt-1 text-sm text-stone-500">Share a finished video and it shows on the customer&apos;s “My videos” page (Shared files).</p>
                 </div>
             )}
         </div>
@@ -792,7 +795,7 @@ function UserDetail({ u, now, tab, onTab, highlightSub, onCopy, onToast, onDialo
     const tabs = [
         { id: "overview", label: "Overview" },
         { id: "subscriptions", label: "Subscriptions", count: u.subscriptions.length + u.packages.length },
-        { id: "edits", label: "Your edits", count: u.editItems.length },
+        { id: "edits", label: "Shared files", count: u.editItems.length },
         { id: "invoices", label: "Invoices", count: u.invoices.length },
         { id: "activity", label: "Activity" },
     ];
@@ -962,8 +965,8 @@ export default function UsersPage() {
     return (
         <div>
             <PageTitle
-                title="Users"
-                description="Customers with a dashboard login: plans, renewals, onboarding, shared edits and invoices. Dates in US Eastern time."
+                title="Clients"
+                description="Customers with a dashboard login: plans, editor, renewals, onboarding, shared edits and invoices. Dates in US Eastern time."
                 actions={<RefreshButton onClick={refresh} spinning={isValidating} />}
             />
 

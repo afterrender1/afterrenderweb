@@ -5,12 +5,14 @@ export const authState = {
     users: new Map(), // email → { id, email, name, role }
     passwords: new Map(), // userId → hash
     sessions: new Map(), // userId → number of live sessions
+    verifications: new Map(), // identifier → { identifier, value, expiresAt, createdAt }
     calls: [],
     reset() {
         this.session = null;
         this.users.clear();
         this.passwords.clear();
         this.sessions.clear();
+        this.verifications.clear();
         this.calls.length = 0;
     },
 };
@@ -23,10 +25,10 @@ const ctx = {
             const user = authState.users.get(email.toLowerCase());
             return user ? { user } : null;
         },
-        createUser: async ({ email, name }) => {
+        createUser: async ({ email, name, emailVerified }) => {
             authState.calls.push("createUser");
             if (authState.users.has(email)) throw Object.assign(new Error("E11000 duplicate key error: user_email_uidx"), { code: 11000 });
-            const user = { id: `u${nextId++}`, email, name, role: "customer" };
+            const user = { id: `u${nextId++}`, email, name, role: "customer", emailVerified: Boolean(emailVerified) };
             authState.users.set(email, user);
             return user;
         },
@@ -42,6 +44,25 @@ const ctx = {
         createAccount: async ({ userId, password }) => {
             authState.calls.push("createAccount");
             authState.passwords.set(userId, password);
+        },
+        findVerificationValue: async (identifier) => authState.verifications.get(identifier) || null,
+        createVerificationValue: async (data) => {
+            const row = { createdAt: new Date(), ...data };
+            authState.verifications.set(data.identifier, row);
+            return row;
+        },
+        updateVerificationByIdentifier: async (identifier, data) => {
+            const row = authState.verifications.get(identifier);
+            if (row) authState.verifications.set(identifier, { ...row, ...data });
+        },
+        deleteVerificationByIdentifier: async (identifier) => {
+            authState.verifications.delete(identifier);
+        },
+        // Single use; an expired row counts as gone (like Better Auth)
+        consumeVerificationValue: async (identifier) => {
+            const row = authState.verifications.get(identifier);
+            authState.verifications.delete(identifier);
+            return row && new Date(row.expiresAt) > new Date() ? row : null;
         },
         deleteUserSessions: async (userId) => {
             authState.calls.push("deleteUserSessions");

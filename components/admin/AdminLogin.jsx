@@ -38,7 +38,7 @@ const AdminLogin = ({ onSuccess }) => {
     };
 
     return (
-        <div className="min-h-dvh flex flex-col items-center justify-center bg-[#efefed] px-4 py-10 font-[family-name:var(--font-jakarta)] antialiased">
+        <div className="theme-dark min-h-dvh flex flex-col items-center justify-center bg-[#efefed] px-4 py-10 font-[family-name:var(--font-jakarta)] antialiased">
             <div className="w-full max-w-[420px]">
                 <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[0_24px_48px_-24px_rgba(28,25,23,0.25),0_2px_6px_rgba(28,25,23,0.04)]">
                     {/* Brand band: the wordmark is made for dark backgrounds */}

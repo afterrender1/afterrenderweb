@@ -26,6 +26,30 @@ const AccessEmailSchema = new mongoose.Schema(
     { _id: false }
 );
 
+// $15 test edit: what the client asked for (the video is created from this once the order is paid)
+const TestEditSchema = new mongoose.Schema(
+    {
+        title: { type: String, default: "", trim: true },
+        footageLink: { type: String, required: true, trim: true },
+        brief: { type: String, required: true, trim: true },
+        referenceLink: { type: String, default: "", trim: true },
+    },
+    { _id: false }
+);
+
+// Manual refund of a test edit. `details` (where to send the money) is removed once it's refunded.
+const RefundSchema = new mongoose.Schema(
+    {
+        status: { type: String, enum: ["requested", "refunded"], required: true },
+        method: { type: String, default: "" },
+        details: { type: String, default: "" },
+        reason: { type: String, default: "" },
+        requestedAt: { type: Date, default: null },
+        refundedAt: { type: Date, default: null },
+    },
+    { _id: false }
+);
+
 // A checkout request from /checkout. Prices are stored as they were when the customer checked out.
 const PaymentRequestSchema = new mongoose.Schema(
     {
@@ -35,7 +59,8 @@ const PaymentRequestSchema = new mongoose.Schema(
         phone: { type: String, required: true, trim: true },
         instagram: { type: String, trim: true, default: "" },
 
-        itemType: { type: String, enum: ["subscription", "package"], required: true },
+        // "test" = the $15 test edit ordered from the client dashboard
+        itemType: { type: String, enum: ["subscription", "package", "test"], required: true },
         itemId: { type: String, required: true },
         itemName: { type: String, required: true },
         periodId: { type: String, default: null },
@@ -75,6 +100,12 @@ const PaymentRequestSchema = new mongoose.Schema(
         accessEmails: { type: [AccessEmailSchema], default: [] },
         // One id per checkout attempt from the browser: a retry or double-click returns the order already saved
         checkoutKey: { type: String, default: undefined },
+        // Test edit credit taken off `total` (first plan or package after an approved test edit)
+        creditApplied: { type: Number, default: 0, min: 0 },
+        // $15 test edit only: the brief, the video made once it's paid, and a refund if the client asked for one
+        testEdit: { type: TestEditSchema, default: undefined },
+        videoId: { type: mongoose.Schema.Types.ObjectId, default: null },
+        refund: { type: RefundSchema, default: undefined },
     },
     // Indexes are created by scripts/migrate-billing-indexes.mjs, never automatically against the live database
     { timestamps: true, collection: "paymentrequests", autoIndex: false }

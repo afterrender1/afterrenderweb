@@ -6,6 +6,7 @@ import { isAdminRequest } from "@/app/lib/adminAuth";
 import { REQUEST_STATUS_IDS } from "@/app/lib/checkout";
 import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
 import { applyPaid, revertPaid, confirmIfExistingCustomer, openRequestConflict, BillingError } from "@/app/lib/billing";
+import { activateTestEdit, revertTestEdit } from "@/app/lib/testEdits";
 
 const fail = (status, error) => NextResponse.json({ success: false, error }, { status });
 const unauthorized = () => fail(401, "Unauthorized");
@@ -48,7 +49,7 @@ export async function PATCH(req, { params }) {
             const conflict = await openRequestConflict(current, update.status);
             if (conflict) return fail(409, conflict);
             // Undo first: if it can't be undone safely, nothing changes
-            if (current.status === "paid") await revertPaid(id);
+            if (current.status === "paid") await (current.itemType === "test" ? revertTestEdit(id) : revertPaid(id));
             update.paidAt = update.status === "paid" ? new Date() : null;
         }
 
@@ -61,7 +62,10 @@ export async function PATCH(req, { params }) {
             return fail(409, "Another open request already exists for this plan or subscription. Cancel it first.");
         }
         let confirmation = null;
-        if (statusChanged && update.status === "paid") {
+        // $15 test edit: the video goes to Production and the client is emailed (they already have a login)
+        if (statusChanged && update.status === "paid" && current.itemType === "test") {
+            await activateTestEdit(id);
+        } else if (statusChanged && update.status === "paid") {
             await applyPaid(id);
             // Customer already has a login: link the order and email the confirmation (no new password)
             confirmation = await confirmIfExistingCustomer(id);

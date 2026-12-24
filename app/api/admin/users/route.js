@@ -6,6 +6,7 @@ import Onboarding from "@/app/models/Onboarding";
 import Subscription from "@/app/models/Subscription";
 import EditItem from "@/app/models/EditItem";
 import { isAdminRequest } from "@/app/lib/adminAuth";
+import { STAFF_ROLES } from "@/app/lib/auth";
 import { syncBilling } from "@/app/lib/billing";
 import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
 
@@ -30,8 +31,8 @@ export async function GET(req) {
         // Only profile fields: passwords live in "account" and are never read here
         const users = await db
             .collection("user")
-            // Customers only: the admin account isn't listed
-            .find({ role: { $ne: "admin" } }, { projection: { name: 1, email: 1, image: 1, createdAt: 1, blocked: 1 } })
+            // Customers only: the admin and editor accounts aren't listed
+            .find({ role: { $nin: STAFF_ROLES } }, { projection: { name: 1, email: 1, image: 1, createdAt: 1, blocked: 1, editorId: 1 } })
             .sort({ createdAt: -1 })
             .limit(MAX_USERS)
             .toArray();
@@ -89,6 +90,7 @@ export async function GET(req) {
                 image: u.image || null,
                 createdAt: u.createdAt,
                 blocked: Boolean(u.blocked),
+                editorId: u.editorId || null,
                 lastSeen: session?.lastSeen || null,
                 activeSessions: session?.activeSessions || 0,
                 phone: latest?.phone && latest.phone !== "-" ? latest.phone : "",

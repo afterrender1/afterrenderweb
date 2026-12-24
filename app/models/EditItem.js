@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// Something the team shares with a customer on their "Your edits" page (a link, a file, a note)
+// Something the team shares with a customer on their "My videos" page under Shared files (a link, a file, a note)
 const EditItemSchema = new mongoose.Schema(
     {
         userId: { type: String, required: true, index: true },

@@ -487,3 +487,123 @@ html {
     animation: none;
   }
 }
+
+/* ---------- Dark theme: admin panel, customer dashboard and editor workspace ----------
+   `.theme-dark` (on each shell, and on <body> while one is open so portals follow) flips the neutral
+   palettes the panels are built with, so every existing page turns dark without touching its markup.
+   Status colors become soft tints with light text. Overrides sit in the utilities layer behind :where(),
+   so hover / focus utilities still win over them. */
+.theme-dark {
+  color-scheme: dark;
+  --dk-page: #0a0b0d;
+  --dk-surface: #111215;
+  --dk-raised: #16171b;
+
+  --dk-50: #15161a;
+  --dk-100: #1c1d22;
+  --dk-200: #27282e;
+  --dk-300: #35373e;
+  --dk-400: #5f616a;
+  --dk-500: #888a93;
+  --dk-600: #a5a7af;
+  --dk-700: #c3c5cc;
+  --dk-800: #dadbe0;
+  --dk-900: #ececef;
+  --dk-950: #f7f7f8;
+
+  --color-stone-50: var(--dk-50);   --color-gray-50: var(--dk-50);   --color-neutral-50: var(--dk-50);   --color-zinc-50: var(--dk-50);   --color-slate-50: var(--dk-50);
+  --color-stone-100: var(--dk-100); --color-gray-100: var(--dk-100); --color-neutral-100: var(--dk-100); --color-zinc-100: var(--dk-100); --color-slate-100: var(--dk-100);
+  --color-stone-200: var(--dk-200); --color-gray-200: var(--dk-200); --color-neutral-200: var(--dk-200); --color-zinc-200: var(--dk-200); --color-slate-200: var(--dk-200);
+  --color-stone-300: var(--dk-300); --color-gray-300: var(--dk-300); --color-neutral-300: var(--dk-300); --color-zinc-300: var(--dk-300); --color-slate-300: var(--dk-300);
+  --color-stone-400: var(--dk-400); --color-gray-400: var(--dk-400); --color-neutral-400: var(--dk-400); --color-zinc-400: var(--dk-400); --color-slate-400: var(--dk-400);
+  --color-stone-500: var(--dk-500); --color-gray-500: var(--dk-500); --color-neutral-500: var(--dk-500); --color-zinc-500: var(--dk-500); --color-slate-500: var(--dk-500);
+  --color-stone-600: var(--dk-600); --color-gray-600: var(--dk-600); --color-neutral-600: var(--dk-600); --color-zinc-600: var(--dk-600); --color-slate-600: var(--dk-600);
+  --color-stone-700: var(--dk-700); --color-gray-700: var(--dk-700); --color-neutral-700: var(--dk-700); --color-zinc-700: var(--dk-700); --color-slate-700: var(--dk-700);
+  --color-stone-800: var(--dk-800); --color-gray-800: var(--dk-800); --color-neutral-800: var(--dk-800); --color-zinc-800: var(--dk-800); --color-slate-800: var(--dk-800);
+  --color-stone-900: var(--dk-900); --color-gray-900: var(--dk-900); --color-neutral-900: var(--dk-900); --color-zinc-900: var(--dk-900); --color-slate-900: var(--dk-900);
+  --color-stone-950: var(--dk-950); --color-gray-950: var(--dk-950); --color-neutral-950: var(--dk-950); --color-zinc-950: var(--dk-950); --color-slate-950: var(--dk-950);
+
+  --color-red-50: rgb(239 68 68 / 0.1);    --color-red-100: rgb(239 68 68 / 0.16);    --color-red-200: rgb(239 68 68 / 0.3);    --color-red-300: rgb(239 68 68 / 0.42);
+  --color-red-600: #f0605f;   --color-red-700: #fca5a5;   --color-red-800: #fecaca;   --color-red-900: #fee2e2;
+  --color-rose-50: rgb(244 63 94 / 0.1);   --color-rose-100: rgb(244 63 94 / 0.16);   --color-rose-200: rgb(244 63 94 / 0.3);   --color-rose-700: #fda4af;
+  --color-emerald-50: rgb(16 185 129 / 0.1);  --color-emerald-100: rgb(16 185 129 / 0.16);  --color-emerald-200: rgb(16 185 129 / 0.3);  --color-emerald-300: rgb(16 185 129 / 0.42);
+  --color-emerald-600: #34d399; --color-emerald-700: #6ee7b7; --color-emerald-800: #a7f3d0; --color-emerald-900: #d1fae5;
+  --color-green-50: rgb(34 197 94 / 0.1);  --color-green-100: rgb(34 197 94 / 0.16);  --color-green-200: rgb(34 197 94 / 0.3);  --color-green-700: #86efac; --color-green-800: #bbf7d0;
+  --color-amber-50: rgb(245 158 11 / 0.1);  --color-amber-100: rgb(245 158 11 / 0.16);  --color-amber-200: rgb(245 158 11 / 0.3);  --color-amber-300: rgb(245 158 11 / 0.42);
+  --color-amber-600: #fbbf24; --color-amber-700: #fcd34d; --color-amber-800: #fde68a; --color-amber-900: #fef3c7;
+  --color-yellow-50: rgb(234 179 8 / 0.1); --color-yellow-100: rgb(234 179 8 / 0.16); --color-yellow-200: rgb(234 179 8 / 0.3); --color-yellow-700: #fde047; --color-yellow-800: #fef08a;
+  --color-orange-50: rgb(249 115 22 / 0.1); --color-orange-100: rgb(249 115 22 / 0.16); --color-orange-200: rgb(249 115 22 / 0.3); --color-orange-700: #fdba74;
+  --color-blue-50: rgb(59 130 246 / 0.1);  --color-blue-100: rgb(59 130 246 / 0.16);  --color-blue-200: rgb(59 130 246 / 0.3);  --color-blue-300: rgb(59 130 246 / 0.42);
+  --color-blue-700: #93c5fd;  --color-blue-800: #bfdbfe;  --color-blue-900: #dbeafe;
+  --color-sky-50: rgb(14 165 233 / 0.1);   --color-sky-100: rgb(14 165 233 / 0.16);   --color-sky-200: rgb(14 165 233 / 0.3);   --color-sky-700: #7dd3fc;
+  --color-indigo-50: rgb(99 102 241 / 0.1); --color-indigo-100: rgb(99 102 241 / 0.16); --color-indigo-200: rgb(99 102 241 / 0.3); --color-indigo-700: #a5b4fc;
+  --color-violet-50: rgb(139 92 246 / 0.1); --color-violet-100: rgb(139 92 246 / 0.16); --color-violet-200: rgb(139 92 246 / 0.3); --color-violet-700: #c4b5fd;
+  --color-purple-50: rgb(168 85 247 / 0.1); --color-purple-100: rgb(168 85 247 / 0.16); --color-purple-700: #d8b4fe;
+}
+
+@layer utilities {
+  /* White panels → dark surfaces (text-white stays white) */
+  :where(.theme-dark) .bg-white { background-color: var(--dk-surface); }
+  :where(.theme-dark) .bg-white\/90 { background-color: rgb(17 18 21 / 0.9); }
+  :where(.theme-dark) .bg-white\/80 { background-color: rgb(17 18 21 / 0.8); }
+  :where(.theme-dark) .bg-white\/70 { background-color: rgb(17 18 21 / 0.7); }
+  :where(.theme-dark) .bg-white\/60 { background-color: rgb(17 18 21 / 0.6); }
+  :where(.theme-dark) .from-white { --tw-gradient-from: var(--dk-surface); }
+  :where(.theme-dark) .border-white { border-color: var(--dk-surface); }
+  :where(.theme-dark) .ring-white { --tw-ring-color: var(--dk-surface); }
+  :where(.theme-dark) .hover\:bg-white:hover { background-color: var(--dk-raised); }
+  :where(.theme-dark) .focus\:bg-white:focus { background-color: var(--dk-surface); }
+
+  /* White text on what used to be a near-black button is now light-on-light: make it dark */
+  :where(.theme-dark) .text-white:is(.bg-stone-900, .bg-stone-800, .bg-stone-950, .bg-gray-900, .bg-gray-950, .bg-neutral-900, .bg-zinc-900) { color: var(--dk-page); }
+
+  /* Fixed colors from the light design */
+  :where(.theme-dark) .bg-\[\#efefed\], :where(.theme-dark) .bg-\[\#F6F7F9\] { background-color: var(--dk-page); }
+  :where(.theme-dark) .bg-\[\#f4f4f2\] { background-color: var(--dk-50); }
+  :where(.theme-dark) .ring-\[\#efefed\] { --tw-ring-color: var(--dk-page); }
+  :where(.theme-dark) .text-\[\#0A2540\] { color: #e7edf7; }
+  :where(.theme-dark) .text-\[\#1747A6\] { color: #8fb8ff; }
+  :where(.theme-dark) .border-\[\#1747A6\] { border-color: #4f86f0; }
+  :where(.theme-dark) .ring-\[\#1747A6\] { --tw-ring-color: #4f86f0; }
+  :where(.theme-dark) .bg-\[\#1747A6\] { background-color: #2a5fd0; }
+  :where(.theme-dark) .to-\[\#C9E4FF\] { --tw-gradient-to: #2b4a7a; }
+  :where(.theme-dark) .text-\[\#8ab4f8\] { color: #8fb8ff; }
+}
+
+/* Panels lose their light drop shadows against the dark page; a hairline border carries the edge instead */
+.theme-dark [class*="shadow-[0_1px_2px_rgba(28,25,23"] { box-shadow: none; }
+
+/* Blog editor: the light-card colors flip back to light text */
+.theme-dark .blog-editor h1,
+.theme-dark .blog-editor h2,
+.theme-dark .blog-editor h3,
+.theme-dark .blog-editor strong,
+.theme-dark .blog-editor b { color: #f4f4f5; }
+.theme-dark .blog-editor { color: #d4d4d8; }
+.theme-dark .blog-editor blockquote { color: #a1a1aa; }
+.theme-dark .blog-editor code,
+.theme-dark .blog-editor pre { background: #1c1d22; color: #f4f4f5; }
+.theme-dark .blog-editor hr { border-top-color: #27282e; }
+@layer utilities {
+  :where(.theme-dark) .bg-stone-900 .text-white\/60 { color: rgb(10 11 13 / 0.6); }
+}
+@layer utilities {
+  :where(.theme-dark) .focus\:border-\[\#1747A6\]:focus { border-color: #4f86f0; }
+  :where(.theme-dark) .hover\:bg-\[\#123C8F\]:hover { background-color: #2452b8; }
+}
+@layer utilities {
+  /* Dialog and drawer backdrops stay dark (they used the darkest neutral, which the palette flip turns light) */
+  :where(.theme-dark) :is(.bg-stone-950\/40, .bg-gray-950\/40, .bg-gray-950\/45) { background-color: rgb(0 0 0 / 0.6); }
+}
+
+/* Auth pages (/login, /signup, password pages): the brand panel's row of reels drifts slowly to the left.
+   The row holds two copies of the reels, so -50% lands exactly on the start of the second copy. */
+@keyframes auth-reel-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.auth-reel-drift { animation: auth-reel-drift 70s linear infinite; will-change: transform; }
+.auth-reel-drift-reverse { animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-reel-drift { animation: none; }
+}

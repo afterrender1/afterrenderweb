@@ -7,6 +7,7 @@ import { ArrowRight, AtSign, Check, ChevronRight, Loader2, Lock, House, MonitorP
 import { Plus_Jakarta_Sans } from "@/app/lib/fonts";
 import { BILLING_PERIODS } from "@/app/lib/pricingPlans";
 import { checkoutHref, formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/checkout";
+import { applyTestCredit } from "@/app/lib/testEdit";
 import { PLANS } from "./PricingHero";
 import { trackPurchase } from "@/app/lib/metaPixel";
 
@@ -124,18 +125,28 @@ const Row = ({ label, children, strong, muted }) => (
   </div>
 );
 
-// Subtotal (before any offer), the offer discount, and the total: all from the real price
+// Subtotal (before any offer), the offer discount, and the total: all from the real price.
+// `item.credit` is the $15 test edit credit, shown on its own line.
 const totalsOf = (item) => {
   const isSub = item.type === "subscription";
-  const subtotal = isSub ? item.basePrice * item.months : item.total;
-  return { subtotal, discount: Math.max(0, subtotal - item.total) };
+  const credit = item.credit || 0;
+  const subtotal = isSub ? item.basePrice * item.months : item.total + credit;
+  return { subtotal, discount: Math.max(0, subtotal - item.total - credit), credit };
 };
+
+const CreditRow = ({ credit }) =>
+  credit > 0 ? (
+    <div className="flex items-baseline justify-between gap-3 text-[14px]">
+      <span className="text-emerald-700 font-medium">Test edit credit</span>
+      <span className="text-emerald-700 font-semibold tabular-nums">−{formatUsd(credit)}</span>
+    </div>
+  ) : null;
 
 // Left panel: what's being bought. The billing period can be changed here.
 function OrderSummary({ item, plan, pricingOpts, onPeriodChange, submitting }) {
   const isSub = item.type === "subscription";
   const Icon = isSub ? Repeat : PACKAGE_ICONS[item.kind] || Sparkles;
-  const { subtotal, discount } = totalsOf(item);
+  const { subtotal, discount, credit } = totalsOf(item);
   const description = isSub ? plan?.description : item.description;
 
   return (
@@ -185,9 +196,10 @@ function OrderSummary({ item, plan, pricingOpts, onPeriodChange, submitting }) {
 
       {/* Totals */}
       <div className="mt-4 rounded-xl bg-white border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-4 sm:p-5 space-y-2.5">
-        {isSub && item.months > 1 && <Row label={`${formatUsd(item.unitPrice)} × ${item.months} months`}>{formatUsd(item.total)}</Row>}
+        {isSub && item.months > 1 && <Row label={`${formatUsd(item.unitPrice)} × ${item.months} months`}>{formatUsd(item.unitPrice * item.months)}</Row>}
         <Row label="Subtotal">{formatUsd(subtotal)}</Row>
         {discount > 0 && <Row label={`Discount (${item.discountPercent}% off)`}>−{formatUsd(discount)}</Row>}
+        <CreditRow credit={credit} />
         <Row label="Billing" muted>
           {item.billingCycle}
         </Row>
@@ -312,12 +324,13 @@ function NoPlanView() {
 
 /* ---------- Page ---------- */
 
-export default function CheckoutClient({ initialPlan, initialPeriod, prices, discountPercent, account = null, conflict: initialConflict = null }) {
+export default function CheckoutClient({ initialPlan, initialPeriod, prices, discountPercent, account = null, conflict: initialConflict = null, credit = 0 }) {
   const router = useRouter();
   const pricingOpts = useMemo(() => ({ prices, discountPercent }), [prices, discountPercent]);
 
   const [period, setPeriod] = useState(initialPeriod);
-  const item = useMemo(() => resolveCheckoutItem({ plan: initialPlan, period }, pricingOpts), [initialPlan, period, pricingOpts]);
+  // `credit`: $15 off for a signed-in client after an approved test edit (the server checks it again on submit)
+  const item = useMemo(() => applyTestCredit(resolveCheckoutItem({ plan: initialPlan, period }, pricingOpts), credit), [initialPlan, period, pricingOpts, credit]);
 
   // Signed-in customers: name, email (and phone when we have it) come from their account and can't be edited
   const [values, setValues] = useState(() =>
@@ -419,7 +432,7 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
   const plan = item.type === "subscription" ? PLANS.find((p) => p.id === item.id) : null;
   const backHref = item.type === "subscription" ? "/pricing" : "/pricing/on-demand#packages";
   const locked = submitting || Boolean(result);
-  const { subtotal, discount } = totalsOf(item);
+  const { subtotal, discount, credit: creditOff } = totalsOf(item);
   const field = (name) => ({
     id: name,
     name,
@@ -517,6 +530,7 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
           <div className="mt-6 pt-5 border-t border-gray-100 space-y-2.5">
             <Row label="Subtotal">{formatUsd(subtotal)}</Row>
             {discount > 0 && <Row label={`Discount (${item.discountPercent}% off)`}>−{formatUsd(discount)}</Row>}
+            <CreditRow credit={creditOff} />
             <Row label="Total" strong>
               {formatUsd(item.total)}
             </Row>

@@ -1,0 +1,709 @@
+"use client";
+// The $15 test edit for new clients: the dashboard card and the /dashboard/test-edit page
+// (order → payment → editing → review with 1 revision → approve and choose a plan, or a manual refund)
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useSWRConfig } from "swr";
+import { ArrowRight, ArrowUpRight, Check, Clock, Loader2, MessageSquareText, MoreHorizontal, Play, Sparkles, Undo2, Wallet, X } from "lucide-react";
+import { Field, TextInput, Notice } from "@/components/auth/fields";
+import { localDate, localDateTime } from "@/app/lib/videoStatus";
+import { REFUND_DETAILS_MAX, REFUND_METHODS, REFUND_REASON_MAX } from "@/app/lib/testEdit";
+import { formatUsd } from "@/app/lib/checkout";
+import { useToast } from "./Toaster";
+import { useTestEdit, KEYS } from "./swr";
+import { primaryCls, secondaryCls } from "./videoUi";
+
+const TITLE_MAX = 120;
+const BRIEF_MAX = 3000;
+const NOTE_MAX = 2000;
+const isLink = (value) => /^https?:\/\/\S+\.\S+/i.test(value.trim());
+const greenCls =
+    "inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-lg bg-[#16a34a] text-white text-[14px] font-semibold hover:bg-[#15803d] transition-colors disabled:opacity-60 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#16a34a]/30";
+const textareaCls =
+    "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-[14px] text-gray-950 placeholder:text-gray-400 outline-none hover:border-gray-400 focus:border-[#1747A6] focus:ring-[3px] focus:ring-[#1747A6]/15 resize-y";
+
+// Where the client is: one of the stages below
+export function testStage(t) {
+    if (!t) return null;
+    const { order: o, video: v } = t;
+    if (!o) return t.eligible ? "offer" : "closed";
+    if (o.status === "new" || o.status === "link_sent") return "payment";
+    if (o.refund?.status === "refunded") return "refunded";
+    if (o.refund?.status === "requested") return "refund_requested";
+    if (!v) return "setup";
+    if (v.status === "review") return "review";
+    if (v.status === "changes") return "revision";
+    if (v.status === "delivered") return "approved";
+    return "editing";
+}
+
+async function post(url, body) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => null);
+    if (res.status === 401) {
+        // Session ended: a full page load back to /login (drops the dashboard cache too)
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.href = "/login";
+        return null;
+    }
+    if (!res.ok || !data?.success) throw new Error(data?.error || "Something went wrong. Please try again.");
+    return data;
+}
+
+/* ---------- Dashboard card ---------- */
+
+const CARD_TEXT = {
+    payment: ["Your $15 test edit is waiting for payment", "We email you a secure payment link. Editing starts as soon as it's paid."],
+    setup: ["Payment received", "Your test edit is being set up with an editor."],
+    editing: ["Your test edit is being edited", "You'll get an email when it's ready to review."],
+    revision: ["Your revision is being made", "Your editor is working on the change you asked for."],
+    review: ["Your test edit is ready", "Watch it, then approve it or ask for your 1 revision."],
+    refund_requested: ["Refund requested", "We'll send your $15 back soon. You can keep the video."],
+};
+
+// Dashboard home and My videos: the offer for new clients, then where their test edit stands
+export function TestEditCard() {
+    const { data } = useTestEdit();
+    const t = data?.testEdit;
+    const stage = testStage(t);
+    if (!stage || stage === "closed" || stage === "refunded" || (stage === "approved" && !t.credit)) return null;
+
+    if (stage === "offer") {
+        return (
+            <section className="mb-6 overflow-hidden rounded-xl bg-gradient-to-br from-[#1d4ed8] to-[#4f8ff7] p-5 sm:p-6 text-white">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                        <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold">
+                            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                            New client offer
+                        </p>
+                        <h2 className="mt-3 text-[19px] sm:text-[21px] font-bold tracking-tight">Try one edit for $15</h2>
+                        <p className="mt-1 max-w-xl text-[14px] text-white/85">
+                            Send one clip and get a finished short-form video in 24 hours, with 1 revision. Love it? The $15 comes off your first plan.
+                        </p>
+                    </div>
+                    <Link
+                        href="/dashboard/test-edit"
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 h-11 px-5 rounded-lg bg-white text-[#0f2a6b] text-[14px] font-semibold hover:bg-blue-50 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/50"
+                    >
+                        Start my $15 test edit
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                </div>
+            </section>
+        );
+    }
+
+    const [title, text] =
+        stage === "approved" ? [`${formatUsd(t.credit)} off your first plan`, "You approved your test edit. The credit is applied at checkout."] : CARD_TEXT[stage];
+    const highlight = stage === "review" || stage === "approved";
+    return (
+        <section className={`mb-6 rounded-xl border bg-white p-4 sm:p-5 ${highlight ? "border-[#1747A6]" : "border-gray-200"}`}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3 min-w-0">
+                    <span className="grid place-items-center size-10 shrink-0 rounded-full bg-blue-50 text-[#1747A6]">
+                        {stage === "payment" ? <Wallet className="w-[18px] h-[18px]" aria-hidden="true" /> : <Sparkles className="w-[18px] h-[18px]" aria-hidden="true" />}
+                    </span>
+                    <div className="min-w-0">
+                        <p className="text-[15px] font-semibold text-gray-950">{title}</p>
+                        <p className="mt-0.5 text-[13.5px] text-gray-500">{text}</p>
+                    </div>
+                </div>
+                <Link href={stage === "approved" ? "/pricing" : "/dashboard/test-edit"} className={`${highlight ? primaryCls : secondaryCls} sm:shrink-0`}>
+                    {stage === "approved" ? "Choose a plan" : stage === "review" ? "Review it" : "Open test edit"}
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+            </div>
+        </section>
+    );
+}
+
+/* ---------- Page ---------- */
+
+const STEPS = ["Sign up", "Test edit $15", "Review", "Choose plan"];
+const STEP_OF = { offer: 1, payment: 1, setup: 1, editing: 1, revision: 2, review: 2, approved: 3, refund_requested: 4, refunded: 4 };
+
+function Steps({ current }) {
+    return (
+        <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-2" aria-label="Test edit progress">
+            {STEPS.map((label, i) => {
+                const done = i < current;
+                const active = i === current;
+                return (
+                    <li
+                        key={label}
+                        aria-current={active ? "step" : undefined}
+                        className={`inline-flex items-center gap-2 h-8 rounded-full pl-1 pr-3 text-[13px] font-semibold ${active ? "bg-blue-50 text-gray-950" : done ? "text-emerald-700" : "text-gray-500"}`}
+                    >
+                        <span
+                            className={`grid place-items-center size-6 rounded-full text-[11.5px] ${
+                                done ? "bg-[#16a34a] text-white" : active ? "bg-[#2563eb] text-white" : "bg-gray-100 text-gray-500"
+                            }`}
+                        >
+                            {done ? <Check className="w-3.5 h-3.5" strokeWidth={3} aria-hidden="true" /> : i + 1}
+                        </span>
+                        {label}
+                        <span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span>
+                    </li>
+                );
+            })}
+        </ol>
+    );
+}
+
+const Card = ({ children, className = "" }) => <section className={`rounded-xl border border-gray-200 bg-white ${className}`}>{children}</section>;
+
+// Step 2: the brief and the order summary
+function OrderForm({ price, onDone }) {
+    const toast = useToast();
+    const [form, setForm] = useState({ footageLink: "", brief: "", referenceLink: "", title: "", phone: "" });
+    const [errors, setErrors] = useState({});
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+    const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+    const submit = async (e) => {
+        e.preventDefault();
+        const next = {};
+        if (!isLink(form.footageLink)) next.footageLink = "Paste a full link to your clip (Google Drive, Dropbox…).";
+        if (!form.brief.trim()) next.brief = "Tell us what the edit should do.";
+        if (form.referenceLink.trim() && !isLink(form.referenceLink)) next.referenceLink = "Paste a full link, starting with https://";
+        if (form.phone.replace(/\D/g, "").length < 7) next.phone = "Enter a valid phone number.";
+        setErrors(next);
+        setError("");
+        if (Object.keys(next).length) return;
+        setLoading(true);
+        try {
+            const data = await post(KEYS.testEdit, { action: "order", ...form });
+            if (!data) return;
+            await onDone(data);
+            toast.success("Order sent. We'll email you the payment link.");
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <form onSubmit={submit} noValidate className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+            <Card className="p-5 sm:p-6">
+                <h2 className="text-[20px] sm:text-[22px] font-bold tracking-tight text-gray-950">Send your test clip</h2>
+                <p className="mt-1 text-[13.5px] text-gray-500">One clip, up to 60 seconds of finished short-form video. Share it as a link: nothing is uploaded here.</p>
+                <div className="mt-5 space-y-5">
+                    <Field id="te-footage" label="Link to your clip" error={errors.footageLink} hint="Google Drive, Dropbox or any link. Make sure anyone with the link can view it.">
+                        <TextInput id="te-footage" type="url" inputMode="url" value={form.footageLink} onChange={set("footageLink")} placeholder="https://drive.google.com/…" error={errors.footageLink} disabled={loading} />
+                    </Field>
+                    <Field id="te-brief" label="What should the edit do?" error={errors.brief} hint={`${form.brief.length}/${BRIEF_MAX}`}>
+                        <textarea
+                            id="te-brief"
+                            value={form.brief}
+                            onChange={set("brief")}
+                            maxLength={BRIEF_MAX}
+                            rows={4}
+                            disabled={loading}
+                            aria-invalid={Boolean(errors.brief) || undefined}
+                            aria-describedby={errors.brief ? "te-brief-error" : undefined}
+                            placeholder="e.g. Instagram reel for my coaching offer, strong hook, captions"
+                            className={textareaCls}
+                        />
+                    </Field>
+                    <Field id="te-reference" label="Reference video you like (optional)" error={errors.referenceLink}>
+                        <TextInput id="te-reference" type="url" inputMode="url" value={form.referenceLink} onChange={set("referenceLink")} placeholder="https://" error={errors.referenceLink} disabled={loading} />
+                    </Field>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                        <Field id="te-title" label="Title (optional)">
+                            <TextInput id="te-title" value={form.title} onChange={set("title")} maxLength={TITLE_MAX} placeholder="Coaching offer reel" autoComplete="off" disabled={loading} />
+                        </Field>
+                        <Field id="te-phone" label="Phone number" error={errors.phone} hint="For your invoice, in case we need to reach you.">
+                            <TextInput id="te-phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} placeholder="+1 555 123 4567" error={errors.phone} disabled={loading} />
+                        </Field>
+                    </div>
+                </div>
+            </Card>
+
+            <Card className="p-5 sm:p-6 lg:sticky lg:top-6">
+                <h2 className="text-[16px] font-semibold text-gray-950">Order summary</h2>
+                <div className="mt-4 flex items-baseline justify-between gap-3 text-[14px]">
+                    <span className="text-gray-600">Test edit · short-form</span>
+                    <span className="tabular-nums text-gray-950">{formatUsd(price)}</span>
+                </div>
+                <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-gray-100 pt-3">
+                    <span className="text-[17px] font-bold text-gray-950">Today</span>
+                    <span className="text-[20px] font-bold tabular-nums text-gray-950">{formatUsd(price)}</span>
+                </div>
+                {error && (
+                    <div className="mt-4">
+                        <Notice>{error}</Notice>
+                    </div>
+                )}
+                <button type="submit" disabled={loading} className={`${primaryCls} mt-4 w-full !h-12 !text-[15px]`}>
+                    {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                    {loading ? "Sending…" : `Pay ${formatUsd(price)} and send clip`}
+                </button>
+                <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-gray-700">
+                    Delivered within 24 hours of payment · 1 revision included · the {formatUsd(price)} comes off your first plan
+                </p>
+                <p className="mt-3 text-[12px] leading-relaxed text-gray-500">No payment now: we email you a secure payment link. One test edit per client.</p>
+            </Card>
+        </form>
+    );
+}
+
+// Paid order not settled yet: the payment link (once sent) and a cancel with an "are you sure"
+function PaymentStep({ order, onChanged }) {
+    const toast = useToast();
+    const [confirming, setConfirming] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+
+    const cancel = async () => {
+        setBusy(true);
+        setError("");
+        try {
+            const data = await post(KEYS.testEdit, { action: "cancel" });
+            if (!data) return;
+            await onChanged(data);
+            toast.success("Your test edit order was cancelled.");
+        } catch (err) {
+            setError(err.message);
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Card className="mx-auto max-w-xl p-6 sm:p-8 text-center">
+            <span className="mx-auto grid place-items-center size-12 rounded-full bg-blue-50 text-[#1747A6]">
+                <Wallet className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 text-[20px] font-bold tracking-tight text-gray-950">Waiting for payment</h2>
+            <p className="mx-auto mt-1.5 max-w-md text-[14px] leading-relaxed text-gray-600">
+                {order.paymentLink
+                    ? `Your payment link for ${formatUsd(order.total)} is ready. Editing starts as soon as it's paid, and your video is due within 24 hours.`
+                    : `We'll email you a secure payment link for ${formatUsd(order.total)} shortly. Editing starts as soon as it's paid.`}
+            </p>
+            <p className="mt-2 text-[12.5px] text-gray-500">
+                {order.invoiceNumber ? `Invoice ${order.invoiceNumber} · ` : ""}Ordered {localDate(order.createdAt)}
+            </p>
+            {order.paymentLink && (
+                <a href={order.paymentLink} target="_blank" rel="noopener noreferrer" className={`${primaryCls} mt-5 !h-11 !px-6`}>
+                    Pay {formatUsd(order.total)} now
+                    <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                </a>
+            )}
+            {error && (
+                <div className="mt-4 text-left">
+                    <Notice>{error}</Notice>
+                </div>
+            )}
+            {confirming ? (
+                <div className="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-4 text-left" role="alertdialog" aria-labelledby="cancel-q">
+                    <p id="cancel-q" className="text-[14px] font-semibold text-gray-950">
+                        Are you sure you want to cancel?
+                    </p>
+                    <p className="mt-1 text-[13px] text-gray-600">Your order and the clip you sent are dropped. Don&apos;t pay the link after cancelling.</p>
+                    <div className="mt-3 flex flex-wrap justify-end gap-2">
+                        <button type="button" onClick={() => setConfirming(false)} disabled={busy} className={secondaryCls}>
+                            Keep my order
+                        </button>
+                        <button type="button" onClick={cancel} disabled={busy} className={`${primaryCls} !bg-red-600 hover:!bg-red-700`}>
+                            {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <X className="w-4 h-4" aria-hidden="true" />}
+                            Yes, cancel it
+                        </button>
+                    </div>
+                </div>
+            ) : (
+                <button type="button" onClick={() => setConfirming(true)} className="mt-5 block mx-auto text-[13px] font-semibold text-gray-500 hover:text-gray-900 hover:underline cursor-pointer">
+                    Cancel order
+                </button>
+            )}
+        </Card>
+    );
+}
+
+// The finished video as a big link (footage and deliveries live on Drive / Dropbox, never here)
+function VideoPanel({ v, badge }) {
+    const link = v?.deliveryLink;
+    const inner = (
+        <>
+            <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#1747A6]">{badge}</span>
+            <span className="grid place-items-center size-16 rounded-full bg-white/15 ring-1 ring-white/25 transition-transform group-hover:scale-105">
+                {link ? <Play className="w-7 h-7 translate-x-0.5 text-white" fill="currentColor" aria-hidden="true" /> : <Clock className="w-7 h-7 text-white" aria-hidden="true" />}
+            </span>
+        </>
+    );
+    return (
+        <Card className="overflow-hidden">
+            {link ? (
+                <a href={link} target="_blank" rel="noopener noreferrer" className="group relative grid aspect-video place-items-center bg-[#0b1530] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1747A6]/40" aria-label={`Open ${v.title}`}>
+                    {inner}
+                </a>
+            ) : (
+                <div className="relative grid aspect-video place-items-center bg-[#0b1530]">{inner}</div>
+            )}
+            <div className="p-4 sm:p-5">
+                <p className="text-[16px] font-semibold text-gray-950 break-words">{v?.title && v.title !== "Test edit" ? `Your test edit: ${v.title}` : "Your test edit"}</p>
+                <p className="mt-1 text-[13px] text-gray-500">
+                    Short-form{v?.editorName ? ` · Edited by ${v.editorName}` : ""}
+                    {v?.versions?.length > 1 ? ` · Version ${v.versions.length}` : ""}
+                    {v?.revisionsLeft === 0 ? " · revision used" : " · 1 revision included"}
+                </p>
+                {link && (
+                    <a href={link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-[#1747A6] hover:underline">
+                        Open the video
+                        <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                    </a>
+                )}
+            </div>
+        </Card>
+    );
+}
+
+// "⋯" next to the review buttons: Not for me, apply for refund
+export function MoreMenu({ onRefund, compact = false }) {
+    const [open, setOpen] = useState(false);
+    const ref = useRef(null);
+    useEffect(() => {
+        if (!open) return undefined;
+        const onDown = (e) => !ref.current?.contains(e.target) && setOpen(false);
+        const onKey = (e) => e.key === "Escape" && setOpen(false);
+        document.addEventListener("pointerdown", onDown);
+        document.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("pointerdown", onDown);
+            document.removeEventListener("keydown", onKey);
+        };
+    }, [open]);
+    return (
+        <div ref={ref} className="relative">
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="More options" className={`${secondaryCls} ${compact ? "!px-2.5" : "!h-11 !px-3"}`}>
+                <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
+            </button>
+            {open && (
+                <div role="menu" className="absolute right-0 z-20 mt-1.5 w-60 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                    <button
+                        type="button"
+                        role="menuitem"
+                        autoFocus
+                        onClick={() => {
+                            setOpen(false);
+                            onRefund();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-[13.5px] font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+                    >
+                        <Undo2 className="w-4 h-4" aria-hidden="true" />
+                        Not for me, apply for refund
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function RefundForm({ v, price, onBack, onDone }) {
+    const [form, setForm] = useState({ method: "paypal", details: "", reason: "" });
+    const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
+    const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+    const detailsLabel = { paypal: "PayPal email", wise: "Wise email or account", bank: "Bank details (name, account, bank)", other: "Where should we send it?" }[form.method];
+
+    const submit = async (e) => {
+        e.preventDefault();
+        if (!form.details.trim()) return setError("Tell us where to send your refund.");
+        setBusy(true);
+        setError("");
+        try {
+            const data = await post(`/api/dashboard/videos/${v.id}`, { action: "refund", ...form });
+            if (data) await onDone();
+        } catch (err) {
+            setError(err.message);
+            setBusy(false);
+        }
+    };
+
+    return (
+        <form onSubmit={submit} noValidate className="space-y-4">
+            <div>
+                <h3 className="text-[16px] font-semibold text-gray-950">Not for you? Get your {formatUsd(price)} back</h3>
+                <p className="mt-1 text-[13px] text-gray-500">We refund by hand, usually within a few days. You can keep the video.</p>
+            </div>
+            <fieldset>
+                <legend className="mb-1.5 text-[13px] font-medium text-gray-700">Refund to</legend>
+                <div className="grid grid-cols-2 gap-2">
+                    {REFUND_METHODS.map((m) => (
+                        <label
+                            key={m.id}
+                            className={`flex items-center gap-2 rounded-lg border px-3 h-10 text-[13.5px] font-medium cursor-pointer has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-[#1747A6]/25 ${
+                                form.method === m.id ? "border-[#1747A6] bg-blue-50 text-gray-950" : "border-gray-200 text-gray-700 hover:border-gray-300"
+                            }`}
+                        >
+                            <input type="radio" name="refund-method" value={m.id} checked={form.method === m.id} onChange={set("method")} disabled={busy} className="accent-[#1747A6]" />
+                            {m.label}
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+            <Field id="rf-details" label={detailsLabel} hint="Only our team sees this. It's deleted once your refund is sent.">
+                <TextInput id="rf-details" value={form.details} onChange={set("details")} maxLength={REFUND_DETAILS_MAX} disabled={busy} autoComplete="off" />
+            </Field>
+            <Field id="rf-reason" label="What didn't work for you? (optional)">
+                <textarea id="rf-reason" value={form.reason} onChange={set("reason")} maxLength={REFUND_REASON_MAX} rows={3} disabled={busy} className={textareaCls} />
+            </Field>
+            {error && <Notice>{error}</Notice>}
+            <div className="flex flex-wrap justify-end gap-2">
+                <button type="button" onClick={onBack} disabled={busy} className={secondaryCls}>
+                    Back
+                </button>
+                <button type="submit" disabled={busy} className={`${primaryCls} !bg-red-600 hover:!bg-red-700`}>
+                    {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                    Request refund
+                </button>
+            </div>
+        </form>
+    );
+}
+
+// Step 3: approve (and choose a plan), ask for the 1 revision, or "Not for me" → refund
+function ReviewStep({ t, onChanged }) {
+    const router = useRouter();
+    const toast = useToast();
+    const v = t.video;
+    // My videos links here with ?refund=1 from its "Not for me" menu
+    const params = useSearchParams();
+    const [mode, setMode] = useState(() => (params.get("refund") === "1" ? "refund" : null)); // "changes" | "refund"
+    const [note, setNote] = useState("");
+    const [busy, setBusy] = useState("");
+    const [error, setError] = useState("");
+
+    const act = async (action, body = {}, after) => {
+        setBusy(action === "approve" && after ? "approve-plan" : action);
+        setError("");
+        try {
+            const data = await post(`/api/dashboard/videos/${v.id}`, { action, ...body });
+            if (!data) return;
+            await onChanged();
+            after?.();
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setBusy("");
+        }
+    };
+
+    return (
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+            <VideoPanel v={v} badge={`Ready · version ${v.versions.length}`} />
+            <Card className="p-5 sm:p-6">
+                {mode === "refund" ? (
+                    <RefundForm
+                        v={v}
+                        price={t.order.total}
+                        onBack={() => setMode(null)}
+                        onDone={async () => {
+                            await onChanged();
+                            toast.success("Refund requested. We'll be in touch.");
+                        }}
+                    />
+                ) : mode === "changes" ? (
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            act("changes", { note: note.trim() }, () => toast.success("Sent to your editor."));
+                        }}
+                        className="space-y-3"
+                    >
+                        <h3 className="text-[16px] font-semibold text-gray-950">Your 1 revision</h3>
+                        <label htmlFor="te-note" className="block text-[13px] font-medium text-gray-700">
+                            What should your editor change?
+                        </label>
+                        <textarea
+                            id="te-note"
+                            value={note}
+                            onChange={(e) => setNote(e.target.value)}
+                            maxLength={NOTE_MAX}
+                            rows={5}
+                            autoFocus
+                            placeholder="e.g. Shorter intro, the second hook, bigger captions"
+                            className={textareaCls}
+                        />
+                        <p className="text-[12.5px] text-gray-500">Put every change in this one note: the test edit includes 1 revision.</p>
+                        {error && <Notice>{error}</Notice>}
+                        <div className="flex flex-wrap justify-end gap-2">
+                            <button type="button" onClick={() => setMode(null)} disabled={Boolean(busy)} className={secondaryCls}>
+                                Back
+                            </button>
+                            <button type="submit" disabled={Boolean(busy) || !note.trim()} className={primaryCls}>
+                                {busy === "changes" && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                                Send revision
+                            </button>
+                        </div>
+                    </form>
+                ) : (
+                    <>
+                        <h3 className="text-[18px] font-bold tracking-tight text-gray-950">How did we do?</h3>
+                        <div className="mt-4 space-y-2.5">
+                            <button type="button" onClick={() => act("approve", {}, () => router.push("/pricing"))} disabled={Boolean(busy)} className={`${greenCls} w-full`}>
+                                {busy === "approve-plan" ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check className="w-4 h-4" aria-hidden="true" />}
+                                Love it, approve &amp; choose a plan
+                            </button>
+                            <div className="flex gap-2">
+                                <button type="button" onClick={() => act("approve", {}, () => toast.success("Approved. Thanks!"))} disabled={Boolean(busy)} className={`${secondaryCls} !h-11 flex-1`}>
+                                    {busy === "approve" && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                                    Approve
+                                </button>
+                                {v.revisionsLeft > 0 && (
+                                    <button type="button" onClick={() => setMode("changes")} disabled={Boolean(busy)} className={`${secondaryCls} !h-11 flex-1`}>
+                                        <MessageSquareText className="w-4 h-4" aria-hidden="true" />
+                                        Ask for 1 revision
+                                    </button>
+                                )}
+                                <MoreMenu onRefund={() => setMode("refund")} />
+                            </div>
+                        </div>
+                        {error && (
+                            <div className="mt-3">
+                                <Notice>{error}</Notice>
+                            </div>
+                        )}
+                        <p className="mt-4 text-[12.5px] leading-relaxed text-gray-500">
+                            Approving takes {formatUsd(t.order.total)} off your first plan. {v.revisionsLeft > 0 ? "You have 1 revision left." : "Your revision has been used."}
+                            {v.autoDeliverAt ? ` If we don't hear back, it's approved on ${localDate(v.autoDeliverAt)}.` : ""}
+                        </p>
+                    </>
+                )}
+            </Card>
+        </div>
+    );
+}
+
+// A centered status message (editing, revision, refunds, not available)
+function Message({ icon: Icon = Clock, tone = "blue", title, children, action }) {
+    const tones = { blue: "bg-blue-50 text-[#1747A6]", green: "bg-emerald-50 text-emerald-700", gray: "bg-gray-100 text-gray-600" };
+    return (
+        <Card className="mx-auto max-w-xl p-6 sm:p-8 text-center">
+            <span className={`mx-auto grid place-items-center size-12 rounded-full ${tones[tone]}`}>
+                <Icon className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 text-[20px] font-bold tracking-tight text-gray-950">{title}</h2>
+            <div className="mx-auto mt-1.5 max-w-md text-[14px] leading-relaxed text-gray-600">{children}</div>
+            {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
+        </Card>
+    );
+}
+
+const Skeleton = () => (
+    <div className="space-y-5" aria-hidden="true">
+        <div className="h-8 w-96 max-w-full rounded-full bg-gray-200/60 animate-pulse" />
+        <div className="h-[420px] rounded-xl border border-gray-200 bg-white animate-pulse" />
+    </div>
+);
+
+export default function TestEditView() {
+    const { data, error, isLoading, mutate } = useTestEdit();
+    const { mutate: globalMutate } = useSWRConfig();
+    const t = data?.testEdit;
+    const stage = testStage(t);
+
+    if (isLoading && !data) return <Skeleton />;
+    if (error && !data) {
+        return (
+            <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
+                We couldn&apos;t load your test edit.{" "}
+                <button type="button" onClick={() => mutate()} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
+                    Try again
+                </button>
+            </div>
+        );
+    }
+
+    // Fresh state from a POST, plus the video lists that show the test edit too
+    const refresh = async (fresh) => {
+        if (fresh?.testEdit) await mutate({ success: true, testEdit: fresh.testEdit }, { revalidate: false });
+        else await mutate();
+        globalMutate(KEYS.videos);
+        globalMutate(KEYS.videoHistory);
+        globalMutate(KEYS.billing);
+    };
+    const v = t.video;
+    const plans = (
+        <>
+            <Link href="/pricing" className={`${primaryCls} !h-11 !px-5`}>
+                See monthly plans
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+            <Link href="/pricing/on-demand" className={`${secondaryCls} !h-11`}>
+                On Demand packs
+            </Link>
+        </>
+    );
+
+    let body;
+    if (stage === "offer") body = <OrderForm price={t.price} onDone={refresh} />;
+    else if (stage === "payment") body = <PaymentStep order={t.order} onChanged={refresh} />;
+    else if (stage === "review") body = <ReviewStep t={t} onChanged={() => refresh()} />;
+    else if (stage === "editing" || stage === "setup")
+        body = (
+            <Message title={stage === "setup" ? "Payment received" : v?.status === "editing" ? "Your editor is on it" : "Payment received, you're in the queue"}>
+                {v ? `“${v.title}” is due ${localDateTime(v.dueAt)}. We'll email you when it's ready to review.` : "We're setting up your test edit with an editor. You'll get an email when it's ready."}
+            </Message>
+        );
+    else if (stage === "revision")
+        body = (
+            <Message icon={MessageSquareText} title="Your revision is being made">
+                Your editor is working on the change you asked for. You&apos;ll get an email when the new version is ready.
+            </Message>
+        );
+    else if (stage === "approved")
+        body = t.credit ? (
+            <Message icon={Check} tone="green" title="You approved your test edit" action={plans}>
+                <p>
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[12.5px] font-semibold text-emerald-700">
+                        {formatUsd(t.credit)} credit on your first plan
+                    </span>
+                </p>
+                <p className="mt-3">Pick a monthly plan or an On Demand pack. The credit comes off at checkout automatically.</p>
+                {v?.deliveryLink && (
+                    <a href={v.deliveryLink} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-[#1747A6] hover:underline">
+                        Open your test edit <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                    </a>
+                )}
+            </Message>
+        ) : (
+            <Message icon={Check} tone="green" title="Your test edit is approved" action={<Link href="/dashboard/edits" className={`${primaryCls} !h-11`}>Go to My videos</Link>}>
+                {t.purchased ? "Your plan is active, so your next videos are requested from My videos." : "Thanks for trying us. Your credit has already been used on an order."}
+            </Message>
+        );
+    else if (stage === "refund_requested")
+        body = (
+            <Message icon={Undo2} title="Refund requested">
+                We&apos;ll send your {formatUsd(t.order.total)} to your {t.order.refund.method} soon. You can keep the video.
+                {v?.deliveryLink && (
+                    <a href={v.deliveryLink} target="_blank" rel="noopener noreferrer" className="mt-3 flex justify-center items-center gap-1 text-[13.5px] font-semibold text-[#1747A6] hover:underline">
+                        Open your test edit <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                    </a>
+                )}
+            </Message>
+        );
+    else if (stage === "refunded")
+        body = (
+            <Message icon={Check} tone="green" title={`Your ${formatUsd(t.order.total)} is on its way back`} action={<Link href="/dashboard" className={`${secondaryCls} !h-11`}>Back to dashboard</Link>}>
+                We refunded your test edit to your {t.order.refund.method}
+                {t.order.refund.refundedAt ? ` on ${localDate(t.order.refund.refundedAt)}` : ""}. It can take a few days to show. You can keep the video. Thanks for trying us.
+            </Message>
+        );
+    else
+        body = (
+            <Message icon={Sparkles} tone="gray" title="The $15 test edit is for new clients" action={<Link href="/dashboard/edits" className={`${primaryCls} !h-11`}>Go to My videos</Link>}>
+                Your account already has a plan or package, so your videos are requested from My videos.
+            </Message>
+        );
+
+    return (
+        <div className="space-y-6">
+            {stage !== "closed" && <Steps current={STEP_OF[stage] ?? 1} />}
+            {body}
+        </div>
+    );
+}
+

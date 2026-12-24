@@ -1,4 +1,4 @@
-// Items the team shares on a customer's "Your edits" page. Pure: used by the admin form and the API.
+// Items the team shares on a customer's "My videos" page (Shared files). Pure: used by the admin form and the API.
 export const EDIT_ITEM_LIMITS = { title: 120, link: 1000, note: 1000 };
 
 const isWebUrl = (value) => {

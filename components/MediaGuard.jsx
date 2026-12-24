@@ -1,7 +1,8 @@
 "use client";
 
 // Site-wide video rules, for every <video> on the page (no changes needed in each player):
-// - Only one video plays at a time: starting one pauses all the others.
+// - Only one video plays at a time: starting one pauses all the others. Silent decorative videos marked
+//   data-ambient (e.g. the reel wall behind the login form) are left out both ways.
 // - A video removed from the page (closed modal, switched card, unmounted player) releases its source,
 //   so the browser stops downloading it right away instead of whenever it gets garbage collected.
 // - Media protection mode (admin setting, or NEXT_PUBLIC_MEDIA_PROTECTION=on): any Cloudinary video that
@@ -30,8 +31,8 @@ export default function MediaGuard() {
   useEffect(() => {
     const onPlay = (e) => {
       const current = e.target;
-      if (!(current instanceof HTMLMediaElement)) return;
-      for (const v of document.querySelectorAll("video, audio")) if (v !== current && !v.paused) v.pause();
+      if (!(current instanceof HTMLMediaElement) || current.hasAttribute("data-ambient")) return;
+      for (const v of document.querySelectorAll("video, audio")) if (v !== current && !v.paused && !v.hasAttribute("data-ambient")) v.pause();
     };
     const onLoadStart = (e) => {
       if (!getMediaSettingsSnapshot().protection || !(e.target instanceof HTMLVideoElement)) return;

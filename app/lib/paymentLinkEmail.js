@@ -32,6 +32,7 @@ const orderLines = (r) => {
         lines.push(["Monthly price", `${formatUsd(r.unitPrice)}/mo`]);
         if (r.months > 1) lines.push(["Calculation", `${formatUsd(r.unitPrice)} × ${r.months} months`]);
     }
+    if (r.creditApplied > 0) lines.push(["Test edit credit", `−${formatUsd(r.creditApplied)}`]);
     return lines;
 };
 

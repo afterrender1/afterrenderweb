@@ -84,14 +84,22 @@ export async function buildInvoicePdf(request) {
     y -= 20;
 
     const isSub = request.itemType === "subscription";
+    // $15 test edit credit: the line shows the full price, the credit comes off in the totals
+    const credit = request.creditApplied || 0;
+    const lineTotal = request.total + credit;
     const qty = isSub ? request.months || 1 : 1;
-    const unit = isSub ? request.unitPrice : request.total;
+    const unit = isSub ? request.unitPrice : lineTotal;
     text(`${request.itemName}${request.kind === "renewal" ? " (renewal)" : ""}`, left, y, { size: 10, f: bold });
     text(String(qty), 360, y, { size: 10, align: "right" });
     text(formatUsd(unit), 450, y, { size: 10, align: "right" });
-    text(formatUsd(request.total), right, y, { size: 10, align: "right" });
+    text(formatUsd(lineTotal), right, y, { size: 10, align: "right" });
     y -= 14;
-    text(isSub ? `${requestBillingText(request)} (${qty} month${qty === 1 ? "" : "s"})` : "On Demand package, one-time", left, y, { size: 9, color: muted });
+    const lineNote = isSub
+        ? `${requestBillingText(request)} (${qty} month${qty === 1 ? "" : "s"})`
+        : request.itemType === "test"
+          ? "One short-form test edit with 1 revision, one-time"
+          : "On Demand package, one-time";
+    text(lineNote, left, y, { size: 9, color: muted });
     if (isSub && request.discountPercent > 0) {
         y -= 12;
         text(`Includes ${request.discountPercent}% off the regular ${formatUsd(request.basePrice)}/mo`, left, y, { size: 9, color: muted });
@@ -101,6 +109,14 @@ export async function buildInvoicePdf(request) {
     y -= 24;
     rule(y + 10);
     y -= 8;
+    if (credit > 0) {
+        text("Subtotal", 450, y, { size: 10, color: muted, align: "right" });
+        text(formatUsd(lineTotal), right, y, { size: 10, align: "right" });
+        y -= 16;
+        text("Test edit credit", 450, y, { size: 10, color: muted, align: "right" });
+        text(`-${formatUsd(credit)}`, right, y, { size: 10, align: "right" });
+        y -= 18;
+    }
     text("Total (USD)", 450, y, { size: 11, f: bold, align: "right" });
     text(formatUsd(request.total), right, y, { size: 12, f: bold, align: "right" });
     if (status === "Paid") {
