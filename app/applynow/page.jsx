@@ -9,10 +9,12 @@ import JsonLd from "@/components/JsonLd";
 import DarkCalendly from "@/components/home/DarkCalendly";
 import Faq from "@/components/home/Faq";
 import HomeFooter from "@/components/home/HomeFooter";
-import PageHero from "@/components/home/PageHero";
+import PageHero, { HeroChecks } from "@/components/home/PageHero";
+import StartLink from "@/components/home/StartLink";
 import Pricing from "@/components/home/Pricing";
 import ComparePlans from "@/components/pricing/ComparePlans";
-import { Container, btnPrimary } from "@/components/home/ui";
+import { Container, Spark, btnGhost, btnPrimary } from "@/components/home/ui";
+import { TEST_EDIT } from "@/app/lib/testEdit";
 import { APPLY_FAQS } from "@/app/lib/faqData";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { Manrope } from "@/app/lib/fonts";
@@ -33,6 +35,14 @@ const CALENDLY_URL = "https://calendly.com/afterrenderagency/new-meeting?hide_la
 
 const manrope = Manrope({ subsets: ["latin"], weight: ["200", "300", "400", "500", "600", "700", "800"] });
 
+// The $15 test edit for new clients (details from app/lib/testEdit.js)
+const TEST_EDIT_POINTS = [
+  "1 short-form video",
+  `Delivered in ${TEST_EDIT.dueHours} hours`,
+  `${TEST_EDIT.revisions} revision included`,
+  `$${TEST_EDIT.price} off your first plan`,
+];
+
 const showcaseTitle = "ar-display text-[36px] sm:text-[48px] lg:text-[56px]";
 
 export default async function ApplyNowPage() {
@@ -45,6 +55,10 @@ export default async function ApplyNowPage() {
 
       <main id="main-content">
         <PageHero backgroundUrl={event?.backgroundUrl} labelledBy="applynow-title" align="center">
+          <StartLink className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.06] py-1.5 pl-1.5 pr-4 text-[14px] text-white/85 transition-colors duration-300 hover:border-white/35 hover:text-white">
+            <span className="rounded-full bg-ar-coral px-2.5 py-1 text-[12.5px] font-semibold text-[#0b0710]">New client?</span>
+            Try your first video for ${TEST_EDIT.price}
+          </StartLink>
           <h1 id="applynow-title" className="ar-display max-w-[900px] text-[42px] leading-[1.06] sm:text-[60px] lg:text-[74px]">
             Unlimited Video Editing For A <strong>Flat Monthly Fee!</strong>
           </h1>
@@ -52,10 +66,19 @@ export default async function ApplyNowPage() {
           <p className="mx-auto mt-3 max-w-xl text-[16.5px] font-light leading-[1.55] text-white/75">
             We turn your raw footage into high-impact, retention-focused content designed to convert. You record, we handle the rest.
           </p>
-          <ScrollToBooking className={`${btnPrimary} mt-9 sm:!px-[26px]`}>
-            Book a free strategy session
-            <ArrowDown size={17} aria-hidden="true" />
-          </ScrollToBooking>
+          <div className="mt-9 flex w-full flex-col items-center justify-center gap-2.5 sm:w-auto sm:flex-row">
+            <StartLink className={`${btnPrimary} w-full sm:w-auto sm:!px-[26px]`}>
+              Get my ${TEST_EDIT.price} video
+              <Spark />
+            </StartLink>
+            <ScrollToBooking className={`${btnGhost} w-full sm:w-auto sm:!px-[26px]`}>
+              Book a free strategy session
+              <ArrowDown size={17} aria-hidden="true" />
+            </ScrollToBooking>
+          </div>
+          <div className="flex justify-center [&_ul]:justify-center">
+            <HeroChecks items={TEST_EDIT_POINTS} />
+          </div>
         </PageHero>
 
         {/* Booking */}

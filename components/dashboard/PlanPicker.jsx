@@ -1,0 +1,143 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Check } from "lucide-react";
+import { BILLING_PERIODS, withPricingDefaults } from "@/app/lib/pricingPlans";
+import { PLANS } from "@/app/lib/planDetails";
+import { checkoutHref, formatUsd } from "@/app/lib/checkout";
+import { subscriptionState } from "@/app/lib/subscriptions";
+import { trackInitiateCheckout } from "@/app/lib/metaPixel";
+import { rowsFor } from "@/components/home/Pricing";
+import { useBilling } from "./swr";
+
+const PERIOD_TABS = { monthly: "Monthly", quarterly: "Quarterly", semiAnnual: "6 months" };
+const BILLED = { monthly: "Billed monthly", quarterly: "Billed every 3 months", semiAnnual: "Billed every 6 months" };
+
+// A plan the customer can still use: running, ending at period close, or in the renewal grace days
+const LIVE_STATES = new Set(["active", "cancel_scheduled", "renewal_due"]);
+export const hasLivePlan = (subscriptions = [], now = new Date()) => subscriptions.some((s) => LIVE_STATES.has(subscriptionState(s, now).key));
+
+function PlanCard({ plan, prices, discount }) {
+    const [period, setPeriod] = useState("monthly");
+    const base = prices[plan.id][period];
+    const price = discount ? Math.round(base * (1 - discount / 100)) : base;
+    const monthly = prices[plan.id].monthly;
+    const saving = period !== "monthly" && monthly > base ? Math.round((1 - base / monthly) * 100) : 0;
+    const featured = Boolean(plan.featured);
+
+    return (
+        <li
+            className={`relative flex flex-col rounded-2xl border p-5 sm:p-6 ${
+                featured ? "border-white/35 bg-[linear-gradient(180deg,#7b4868_0%,#4e2b43_45%,#21121b_100%)]" : "border-white/10 bg-[#151117]"
+            }`}
+        >
+            <div className="flex items-center justify-between gap-3">
+                <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-white">{plan.name}</h3>
+                {featured && <span className="rounded-full bg-[#f28b8b] px-2.5 py-1 text-[11.5px] font-semibold text-[#0b0710]">Most popular</span>}
+            </div>
+            <p className="mt-1.5 min-h-[40px] text-[13.5px] leading-[1.45] text-white/65">{plan.pitch}</p>
+
+            <div role="radiogroup" aria-label={`${plan.name} billing period`} className="mt-5 grid grid-cols-3 rounded-full border border-white/20 p-1">
+                {BILLING_PERIODS.map((p) => {
+                    const on = p.id === period;
+                    return (
+                        <button
+                            key={p.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => setPeriod(p.id)}
+                            className={`h-8 cursor-pointer rounded-full text-[12.5px] transition-colors duration-200 ${on ? "bg-[#ffffff] font-semibold text-[#0b0710]" : "text-white/75 hover:text-white"}`}
+                        >
+                            {PERIOD_TABS[p.id]}
+                        </button>
+                    );
+                })}
+            </div>
+
+            <p className="mt-5 flex items-baseline gap-1.5">
+                {discount > 0 && (
+                    <>
+                        <span className="sr-only">Was {formatUsd(base)}, now</span>
+                        <s aria-hidden="true" className="text-[16px] font-light text-white/45">
+                            {formatUsd(base)}
+                        </s>
+                    </>
+                )}
+                <span className="text-[38px] font-light leading-none tracking-[-0.04em] text-white tabular-nums">{formatUsd(price)}</span>
+                <span className="text-[14px] text-white/70">/month</span>
+            </p>
+            <p className="mt-2 text-[12.5px] text-white/55">
+                {BILLED[period]}
+                {saving > 0 && <span className="text-[#f28b8b]"> · save {saving}%</span>}
+            </p>
+
+            <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-5">
+                {rowsFor(plan, period)
+                    .slice(0, 4)
+                    .map((row) => (
+                        <li key={row} className="flex gap-2.5 text-[13.5px] leading-snug text-white/85">
+                            <Check size={15} strokeWidth={2} className="mt-0.5 shrink-0 text-[#f28b8b]" aria-hidden="true" />
+                            {row}
+                        </li>
+                    ))}
+            </ul>
+
+            <Link
+                href={checkoutHref(plan.id, period)}
+                onClick={trackInitiateCheckout}
+                className={`group mt-6 inline-flex h-11 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold transition-colors duration-200 ${
+                    featured ? "bg-[#ffffff] text-[#0b0710] hover:bg-[#f3eef2]" : "border border-white/30 text-white hover:border-white/60 hover:bg-white/[0.06]"
+                }`}
+            >
+                Choose {plan.name}
+                <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+        </li>
+    );
+}
+
+// The website's plans (live prices and offer from admin → Events), shown in the dashboard while the
+// customer has no plan running. Each card goes to the normal checkout.
+export function PlanGrid({ prices = null, offer = null, title = "Pick your plan", description = "Unlimited requests, a dedicated team and no contracts. Cancel anytime." }) {
+    const pricing = withPricingDefaults(prices);
+    const discount = offer?.discountPercent > 0 ? offer.discountPercent : 0;
+    return (
+        <section aria-labelledby="plan-picker-heading" className="mt-8">
+            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    {offer?.text && (
+                        <span className="mb-2.5 inline-flex h-7 items-center rounded-full px-3 text-[12px] font-semibold text-white" style={{ backgroundColor: offer.badgeColor }}>
+                            {offer.text}
+                        </span>
+                    )}
+                    <h2 id="plan-picker-heading" className="text-[18px] font-semibold tracking-tight text-gray-950">
+                        {title}
+                    </h2>
+                    <p className="mt-0.5 text-[13.5px] text-gray-500">{description}</p>
+                </div>
+                <Link href="/pricing" className="text-[13px] font-medium text-gray-500 hover:text-gray-900 shrink-0">
+                    Compare every feature
+                </Link>
+            </div>
+            <ul className="grid gap-4 lg:grid-cols-3">
+                {PLANS.map((plan) => (
+                    <PlanCard key={plan.id} plan={plan} prices={pricing} discount={discount} />
+                ))}
+            </ul>
+            <p className="mt-4 text-[13px] text-gray-500">
+                Prefer paying per project?{" "}
+                <Link href="/pricing/on-demand" className="font-semibold text-gray-900 underline underline-offset-2">
+                    See On Demand packs
+                </Link>
+            </p>
+        </section>
+    );
+}
+
+// Shows PlanGrid only once the billing data says no plan is running (nothing while it loads)
+export default function PlanPicker(props) {
+    const { data } = useBilling();
+    if (!data || hasLivePlan(data.subscriptions)) return null;
+    return <PlanGrid {...props} />;
+}

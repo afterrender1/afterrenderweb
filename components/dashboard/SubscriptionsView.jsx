@@ -6,6 +6,7 @@ import { daysLeftText, formatDay, formatDayTime, subscriptionState } from "@/app
 import { EmptyState } from "./ui";
 import { StateBadge, RenewAction, UpcomingPlanNote } from "./billingUi";
 import { useBilling } from "./swr";
+import { PlanGrid, hasLivePlan } from "./PlanPicker";
 
 const Fact = ({ label, children, hint }) => (
     <div className="min-w-0">
@@ -85,7 +86,8 @@ function SubscriptionCard({ sub, catalog, now }) {
 const ListSkeleton = () => <div className="h-64 rounded-xl bg-white border border-gray-200 animate-pulse" aria-hidden="true" />;
 
 // Subscriptions page content, served from the SWR cache
-export default function SubscriptionsView() {
+// `prices` / `offer`: live plan prices for the plan picker shown while no plan is running
+export default function SubscriptionsView({ prices = null, offer = null }) {
     const { data, error, isLoading, mutate } = useBilling();
 
     if (isLoading && !data) return <ListSkeleton />;
@@ -102,7 +104,12 @@ export default function SubscriptionsView() {
 
     const { subscriptions = [], catalog = [] } = data || {};
     if (!subscriptions.length) {
-        return <EmptyState icon={Repeat} title="No subscriptions yet" text="Once your first invoice is settled, your plan, renewal date and status appear here." />;
+        return (
+            <>
+                <EmptyState icon={Repeat} title="No subscription yet" text="Choose a plan below. Once your first invoice is settled, your plan, renewal date and status appear here." />
+                <PlanGrid prices={prices} offer={offer} />
+            </>
+        );
     }
     const now = new Date();
 
@@ -120,6 +127,7 @@ export default function SubscriptionsView() {
                 </Link>
                 .
             </p>
+            {!hasLivePlan(subscriptions, now) && <PlanGrid prices={prices} offer={offer} title="Start a new plan" />}
         </>
     );
 }

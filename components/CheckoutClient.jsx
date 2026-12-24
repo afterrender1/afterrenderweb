@@ -330,14 +330,15 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
   // `credit`: $15 off for a signed-in client after an approved test edit (the server checks it again on submit)
   const item = useMemo(() => applyTestCredit(resolveCheckoutItem({ plan: initialPlan, period }, pricingOpts), credit), [initialPlan, period, pricingOpts, credit]);
 
-  // Signed-in customers: name, email (and phone when we have it) come from their account and can't be edited
+  // Signed-in customers: email, and the name and phone we already have, come from their account and can't be edited.
+  // A part we don't have yet (e.g. no last name when they signed up with one word) stays editable so they can check out.
   const [values, setValues] = useState(() =>
     account
       ? { firstName: account.firstName, lastName: account.lastName, email: account.email, phone: account.phone, instagram: account.instagram }
       : EMPTY_FORM
   );
   const lockedFields = useMemo(
-    () => new Set(account ? ["firstName", "lastName", "email", ...(account.phone ? ["phone"] : [])] : []),
+    () => new Set(account ? ["email", ...["firstName", "lastName", "phone"].filter((name) => account[name])] : []),
     [account]
   );
   const [conflict, setConflict] = useState(initialConflict);

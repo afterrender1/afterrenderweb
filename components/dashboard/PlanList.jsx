@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { daysLeftText, formatDay, subscriptionState } from "@/app/lib/subscriptions";
 import { StateBadge, InvoiceStatus, InvoiceLink, RenewAction, UpcomingPlanNote } from "./billingUi";
@@ -35,13 +34,8 @@ export default function PlanList() {
     const { subscriptions = [], packages = [], pendingOrders = [], catalog = [] } = data || {};
     if (!subscriptions.length && !packages.length && !pendingOrders.length) {
         return (
-            <div className="rounded-xl bg-white border border-dashed border-gray-300 p-8 text-center">
-                <p className="text-[15px] font-semibold">No plans yet</p>
-                <p className="mt-1 text-[13.5px] text-gray-500">When you start a plan, it shows up here.</p>
-                <Link href="/pricing" className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1747A6] hover:underline">
-                    See plans
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
+            <div className="rounded-xl bg-white border border-dashed border-gray-300 px-5 py-4 text-[13.5px] text-gray-500">
+                <span className="font-semibold text-gray-950">No plan running yet.</span> Pick one below and it shows up here once your invoice is paid.
             </div>
         );
     }
