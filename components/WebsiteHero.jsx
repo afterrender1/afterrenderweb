@@ -57,15 +57,6 @@ const WebsiteHero = ({ backgroundUrl = "", showcase = [] }) => {
             <p className="mt-1.5 text-[15px] font-light leading-[1.5] text-white/65">
               Everything a new business needs to look professional online and start getting enquiries.
             </p>
-            <div className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="text-[52px] font-extralight leading-none tracking-[-0.05em]">$300</span>
-              <span className="text-[15px] text-white/60">USD</span>
-              <del className="text-[15px] text-white/45">
-                <span className="sr-only">Regular price </span>$400
-              </del>
-              <span className="text-[13.5px] font-medium text-ar-coral">Save $100</span>
-            </div>
-            <p className="mt-2 text-[13.5px] text-white/60">One-time payment, no monthly fees</p>
             <div className="mt-6 grid gap-2.5 sm:grid-cols-[1.3fr_1fr]">
               <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} !px-5`}>
                 Book a free call

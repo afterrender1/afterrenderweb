@@ -42,3 +42,7 @@ next-env.d.ts
 
 # Original showreel (HEVC, 23 MB): kept locally, not deployed
 /public/media/videos/Afterrendershowreel.mp4
+
+# Original Jonathan podcast (4K HEVC, 393 MB, over GitHub's 100 MB limit): kept locally, not deployed.
+# The site plays the web copy public/media/videos/jonathan-podcast.mp4 (1080p H.264).
+/public/media/videos/Jonathan podcast.mp4

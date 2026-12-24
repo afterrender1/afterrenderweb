@@ -27,15 +27,6 @@ export default function AiAvatarsMembership() {
         </div>
 
         <div className="ar-reveal relative mt-12 grid gap-2 rounded-[32px] border border-white/15 bg-ar-surface p-2 lg:mt-[56px] lg:grid-cols-[0.85fr_1.15fr]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/ai-avatars-images/50-off.webp"
-            alt="50% off"
-            width={1536}
-            height={1024}
-            draggable={false}
-            className="pointer-events-none absolute -left-3 -top-7 z-20 h-auto w-24 select-none sm:-left-8 sm:-top-12 sm:w-40"
-          />
           <div className="flex flex-col rounded-[26px] border border-white/30 bg-[linear-gradient(180deg,#7b4868_0%,#4e2b43_45%,#21121b_100%)] p-7 sm:p-9">
             <div className="flex flex-wrap items-center justify-end gap-3">
               <span className="rounded-full border border-white/50 px-3 py-1 text-[12.5px] font-medium text-white/90">Monthly membership</span>

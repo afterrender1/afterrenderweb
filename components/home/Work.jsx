@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { servicesList } from "@/components/Services";
 import Lightbox, { youTubeEmbed } from "./Lightbox";
 import { Container, Heading } from "./ui";
@@ -11,8 +9,12 @@ import { Container, Heading } from "./ui";
 // The same three client pieces the site already showcases (YouTube), with their own thumbnails
 const SUBTITLE = { "01": "YouTube · client", "02": "Instagram Reel", "03": "Explainer" };
 const SHORT_TITLE = { "01": "Long-form production", "02": "Short-form showcase", "03": "SaaS product demo" };
-// Silent vertical shorts playing on each card (site's own server, public/media, not Cloudinary); a tap still opens the full edit
-const SHORT = { "01": "reel-3", "02": "reel-5", "03": "reel-1" };
+// Vertical short shown on a card (site's own server, public/media, not Cloudinary); a tap still opens the full edit
+const SHORT = { "02": "reel-5" };
+// Card + modal play this file from the site's own server instead of YouTube
+// (1080p H.264 web copy of the 4K original, which stays out of git)
+const LOCAL_VIDEO = { "01": "/media/videos/jonathan-podcast.mp4" };
+const LOCAL_POSTER = { "01": "/media/videos/jonathan-podcast.jpg" };
 const WORK = servicesList.map((s) => ({
   id: s.id,
   title: SHORT_TITLE[s.id] || s.title,
@@ -20,9 +22,22 @@ const WORK = servicesList.map((s) => ({
   caption: s.tags[2] || s.tags[0],
   poster: s.posterUrl,
   short: SHORT[s.id] || null,
-  embed: youTubeEmbed(s.videoUrl),
+  local: LOCAL_VIDEO[s.id] || null,
+  localPoster: LOCAL_POSTER[s.id] || undefined,
+  // Nothing plays by itself: the YouTube player opens paused
+  embed: youTubeEmbed(s.videoUrl)?.replace("autoplay=1&", "") || null,
   portrait: s.id === "02",
-}));
+})).concat({
+  // Gym / coaching reel from the site's own server: the card shows it, a tap plays it in the modal
+  id: "04",
+  title: "Coaching",
+  subtitle: "Fitness · Instagram Reel",
+  caption: "Coaching Reels",
+  local: "/media/auth/reel-1.mp4",
+  localPoster: "/media/auth/reel-1.jpg",
+  portrait: true,
+  autoplay: true,
+});
 
 function Card({ children, title, subtitle }) {
   return (
@@ -60,18 +75,26 @@ export default function Work() {
                 className="group block h-[520px] w-full cursor-pointer text-left min-[480px]:h-[480px] lg:h-[560px] xl:h-[590px]"
               >
                 <Card title={w.title} subtitle={w.subtitle}>
-                  {w.short ? (
+                  {w.local ? (
+                    // First frame only (no autoplay); "#t=1" makes browsers paint a frame when there's no poster file
                     <video
-                      src={`/media/auth/${w.short}.mp4`}
-                      poster={`/media/auth/${w.short}.jpg`}
-                      autoPlay
+                      src={`${w.local}#t=1`}
+                      poster={w.localPoster}
                       muted
-                      loop
                       playsInline
                       preload="metadata"
                       aria-hidden="true"
-                      data-ambient=""
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-ar)] group-hover:scale-[1.04]"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-ar)] group-hover:scale-[1.04]"
+                    />
+                  ) : w.short ? (
+                    <video
+                      src={`/media/auth/${w.short}.mp4`}
+                      poster={`/media/auth/${w.short}.jpg`}
+                      muted
+                      playsInline
+                      preload="none"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-ar)] group-hover:scale-[1.04]"
                     />
                   ) : (
                     <Image
@@ -93,35 +116,13 @@ export default function Work() {
               </button>
             </li>
           ))}
-          <li>
-            <Link href="/our-work" className="group block h-[520px] min-[480px]:h-[480px] lg:h-[560px] xl:h-[590px]">
-              <Card title="Full portfolio" subtitle="Reels, YouTube, ads, design">
-                {/* Silent vertical short from the site's own server (public/media, not Cloudinary) */}
-                <video
-                  src="/media/auth/reel-6.mp4"
-                  poster="/media/auth/reel-6.jpg"
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  preload="metadata"
-                  aria-hidden="true"
-                  data-ambient=""
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-ar)] group-hover:scale-[1.04]"
-                />
-                <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,7,16,0)_55%,rgba(11,7,16,0.75)_100%)]" />
-                <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 px-4 pb-6 text-[20px] font-medium tracking-[-0.02em]">
-                  See all our work
-                  <ArrowUpRight size={20} strokeWidth={1.75} className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </span>
-              </Card>
-            </Link>
-          </li>
         </ul>
       </Container>
 
       <Lightbox open={Boolean(item)} onClose={() => setActive(null)} title={item?.title} subtitle={item?.subtitle} portrait={item?.portrait}>
-        {item?.embed && (
+        {item?.local ? (
+          <video key={item.id} src={item.local} poster={item.localPoster} controls playsInline autoPlay={Boolean(item.autoplay)} preload="metadata" className="h-full w-full bg-black" />
+        ) : item?.embed && (
           <iframe
             src={item.embed}
             title={item.title}
