@@ -26,7 +26,6 @@ export const SERVICES = [
     href: "/ai-avatars",
     title: "AI Avatars",
     description: "Your digital twin makes videos for you, no camera needed.",
-    badge: "New",
   },
 ];
 

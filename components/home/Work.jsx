@@ -11,12 +11,15 @@ import { Container, Heading } from "./ui";
 // The same three client pieces the site already showcases (YouTube), with their own thumbnails
 const SUBTITLE = { "01": "YouTube · client", "02": "Instagram Reel", "03": "Explainer" };
 const SHORT_TITLE = { "01": "Long-form production", "02": "Short-form showcase", "03": "SaaS product demo" };
+// Silent vertical shorts playing on each card (site's own server, public/media, not Cloudinary); a tap still opens the full edit
+const SHORT = { "01": "reel-3", "02": "reel-5", "03": "reel-1" };
 const WORK = servicesList.map((s) => ({
   id: s.id,
   title: SHORT_TITLE[s.id] || s.title,
   subtitle: SUBTITLE[s.id] || s.tags[0],
   caption: s.tags[2] || s.tags[0],
   poster: s.posterUrl,
+  short: SHORT[s.id] || null,
   embed: youTubeEmbed(s.videoUrl),
   portrait: s.id === "02",
 }));
@@ -28,7 +31,7 @@ function Card({ children, title, subtitle }) {
         <p className="text-[16.5px] font-medium tracking-[-0.01em]">{title}</p>
         <p className="mt-0.5 text-[14.5px] text-white/60">{subtitle}</p>
       </div>
-      <div className="relative flex-1 overflow-hidden rounded-[32px] bg-[linear-gradient(180deg,#3e2439_0%,#734260_55%,#ae6984_100%)]">{children}</div>
+      <div className="relative flex-1 overflow-hidden rounded-[32px] bg-[#1a1218]">{children}</div>
     </div>
   );
 }
@@ -57,14 +60,29 @@ export default function Work() {
                 className="group block h-[520px] w-full cursor-pointer text-left min-[480px]:h-[480px] lg:h-[560px] xl:h-[590px]"
               >
                 <Card title={w.title} subtitle={w.subtitle}>
-                  <Image
-                    src={w.poster}
-                    alt=""
-                    fill
-                    sizes="(min-width: 1280px) 22vw, (min-width: 480px) 46vw, 92vw"
-                    className="object-cover opacity-80 mix-blend-luminosity transition-[opacity,transform,filter] duration-700 ease-[var(--ease-ar)] group-hover:scale-[1.04] group-hover:opacity-100 group-hover:mix-blend-normal"
-                  />
-                  <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(62,36,57,0.75)_0%,rgba(115,66,96,0.25)_45%,rgba(174,105,132,0.85)_100%)] transition-opacity duration-700 group-hover:opacity-60" />
+                  {w.short ? (
+                    <video
+                      src={`/media/auth/${w.short}.mp4`}
+                      poster={`/media/auth/${w.short}.jpg`}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      aria-hidden="true"
+                      data-ambient=""
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-ar)] group-hover:scale-[1.04]"
+                    />
+                  ) : (
+                    <Image
+                      src={w.poster}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1280px) 22vw, (min-width: 480px) 46vw, 92vw"
+                      className="object-cover transition-transform duration-700 ease-[var(--ease-ar)] group-hover:scale-[1.04]"
+                    />
+                  )}
+                  <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,7,16,0)_55%,rgba(11,7,16,0.75)_100%)]" />
                   <span aria-hidden="true" className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 scale-90 items-center justify-center rounded-full border border-white/80 opacity-0 backdrop-blur-[2px] transition-[opacity,transform] duration-500 ease-[var(--ease-ar)] group-hover:scale-100 group-hover:opacity-100">
                     <svg viewBox="0 0 24 24" className="ml-0.5 h-3.5 w-3.5 fill-white">
                       <path d="M6 3.8v16.4c0 .8.9 1.3 1.6.8l12.3-8.2c.6-.4.6-1.2 0-1.6L7.6 3c-.7-.5-1.6 0-1.6.8Z" />
@@ -78,10 +96,10 @@ export default function Work() {
           <li>
             <Link href="/our-work" className="group block h-[520px] min-[480px]:h-[480px] lg:h-[560px] xl:h-[590px]">
               <Card title="Full portfolio" subtitle="Reels, YouTube, ads, design">
-                {/* Silent loop from the site's own server (same clip as the login page wall) */}
+                {/* Silent vertical short from the site's own server (public/media, not Cloudinary) */}
                 <video
-                  src="/media/auth/reel-2.mp4"
-                  poster="/media/auth/reel-2.jpg"
+                  src="/media/auth/reel-6.mp4"
+                  poster="/media/auth/reel-6.jpg"
                   autoPlay
                   muted
                   loop
@@ -89,9 +107,9 @@ export default function Work() {
                   preload="metadata"
                   aria-hidden="true"
                   data-ambient=""
-                  className="absolute inset-0 h-full w-full object-cover opacity-70 mix-blend-luminosity transition-[opacity,transform] duration-700 ease-[var(--ease-ar)] group-hover:scale-[1.04] group-hover:opacity-100 group-hover:mix-blend-normal"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-ar)] group-hover:scale-[1.04]"
                 />
-                <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(62,36,57,0.75)_0%,rgba(115,66,96,0.25)_45%,rgba(174,105,132,0.85)_100%)] transition-opacity duration-700 group-hover:opacity-60" />
+                <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,7,16,0)_55%,rgba(11,7,16,0.75)_100%)]" />
                 <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 px-4 pb-6 text-[20px] font-medium tracking-[-0.02em]">
                   See all our work
                   <ArrowUpRight size={20} strokeWidth={1.75} className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

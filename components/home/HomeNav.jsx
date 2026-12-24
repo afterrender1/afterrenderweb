@@ -130,12 +130,6 @@ export default function HomeNav() {
             ignoreActive={PRICING_LINKS.map((l) => l.href)}
             triggerClassName="text-[15.5px] font-medium text-white/85 hover:text-white"
           />
-          <Link href="/about-us" className={linkCls}>
-            About Us
-          </Link>
-          <Link href="/blogs" className={linkCls}>
-            Blog
-          </Link>
           <a href="#contact" onClick={openContact} className={linkCls}>
             Contact
           </a>
@@ -216,12 +210,6 @@ export default function HomeNav() {
             onNavigate={close}
             pathname={pathname}
           />
-          <Link href="/about-us" onClick={close} className="border-b border-white/10 py-4 text-[22px] font-light tracking-[-0.02em]">
-            About Us
-          </Link>
-          <Link href="/blogs" onClick={close} className="border-b border-white/10 py-4 text-[22px] font-light tracking-[-0.02em]">
-            Blog
-          </Link>
           <a
             href="#contact"
             onClick={(e) => {
