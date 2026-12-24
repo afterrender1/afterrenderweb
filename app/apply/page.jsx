@@ -1,5 +1,6 @@
 import ApplyForm from '@/components/Applyform'
-import Navbar from '@/components/Navbar'
+import SiteShell from '@/components/home/SiteShell'
+import PageHero from '@/components/home/PageHero'
 import React from 'react'
 import { pageMetadata } from '@/app/lib/seo'
 
@@ -13,10 +14,11 @@ export const metadata = pageMetadata({
 
 const page = () => {
     return (
-        <>
-            <Navbar />
-            <ApplyForm />
-        </>
+        <SiteShell>
+            <PageHero labelledBy="apply-title">
+                <ApplyForm />
+            </PageHero>
+        </SiteShell>
     )
 }
 

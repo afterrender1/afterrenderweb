@@ -4,22 +4,17 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
-import { Inter, Poppins } from "@/app/lib/fonts";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import SiteShell from "@/components/home/SiteShell";
+import PageHero from "@/components/home/PageHero";
+import { CALENDLY_URL, Container, btnGhost, btnPrimary } from "@/components/home/ui";
 import { ReadingProgress, CopyLinkButton } from "@/components/BlogPostClient";
 import { sanitizeBlogHtml, toExcerpt } from "@/app/lib/blogContent";
 import { getBlogBySlug, getRecentBlogs } from "@/app/lib/blogs";
 import { toPlainText, readMinutes } from "@/app/lib/plainText";
 import { OG_IMAGE } from "@/app/lib/seo";
 
-const inter = Inter({ subsets: ["latin"] });
-const poppins = Poppins({ subsets: ["latin"], weight: ["400", "600"] });
-
 // Same base as metadataBase in app/layout.js
 const SITE_URL = "https://www.afterrender.com";
-const CALENDLY_URL = "https://calendly.com/afterrenderagency/new-meeting";
-
 // Pages are cached and rebuilt at most once an hour; editing or deleting a post refreshes it right away
 export const revalidate = 3600;
 
@@ -79,7 +74,7 @@ const MarkdownBody = ({ content }) => (
             // Bare spans in old posts were used as blue highlights; styled spans keep their own look.
             // `node` is pulled out so it isn't spread onto the DOM element.
             span: ({ node, className, style, ...props }) => (
-                <span {...props} className={className || (style ? undefined : "font-semibold text-[#7cc0ff]")} style={style} />
+                <span {...props} className={className || (style ? undefined : "font-semibold text-ar-coral")} style={style} />
             ),
         }}
     >
@@ -90,9 +85,9 @@ const MarkdownBody = ({ content }) => (
 const RelatedCard = ({ post }) => (
     <Link
         href={`/blog/${post.slug}`}
-        className="group flex flex-col min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#48A2FF]/60 focus-visible:ring-offset-4 focus-visible:ring-offset-[#0a0a0a]"
+        className="group flex flex-col min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-4 focus-visible:ring-offset-[#0b0710]"
     >
-        <div className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-zinc-900">
+        <div className="relative aspect-video overflow-hidden rounded-[22px] border border-white/15 bg-ar-surface">
             {post.image ? (
                 <Image
                     src={post.image}
@@ -107,12 +102,12 @@ const RelatedCard = ({ post }) => (
                 </div>
             )}
         </div>
-        <p className="mt-4 text-xs text-zinc-500">
-            {post.category && <span className="font-medium text-[#7cc0ff]">{post.category}</span>}
+        <p className="mt-4 text-[13px] text-white/55">
+            {post.category && <span className="font-medium text-ar-coral">{post.category}</span>}
             {post.category && post.createdAt && <span aria-hidden="true"> · </span>}
             {post.createdAt && <time dateTime={post.createdAt}>{formatDate(post.createdAt, "short")}</time>}
         </p>
-        <h3 className={`${poppins.className} mt-2 text-lg font-semibold leading-snug text-white group-hover:text-[#9fd0ff] transition-colors`}>
+        <h3 className="mt-2.5 text-[22px] font-light leading-[1.25] tracking-[-0.02em] text-white transition-colors group-hover:text-white/80">
             {post.title}
         </h3>
     </Link>
@@ -145,63 +140,68 @@ export default async function BlogDetail({ params }) {
     };
 
     const pillLink =
-        "inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-white/10 text-xs font-medium text-zinc-300 hover:border-white/25 hover:text-white transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#48A2FF]/60";
+        "inline-flex items-center gap-1.5 h-10 px-4 rounded-full border border-white/20 text-[13.5px] font-medium text-white/80 hover:border-white/45 hover:text-white transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/60";
 
     return (
-        <>
-            <Navbar />
-            <ReadingProgress />
-            <script
-                type="application/ld+json"
-                // "<" is escaped so the JSON can never close the script tag
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-            />
-
-            <main className={`min-h-screen bg-[#0a0a0a] text-zinc-300 ${inter.className}`}>
-                <article className="pt-28 sm:pt-36">
+        <SiteShell
+            before={
+                <>
+                    <ReadingProgress />
+                    <script
+                        type="application/ld+json"
+                        // "<" is escaped so the JSON can never close the script tag
+                        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+                    />
+                </>
+            }
+        >
+            <div className="text-white/75">
+                <article>
                     {/* Header */}
-                    <header className="max-w-[720px] mx-auto px-4 sm:px-6">
+                    <PageHero labelledBy="post-title">
+                    <header className="w-full max-w-[820px]">
                         <Link
                             href="/blogs"
-                            className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-white transition-colors outline-none focus-visible:text-white"
+                            className="inline-flex items-center gap-1.5 text-[15px] text-white/60 hover:text-white transition-colors outline-none focus-visible:text-white"
                         >
                             <ArrowLeft size={15} />
                             All posts
                         </Link>
 
-                        <p className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-500">
+                        <p className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14.5px] text-white/60">
                             {blog.category && (
                                 <>
-                                    <span className="font-medium text-[#7cc0ff]">{blog.category}</span>
+                                    <span className="font-medium text-ar-coral">{blog.category}</span>
                                     <span aria-hidden="true">·</span>
                                 </>
                             )}
                             <span>{minutes} min read</span>
                         </p>
 
-                        <h1 className={`${poppins.className} mt-3 text-[1.85rem] leading-[1.2] sm:text-4xl md:text-[2.75rem] md:leading-[1.15] font-semibold tracking-tight text-white`}>
+                        <h1 id="post-title" className="mt-4 text-[34px] font-light leading-[1.12] tracking-[-0.04em] text-white sm:text-[48px] lg:text-[58px]">
                             {blog.title}
                         </h1>
 
                         <div className="mt-6 flex items-center gap-3">
-                            <span className="grid place-items-center size-10 shrink-0 rounded-full border border-white/10 bg-zinc-900">
+                            <span className="grid place-items-center size-10 shrink-0 rounded-full border border-white/15 bg-[#0b0710]/60">
                                 <Image src="/logos/logoxar.png" alt="" width={22} height={22} className="object-contain" />
                             </span>
-                            <div className="text-sm leading-tight">
+                            <div className="text-[14.5px] leading-tight">
                                 <p className="font-medium text-white">{blog.author}</p>
                                 {published && (
-                                    <p className="mt-0.5 text-zinc-500">
+                                    <p className="mt-1 text-white/55">
                                         <time dateTime={blog.createdAt}>{published}</time>
                                     </p>
                                 )}
                             </div>
                         </div>
                     </header>
+                    </PageHero>
 
                     {/* Cover image */}
                     {blog.image && (
-                        <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-10 sm:mt-12">
-                            <div className="relative aspect-video overflow-hidden rounded-xl sm:rounded-2xl border border-white/10 bg-zinc-900">
+                        <Container className="mt-10 sm:mt-14">
+                            <div className="relative mx-auto aspect-video max-w-[1040px] overflow-hidden rounded-[22px] border border-white/15 bg-ar-surface sm:rounded-[28px]">
                                 <Image
                                     src={blog.image}
                                     alt={blog.title}
@@ -211,7 +211,7 @@ export default async function BlogDetail({ params }) {
                                     className="object-cover"
                                 />
                             </div>
-                        </div>
+                        </Container>
                     )}
 
                     {/* Body */}
@@ -219,21 +219,21 @@ export default async function BlogDetail({ params }) {
                         {blog.contentFormat === "html" ? (
                             // Sanitized when saved; sanitized again here as defense in depth
                             <div
-                                className="blog-content text-[17px] sm:text-[18px] leading-[1.8] text-zinc-300"
+                                className="blog-content text-[17px] sm:text-[18px] leading-[1.8] text-white/75"
                                 dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(blog.content) }}
                             />
                         ) : (
-                            <div className="blog-content text-[17px] sm:text-[18px] leading-[1.8] text-zinc-300">
+                            <div className="blog-content text-[17px] sm:text-[18px] leading-[1.8] text-white/75">
                                 <MarkdownBody content={blog.content} />
                             </div>
                         )}
 
                         {/* Tags + share */}
-                        <div className="mt-14 pt-8 border-t border-white/10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="mt-14 pt-8 border-t border-white/15 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                             {blog.tags.length > 0 ? (
                                 <ul className="flex flex-wrap gap-2" aria-label="Tags">
                                     {blog.tags.map((tag) => (
-                                        <li key={tag} className="px-2.5 py-1 rounded-md bg-white/5 text-xs text-zinc-400">
+                                        <li key={tag} className="inline-flex h-[30px] items-center rounded-lg bg-ar-chip px-3 text-[13px] text-white/80">
                                             #{tag}
                                         </li>
                                     ))}
@@ -242,7 +242,7 @@ export default async function BlogDetail({ params }) {
                                 <span />
                             )}
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs text-zinc-500 mr-1">Share</span>
+                                <span className="mr-1 text-[13.5px] text-white/55">Share</span>
                                 <a
                                     href={`https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`}
                                     target="_blank"
@@ -264,15 +264,15 @@ export default async function BlogDetail({ params }) {
                         </div>
 
                         {/* Call to action */}
-                        <aside className="mt-12 rounded-2xl border border-white/10 bg-white/[0.03] p-6 sm:p-8">
+                        <aside className="mt-12 rounded-[28px] border border-white/25 bg-[linear-gradient(120deg,#7b4868_0%,#4e2b43_45%,#21121b_100%)] p-7 sm:p-9">
                             <div className="flex items-center gap-3">
                                 <Image src="/logos/logoxar.png" alt="" width={28} height={28} className="object-contain" />
-                                <p className="text-sm font-medium text-white">AfterRender</p>
+                                <p className="text-[14.5px] font-medium text-white">AfterRender</p>
                             </div>
-                            <p className={`${poppins.className} mt-4 text-xl sm:text-2xl font-semibold leading-snug text-white`}>
+                            <p className="ar-display mt-5 text-[30px] sm:text-[36px]">
                                 Want help putting this into practice?
                             </p>
-                            <p className="mt-2 text-[15px] leading-relaxed text-zinc-400">
+                            <p className="mt-3 text-[16px] font-light leading-[1.6] text-white/75">
                                 We&apos;re a creative studio for video editing, design and websites. Tell us about your project on a free call.
                             </p>
                             <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
@@ -280,14 +280,14 @@ export default async function BlogDetail({ params }) {
                                     href={CALENDLY_URL}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="group inline-flex items-center justify-center gap-1.5 h-11 px-5 rounded-lg bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] hover:brightness-105 text-[#0A2540] text-sm font-bold transition-all outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a]"
+                                    className={btnPrimary}
                                 >
                                     Book a free call
-                                    <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+                                    <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
                                 </a>
                                 <Link
                                     href="/our-work"
-                                    className="inline-flex items-center justify-center h-11 px-5 rounded-lg border border-white/15 hover:border-white/35 hover:bg-white/5 text-white text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                                    className={btnGhost}
                                 >
                                     See our work
                                 </Link>
@@ -298,10 +298,11 @@ export default async function BlogDetail({ params }) {
 
                 {/* Keep reading */}
                 {related.length > 0 && (
-                    <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-20 sm:mt-24 pt-12 sm:pt-16 pb-20 sm:pb-24 border-t border-white/10">
+                    <Container as="section" aria-labelledby="keep-reading" className="mt-24 lg:mt-[120px]">
+                    <div className="border-t border-white/20 pt-12 sm:pt-16">
                         <div className="flex items-end justify-between gap-4">
-                            <h2 className={`${poppins.className} text-2xl font-semibold text-white`}>Keep reading</h2>
-                            <Link href="/blogs" className="inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white transition-colors">
+                            <h2 id="keep-reading" className="ar-display text-[36px] sm:text-[48px]">Keep <strong>Reading.</strong></h2>
+                            <Link href="/blogs" className="inline-flex items-center gap-1.5 text-[15px] text-white/65 hover:text-white transition-colors">
                                 All posts
                                 <ArrowRight size={14} />
                             </Link>
@@ -311,12 +312,10 @@ export default async function BlogDetail({ params }) {
                                 <RelatedCard key={post.id} post={post} />
                             ))}
                         </div>
-                    </section>
+                    </div>
+                    </Container>
                 )}
-                {related.length === 0 && <div className="pb-20 sm:pb-24" />}
-            </main>
-
-            <Footer />
-        </>
+            </div>
+        </SiteShell>
     );
 }

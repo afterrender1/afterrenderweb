@@ -10,10 +10,10 @@ export default function LoginLoading() {
                 {["email", "password"].map((field) => (
                     <div key={field} aria-hidden="true">
                         <div className="mb-1.5 h-[20px] w-16 animate-pulse rounded bg-white/[0.06]" />
-                        <div className="h-11 animate-pulse rounded-lg bg-white/[0.06]" />
+                        <div className="h-12 animate-pulse rounded-xl bg-white/[0.06]" />
                     </div>
                 ))}
-                <div aria-hidden="true" className="h-11 animate-pulse rounded-lg bg-white/10" />
+                <div aria-hidden="true" className="h-12 animate-pulse rounded-full bg-white/10" />
             </div>
         </SignupShell>
     );

@@ -107,22 +107,8 @@ const ApplyForm = () => {
     const currentWordCount = form.about.trim() === "" ? 0 : form.about.trim().split(/\s+/).length;
 
     return (
-        <section className="relative w-full py-30 sm:py-24 md:py-52 bg-black text-white overflow-hidden">
-            {/* Background Decor */}
-            <div className="absolute inset-0">
-                <div
-                    className="absolute inset-0 opacity-25"
-                    style={{
-                        backgroundImage: `url('/images/herobg.png')`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                    }}
-                />
-                <div className="absolute inset-0 bg-linear-to-b from-black via-black/90 to-black" />
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] md:w-[400px] lg:w-[500px] h-[300px] md:h-[400px] lg:h-[500px] bg-linear-to-r from-[#48A2FF] to-[#C9E4FF] rounded-full blur-3xl opacity-30 pointer-events-none" />
-            </div>
-
-            <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-20 items-start">
+        <div className="w-full">
+            <div className="relative grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-20">
 
                 {/* Left Side Content */}
                 <motion.div
@@ -130,7 +116,7 @@ const ApplyForm = () => {
                     whileInView={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.7, ease: "easeOut" }}
                     viewport={{ once: true }}
-                    className="space-y-5 text-center lg:text-left lg:sticky lg:top-24 self-start"
+                    className="space-y-5 self-start lg:sticky lg:top-24"
                 >
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/5 mb-4">
                         <span className="relative flex h-2 w-2">
@@ -141,20 +127,17 @@ const ApplyForm = () => {
                     </div>
                     <div>
                         {/* The page's only main heading, so it's the h1 (same look as before) */}
-                        <h1 className="text-2xl sm:text-4xl md:text-5xl font-semibold mb-6 leading-tight">
-                            Build Your{" "}
-                            <span className="text-transparent bg-clip-text bg-linear-to-r from-[#48A2FF] to-[#C9E4FF]">
-                                Career
-                            </span> With Us
+                        <h1 id="apply-title" className="ar-display mb-6 text-[44px] sm:text-[60px] lg:text-[70px]">
+                            Build Your <strong>Career With Us.</strong>
                         </h1>
-                        <p className="text-gray-400 text-sm sm:text-lg leading-relaxed max-w-lg mx-auto lg:mx-0">
+                        <p className="max-w-lg text-[17px] font-light leading-[1.6] text-white/75 sm:text-[18.5px]">
                             We&apos;re looking for passionate developers and editors to join our creative team. Show us what you&apos;ve got!
                         </p>
                     </div>
 
-                    <div className="space-y-5 w-full max-w-md mx-auto lg:mx-0">
-                        <div className="flex items-center gap-4 bg-white/5 border border-white/10 rounded-xl p-4 backdrop-blur-lg hover:bg-white/10 transition-all">
-                            <Briefcase className="text-[#48A2FF] w-6 h-6 shrink-0" />
+                    <div className="w-full max-w-md space-y-5">
+                        <div className="flex items-center gap-4 rounded-2xl border border-white/15 bg-white/[0.04] p-4">
+                            <Briefcase className="text-[#f28b8b] w-6 h-6 shrink-0" />
                             <div className="text-left">
                                 <p className="font-medium text-sm sm:text-base">Open Positions</p>
                                 <p className="text-gray-400 text-sm sm:text-base">Video Editor, Web / Wordpress Developer</p>
@@ -170,28 +153,28 @@ const ApplyForm = () => {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.8, ease: "easeOut" }}
-                    className="w-full backdrop-blur-xl bg-white/5 border border-white/10 rounded-xl p-4 sm:p-8 md:p-10 shadow-2xl space-y-6"
+                    className="w-full space-y-6 rounded-[28px] border border-white/15 bg-[#0b0710]/70 p-5 sm:p-8 md:p-10"
                 >
                     {/* Basic Grid Inputs */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div className="flex flex-col">
                             <label className="text-gray-300 mb-2 text-sm font-medium">Full Name</label>
-                            <input type="text" name="name" required value={form.name} onChange={handleChange} placeholder="Your Name" className="bg-black/20 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-[#48A2FF] transition-all" />
+                            <input type="text" name="name" required value={form.name} onChange={handleChange} placeholder="Your Name" className="h-12 bg-white/[0.03] border border-white/15 rounded-xl px-4 text-white focus:outline-none focus:border-[#f28b8b] transition-all" />
                         </div>
                         <div className="flex flex-col">
                             <label className="text-gray-300 mb-2 text-sm font-medium">Email</label>
-                            <input type="email" name="email" required value={form.email} onChange={handleChange} placeholder="Your@gmail.com" className="bg-black/20 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-[#48A2FF] transition-all" />
+                            <input type="email" name="email" required value={form.email} onChange={handleChange} placeholder="Your@gmail.com" className="h-12 bg-white/[0.03] border border-white/15 rounded-xl px-4 text-white focus:outline-none focus:border-[#f28b8b] transition-all" />
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div className="flex flex-col">
                             <label className="text-gray-300 mb-2 text-sm font-medium">Phone Number</label>
-                            <input type="tel" name="phone" required value={form.phone} onChange={handleChange} placeholder="+92 000 000000" className="bg-black/20 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-[#48A2FF] transition-all" />
+                            <input type="tel" name="phone" required value={form.phone} onChange={handleChange} placeholder="+92 000 000000" className="h-12 bg-white/[0.03] border border-white/15 rounded-xl px-4 text-white focus:outline-none focus:border-[#f28b8b] transition-all" />
                         </div>
                         <div className="flex flex-col">
                             <label className="text-gray-300 mb-2 text-sm font-medium">Portfolio Link</label>
-                            <input type="url" name="portfolio" required value={form.portfolio} onChange={handleChange} placeholder="https://.." className="bg-black/20 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-[#48A2FF] transition-all" />
+                            <input type="url" name="portfolio" required value={form.portfolio} onChange={handleChange} placeholder="https://.." className="h-12 bg-white/[0.03] border border-white/15 rounded-xl px-4 text-white focus:outline-none focus:border-[#f28b8b] transition-all" />
                         </div>
                     </div>
 
@@ -205,7 +188,7 @@ const ApplyForm = () => {
                                     type="button"
                                     onClick={() => handleRoleChange(role)}
                                     className={`px-4 py-2 rounded-md border text-xs transition-all ${form.roles.includes(role)
-                                        ? "bg-[#48A2FF] border-[#48A2FF] text-black font-bold shadow-[0_0_15px_rgba(72,162,255,0.4)]"
+                                        ? "bg-[#f28b8b] border-[#f28b8b] text-black font-bold "
                                         : "bg-white/5 border-white/10 text-gray-300 hover:bg-white/10"
                                         }`}
                                 >
@@ -229,11 +212,11 @@ const ApplyForm = () => {
                         )}
                         {isDev && (
                             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} className="space-y-4 overflow-hidden">
-                                <div className="p-4 bg-[#48A2FF]/5 border border-[#48A2FF]/20 rounded-lg space-y-3">
-                                    <div className="flex items-center gap-2 text-[#48A2FF] text-xs font-bold uppercase"><Code2 size={14} /> Tech Stack</div>
+                                <div className="p-4 bg-[#f28b8b]/5 border border-[#f28b8b]/20 rounded-lg space-y-3">
+                                    <div className="flex items-center gap-2 text-[#f28b8b] text-xs font-bold uppercase"><Code2 size={14} /> Tech Stack</div>
                                     <div className="flex flex-wrap gap-2">
                                         {[...new Set(["Next.js", "React.js", "Node.js", "Tailwind", "Laravel", "MongoDB"])].map(t => (
-                                            <button key={t} type="button" onClick={() => toggleSubSkill("frontendTech", t)} className={`px-3 py-1.5 rounded-md text-[10px] border ${form.frontendTech.includes(t) ? "bg-[#48A2FF] text-black font-bold border-[#48A2FF]" : "border-white/10 text-gray-400"}`}>{t}</button>
+                                            <button key={t} type="button" onClick={() => toggleSubSkill("frontendTech", t)} className={`px-3 py-1.5 rounded-md text-[10px] border ${form.frontendTech.includes(t) ? "bg-[#f28b8b] text-black font-bold border-[#f28b8b]" : "border-white/10 text-gray-400"}`}>{t}</button>
                                         ))}
                                     </div>
                                 </div>
@@ -256,7 +239,7 @@ const ApplyForm = () => {
                             onChange={handleChange}
                             rows="4"
                             placeholder="Tell us about your experience..."
-                            className={`bg-black/20 border rounded-xl px-4 py-3 text-white focus:outline-none transition-all resize-none text-sm leading-relaxed ${currentWordCount >= 50 ? 'border-red-500/50' : 'border-white/10 focus:border-[#48A2FF]'}`}
+                            className={`bg-white/[0.03] border rounded-xl px-4 py-3 text-white focus:outline-none transition-all resize-none text-sm leading-relaxed ${currentWordCount >= 50 ? 'border-red-500/50' : 'border-white/10 focus:border-[#f28b8b]'}`}
                         />
                         {currentWordCount >= 50 && (
                             <p className="mt-2 text-[10px] text-red-400 flex items-center gap-1 font-medium animate-pulse">
@@ -271,7 +254,7 @@ const ApplyForm = () => {
                             whileTap={!loading ? { scale: 0.98 } : {}}
                             type="submit"
                             disabled={loading}
-                            className={`w-full font-semibold py-3 rounded-xl text-lg shadow-lg transition-all duration-300 ${loading ? "bg-gray-600 text-gray-200 cursor-not-allowed" : "bg-linear-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] hover:shadow-[0_0_25px_rgba(72,162,255,0.4)]"
+                            className={`h-[52px] w-full rounded-full text-[16px] font-semibold transition-colors duration-300 ${loading ? "cursor-not-allowed bg-white/20 text-white/70" : "bg-white text-[#0b0710] hover:bg-[#f3eef2]"
                                 }`}
                         >
                             {loading ? (
@@ -303,7 +286,7 @@ const ApplyForm = () => {
                 )}
             </AnimatePresence>
 
-        </section>
+        </div>
     );
 };
 

@@ -6,22 +6,24 @@ import { Container, Heading } from "./ui";
 
 // Same questions and wording as the FAQPage structured data on the page (app/page.js, app/pricing/page.jsx).
 // `aside`: optional content under the heading (e.g. a "Book a call" prompt).
-export default function Faq({ aside = null }) {
+// Other pages pass their own `items` (keep them in step with that page's FAQPage data) and heading id.
+// An item's `answer` may be a node (e.g. a list) instead of plain text.
+export default function Faq({ aside = null, items = GENERAL_FAQS, id = "home-faq", light = "Questions,", bold = "Answered" }) {
   const [open, setOpen] = useState(0);
   const uid = useId();
 
   return (
     <section
-      aria-labelledby="home-faq"
+      aria-labelledby={id}
       className="bg-[linear-gradient(180deg,rgba(11,7,16,0)_0%,#2a1525_26%,#45233d_54%,#2a1525_80%,rgba(11,7,16,0)_100%)] py-24 lg:pb-[150px] lg:pt-[180px]"
     >
       <Container className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-8 xl:grid-cols-[560px_minmax(0,1fr)] xl:gap-0">
         <div className="ar-reveal">
-          <Heading id="home-faq" light="Questions," bold="Answered" breakBold className="lg:!text-[70px]" />
+          <Heading id={id} light={light} bold={bold} breakBold className="lg:!text-[70px]" />
           {aside}
         </div>
         <ul className="ar-reveal border-t border-white/25">
-          {GENERAL_FAQS.map(({ question, answer }, i) => {
+          {items.map(({ question, answer }, i) => {
             const isOpen = open === i;
             const panel = `${uid}-a${i}`;
             return (
@@ -55,7 +57,11 @@ export default function Faq({ aside = null }) {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <p className="max-w-[620px] pb-7 text-[16.5px] font-light leading-[1.6] text-white/70">{answer}</p>
+                    {typeof answer === "string" ? (
+                      <p className="max-w-[620px] pb-7 text-[16.5px] font-light leading-[1.6] text-white/70">{answer}</p>
+                    ) : (
+                      <div className="max-w-[620px] pb-7 text-[16.5px] font-light leading-[1.6] text-white/70">{answer}</div>
+                    )}
                   </div>
                 </div>
               </li>

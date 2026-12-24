@@ -29,7 +29,7 @@ const ShowcaseCard = ({ item, duplicate }) => (
     // The looped copy is only visual: keep it out of the tab order and screen readers
     aria-hidden={duplicate || undefined}
     tabIndex={duplicate ? -1 : undefined}
-    className="group shrink-0 block w-[240px] sm:w-[270px] aspect-[16/10] rounded-xl border border-zinc-200 bg-zinc-100 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-zinc-300 hover:shadow-[0_6px_18px_-8px_rgba(15,23,42,0.25)] transition-[border-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-[#1a73e8]/40"
+    className="group shrink-0 block w-[240px] sm:w-[270px] aspect-[16/10] rounded-2xl border border-white/15 bg-ar-surface overflow-hidden hover:border-white/35 transition-[border-color] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/50"
   >
     {/* Image fills the card edge to edge */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -50,7 +50,7 @@ const ArrowButton = ({ dir, onClick }) => (
     type="button"
     onClick={onClick}
     aria-label={dir < 0 ? "Previous websites" : "Next websites"}
-    className="flex items-center justify-center w-8 h-8 rounded-full border border-zinc-200 bg-white text-zinc-700 shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:bg-zinc-50 hover:text-zinc-950 active:scale-95 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#1a73e8]/40"
+    className="flex items-center justify-center w-8 h-8 rounded-full border border-white/30 text-white/80 hover:border-white/60 hover:bg-white/[0.06] hover:text-white active:scale-95 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/50"
   >
     {dir < 0 ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
   </button>
@@ -172,7 +172,7 @@ const WebsiteShowcaseCarousel = ({ items = [] }) => {
   return (
     <div className="text-left">
       <div className="mb-3 px-4 sm:px-0 flex items-center justify-between gap-3">
-        <p className="text-[12.5px] font-medium text-zinc-500">Recent websites we&apos;ve built</p>
+        <p className="text-[14px] font-medium text-white/60">Recent websites we&apos;ve built</p>
         {loop && (
           <div className="flex items-center gap-1.5">
             <ArrowButton dir={-1} onClick={() => nudge(-1)} />
@@ -183,7 +183,7 @@ const WebsiteShowcaseCarousel = ({ items = [] }) => {
       <div
         ref={scrollerRef}
         style={HIDE_SCROLLBAR}
-        className="w-full overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
+        className="w-full overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
       >
         <div ref={trackRef} className="flex w-max gap-3 py-1 px-[6%]">
           {items.map((item) => (

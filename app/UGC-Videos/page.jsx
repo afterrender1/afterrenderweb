@@ -1,6 +1,6 @@
 import React from "react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import SiteShell from "@/components/home/SiteShell";
+import { CtaBand } from "@/components/home/proof";
 import UgcHero from "@/components/UgcHero";
 import UgcVideoCarousel from "@/components/UgcVideoCarousel";
 import UgcHowItWorks from "@/components/UgcHowItWorks";
@@ -35,32 +35,32 @@ export const metadata = pageMetadata({
 
 export default function UgcVideosPage() {
   return (
-    <main className="min-h-screen bg-[#FAFAFA] text-black">
-      <JsonLd
-        data={jsonLdGraph(
-          webPageJsonLd({ path: PATH, name: TITLE, description: DESCRIPTION }),
-          serviceJsonLd({
-            name: "UGC Video Ads",
-            serviceType: "UGC video production",
-            description: DESCRIPTION,
-            path: PATH,
-          }),
-          breadcrumbJsonLd([
-            { name: "Home", path: "/" },
-            { name: "UGC Videos", path: PATH },
-          ]),
-          faqJsonLd(UGC_FAQS, PATH)
-        )}
-      />
-      <Navbar />
-
+    <SiteShell
+      before={
+        <JsonLd
+          data={jsonLdGraph(
+            webPageJsonLd({ path: PATH, name: TITLE, description: DESCRIPTION }),
+            serviceJsonLd({
+              name: "UGC Video Ads",
+              serviceType: "UGC video production",
+              description: DESCRIPTION,
+              path: PATH,
+            }),
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "UGC Videos", path: PATH },
+            ]),
+            faqJsonLd(UGC_FAQS, PATH)
+          )}
+        />
+      }
+    >
       <UgcHero />
       <UgcVideoCarousel />
       <UgcHowItWorks />
       <UgcPricing />
       <UgcFAQ />
-
-      <Footer theme="light" />
-    </main>
+      <CtaBand light="Ready For Ads" bold="That Feel Native?" />
+    </SiteShell>
   );
 }

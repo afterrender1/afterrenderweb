@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Play } from "lucide-react";
 import { cloudinaryVideoPoster, isCloudinaryUrl } from "@/app/lib/cloudinaryUrl";
 import { isYouTubeUrl, getYouTubeEmbedUrl } from "@/app/lib/video";
-import { SectionTag, SectionHeader } from "./WebsiteSections";
+import { Container, Heading } from "@/components/home/ui";
 import PlaybackVideo from "@/components/PlaybackVideo";
 
 const ReviewCard = ({ item, isPlaying, onPlay }) => {
@@ -14,7 +14,7 @@ const ReviewCard = ({ item, isPlaying, onPlay }) => {
   const thumb = item.poster || cloudinaryVideoPoster(item.videoUrl, 600);
 
   return (
-    <div className="relative w-[150px] min-[400px]:w-[165px] sm:w-auto shrink-0 snap-start aspect-[9/16] rounded-xl sm:rounded-3xl overflow-hidden bg-white ring-1 ring-black/10 shadow-[0_10px_30px_rgba(0,0,0,0.06)] md:hover:-translate-y-1 transition-transform duration-300">
+    <div className="relative w-[150px] min-[400px]:w-[165px] sm:w-auto shrink-0 snap-start aspect-[9/16] rounded-[20px] sm:rounded-[28px] overflow-hidden bg-ar-surface ring-1 ring-white/15 md:hover:-translate-y-1 transition-transform duration-300">
       {isPlaying ? (
         isYouTubeUrl(item.videoUrl) ? (
           <iframe
@@ -42,7 +42,7 @@ const ReviewCard = ({ item, isPlaying, onPlay }) => {
           type="button"
           onClick={onPlay}
           aria-label={`Play video review from ${name}`}
-          className="group absolute inset-0 w-full h-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#48A2FF] focus-visible:ring-inset"
+          className="group absolute inset-0 w-full h-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-inset"
         >
           {thumb ? (
             <Image
@@ -54,7 +54,7 @@ const ReviewCard = ({ item, isPlaying, onPlay }) => {
               unoptimized={!isCloudinaryUrl(thumb)}
             />
           ) : (
-            <span aria-hidden="true" className="absolute inset-0 bg-gray-200" />
+            <span aria-hidden="true" className="absolute inset-0 bg-[#120a12]" />
           )}
 
           <span className="absolute inset-0 flex items-center justify-center">
@@ -89,15 +89,13 @@ const WebsiteVideoTestimonials = ({ reviews = [] }) => {
 
   return (
     <div className="defer-render">
-      <section className="py-10 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto">
-          <SectionTag label="Testimonials" />
-          <SectionHeader
-            bold="Hear It From"
-            italic="Our Clients"
-            text="Real words from founders and brands we've built websites for."
-          />
-          <div className="no-scrollbar -mx-4 px-4 scroll-px-4 sm:mx-auto sm:px-0 sm:max-w-[900px] flex sm:grid sm:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none overscroll-x-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar]:w-0 [&::-webkit-scrollbar]:h-0">
+      <section aria-labelledby="web-reviews-title" className="pt-28 lg:pt-[150px]">
+        <Container>
+          <div className="ar-reveal mb-12 lg:mb-[56px]">
+            <Heading id="web-reviews-title" light="Hear It From" bold="Our Clients." />
+            <p className="mt-5 text-[17px] font-light text-white/70">Real words from founders and brands we&apos;ve built websites for.</p>
+          </div>
+          <div className="no-scrollbar -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:max-w-[960px] flex sm:grid sm:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none overscroll-x-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar]:w-0 [&::-webkit-scrollbar]:h-0">
             {reviews.map((item, index) => {
               const id = item.id ?? `${item.videoUrl}-${index}`;
               return (
@@ -110,7 +108,7 @@ const WebsiteVideoTestimonials = ({ reviews = [] }) => {
               );
             })}
           </div>
-        </div>
+        </Container>
       </section>
     </div>
   );

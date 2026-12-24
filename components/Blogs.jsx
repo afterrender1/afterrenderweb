@@ -3,12 +3,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Poppins, Inter } from "@/app/lib/fonts";
+import { Container } from "@/components/home/ui";
 import { getCachedBlogs } from "@/app/lib/blogCache";
 import { toPlainText, readMinutes } from "@/app/lib/plainText";
 
-const poppins = Poppins({ subsets: ["latin"], weight: ["400", "600"] });
-const inter = Inter({ subsets: ["latin"] });
 
 // Preferred tab order; any other category that has posts is listed after these
 const CATEGORY_ORDER = ["Design", "Technology", "Innovation", "Development"];
@@ -39,8 +37,8 @@ const preparePost = (blog) => {
 };
 
 const Meta = ({ post }) => (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
-        <span className="font-medium text-[#7cc0ff]">{post.category}</span>
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-white/55">
+        <span className="font-medium text-ar-coral">{post.category}</span>
         <span aria-hidden="true">·</span>
         {post.date && (
             <>
@@ -63,7 +61,7 @@ const Cover = ({ post, sizes, priority = false }) =>
             className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
     ) : (
-        <div className="absolute inset-0 grid place-items-center bg-zinc-900">
+        <div className="absolute inset-0 grid place-items-center bg-[#120a12]">
             <Image src="/logos/logoxar.png" alt="" width={40} height={40} className="opacity-30" />
         </div>
     );
@@ -71,20 +69,20 @@ const Cover = ({ post, sizes, priority = false }) =>
 const FeaturedPost = ({ post }) => (
     <Link
         href={`/blog/${post.slug}`}
-        className="group grid md:grid-cols-[1.15fr_1fr] gap-5 md:gap-8 items-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#48A2FF]/60 focus-visible:ring-offset-4 focus-visible:ring-offset-[#0a0a0a]"
+        className="group grid md:grid-cols-[1.15fr_1fr] gap-5 md:gap-8 items-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-4 focus-visible:ring-offset-[#0b0710]"
     >
-        <div className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-zinc-900">
+        <div className="relative aspect-video overflow-hidden rounded-[22px] border border-white/15 bg-ar-surface">
             <Cover post={post} sizes="(min-width: 1024px) 620px, (min-width: 768px) 55vw, 100vw" priority />
         </div>
         <div className="min-w-0">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">Latest post</p>
-            <h2 className={`${poppins.className} text-2xl sm:text-3xl font-semibold leading-snug text-white group-hover:text-[#9fd0ff] transition-colors`}>
+            <p className="mb-3 text-[13px] font-medium uppercase tracking-[0.14em] text-white/55">Latest post</p>
+            <h2 className="text-[30px] font-light leading-[1.15] tracking-[-0.03em] text-white transition-colors group-hover:text-white/80 sm:text-[38px]">
                 {post.title}
             </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-zinc-400 line-clamp-3">{post.excerpt}</p>
+            <p className="mt-4 line-clamp-3 text-[16.5px] font-light leading-[1.6] text-white/70">{post.excerpt}</p>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <Meta post={post} />
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white">
+                <span className="inline-flex items-center gap-1.5 text-[15px] font-medium text-white">
                     Read article
                     <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
                 </span>
@@ -96,18 +94,18 @@ const FeaturedPost = ({ post }) => (
 const PostCard = ({ post }) => (
     <Link
         href={`/blog/${post.slug}`}
-        className="group flex flex-col min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#48A2FF]/60 focus-visible:ring-offset-4 focus-visible:ring-offset-[#0a0a0a]"
+        className="group flex flex-col min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-4 focus-visible:ring-offset-[#0b0710]"
     >
-        <div className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-zinc-900">
+        <div className="relative aspect-video overflow-hidden rounded-[22px] border border-white/15 bg-ar-surface">
             <Cover post={post} sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" />
         </div>
         <div className="pt-4 flex flex-col flex-1">
             <Meta post={post} />
-            <h3 className={`${poppins.className} mt-2 text-lg font-semibold leading-snug text-white group-hover:text-[#9fd0ff] transition-colors`}>
+            <h3 className="mt-2.5 text-[22px] font-light leading-[1.25] tracking-[-0.02em] text-white transition-colors group-hover:text-white/80">
                 {post.title}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-400 line-clamp-3">{post.excerpt}</p>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-200">
+            <p className="mt-2.5 line-clamp-3 text-[15.5px] font-light leading-[1.55] text-white/65">{post.excerpt}</p>
+            <span className="mt-4 inline-flex items-center gap-1.5 text-[14.5px] font-medium text-white/90">
                 Read article
                 <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
             </span>
@@ -176,20 +174,10 @@ const AllBlogs = ({ initialBlogs = null }) => {
     const loading = blogs === null;
 
     return (
-        <main className={`min-h-screen bg-[#0a0a0a] text-white ${inter.className}`}>
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 sm:pt-36 pb-20 sm:pb-28">
-                {/* Header */}
-                <header className="max-w-2xl">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">Blog</p>
-                    <h1 className={`${poppins.className} mt-3 text-4xl sm:text-5xl font-semibold tracking-tight`}>The Journal</h1>
-                    <p className="mt-3 text-[15px] sm:text-base leading-relaxed text-zinc-400">
-                        Ideas, guides and case studies on video, design and marketing from the AfterRender team.
-                    </p>
-                </header>
-
+        <Container className="pt-16 lg:pt-[90px]">
                 {/* Category filter */}
                 {posts.length > 0 && (
-                    <nav aria-label="Filter by category" className="mt-8 sm:mt-10 border-b border-white/10">
+                    <nav aria-label="Filter by category" className="border-b border-white/15">
                         <ul className="-mb-px flex gap-5 sm:gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                             {categories.map(({ name, count }) => {
                                 const active = activeCategory === name;
@@ -199,14 +187,14 @@ const AllBlogs = ({ initialBlogs = null }) => {
                                             type="button"
                                             onClick={() => setActiveCategory(name)}
                                             aria-pressed={active}
-                                            className={`flex items-center gap-1.5 pb-3 text-sm border-b-2 transition-colors cursor-pointer outline-none focus-visible:text-white ${
+                                            className={`flex items-center gap-1.5 pb-3.5 text-[15px] border-b-2 transition-colors cursor-pointer outline-none focus-visible:text-white ${
                                                 active
-                                                    ? "border-[#48A2FF] text-white font-medium"
-                                                    : "border-transparent text-zinc-500 hover:text-zinc-200"
+                                                    ? "border-ar-coral text-white font-medium"
+                                                    : "border-transparent text-white/55 hover:text-white"
                                             }`}
                                         >
                                             {name}
-                                            <span className={`text-xs tabular-nums ${active ? "text-zinc-400" : "text-zinc-600"}`}>{count}</span>
+                                            <span className={`text-xs tabular-nums ${active ? "text-white/60" : "text-white/35"}`}>{count}</span>
                                         </button>
                                     </li>
                                 );
@@ -224,18 +212,18 @@ const AllBlogs = ({ initialBlogs = null }) => {
                             ))}
                         </div>
                     ) : failed ? (
-                        <p className="py-16 text-center text-sm text-zinc-400">
+                        <p className="py-16 text-center text-[15px] text-white/60">
                             Couldn&apos;t load the posts right now. Please refresh the page to try again.
                         </p>
                     ) : visible.length === 0 ? (
-                        <p className="py-16 text-center text-sm text-zinc-400">No posts here yet. Check back soon.</p>
+                        <p className="py-16 text-center text-[15px] text-white/60">No posts here yet. Check back soon.</p>
                     ) : (
                         <>
                             {featured && <FeaturedPost post={featured} />}
                             {rest.length > 0 && (
                                 <div
                                     className={`grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 ${
-                                        featured ? "mt-12 sm:mt-16 pt-12 sm:pt-16 border-t border-white/10" : ""
+                                        featured ? "mt-12 sm:mt-16 pt-12 sm:pt-16 border-t border-white/15" : ""
                                     }`}
                                 >
                                     {rest.map((post) => (
@@ -246,8 +234,7 @@ const AllBlogs = ({ initialBlogs = null }) => {
                         </>
                     )}
                 </section>
-            </div>
-        </main>
+        </Container>
     );
 };
 

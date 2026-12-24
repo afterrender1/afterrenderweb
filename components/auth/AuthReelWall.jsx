@@ -90,7 +90,7 @@ export default function AuthReelWall() {
                 className="absolute inset-0"
                 style={{
                     background:
-                        "linear-gradient(180deg, rgba(8,21,55,.96) 0%, rgba(8,21,55,.6) 13%, rgba(8,21,55,.32) 25%, rgba(8,21,55,.32) 46%, rgba(8,21,55,.86) 63%, #081537 78%)",
+                        "linear-gradient(180deg, rgba(18,10,18,.96) 0%, rgba(18,10,18,.6) 13%, rgba(18,10,18,.3) 25%, rgba(18,10,18,.3) 46%, rgba(18,10,18,.86) 63%, #120a12 78%)",
                 }}
             />
         </div>

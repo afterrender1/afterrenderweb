@@ -18,7 +18,7 @@ export default function ResetPasswordForm({ token, invite = false }) {
         return (
             <div className="space-y-4">
                 <Notice>{invite ? "This invite link is invalid or has expired. Request a new link with your email below, or ask the team for a new invite." : "This reset link is invalid or has expired."}</Notice>
-                <Link href="/forgot-password" className="inline-flex text-[13.5px] font-semibold text-[#8fb6ff] hover:text-white hover:underline">
+                <Link href="/forgot-password" className="inline-flex text-[13.5px] font-semibold text-ar-coral hover:text-white hover:underline">
                     Request a new link
                 </Link>
             </div>

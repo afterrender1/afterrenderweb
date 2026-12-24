@@ -67,10 +67,10 @@ const PortfolioDetailsModal = ({ item, onClose, fontClass = "" }) => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
-      className={`${fontClass} fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-6`}
+      className={`${fontClass} theme-dark theme-ar fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-6`}
     >
       {/* touch-none: on iOS a drag on the backdrop would otherwise scroll the page behind */}
-      <div className="absolute inset-0 bg-black/40 touch-none" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/70 touch-none" onClick={onClose} />
 
       <motion.div
         role="dialog"
@@ -91,7 +91,7 @@ const PortfolioDetailsModal = ({ item, onClose, fontClass = "" }) => {
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 inline-flex items-center gap-1 max-w-full text-[13px] text-zinc-500 hover:text-[#1a73e8] transition-colors"
+            className="mt-1 inline-flex items-center gap-1 max-w-full text-[13px] text-zinc-500 hover:text-white transition-colors"
           >
             <span className="truncate">{hostnameOf(item.url)}</span>
             <ExternalLink size={12} className="shrink-0" />
@@ -101,7 +101,7 @@ const PortfolioDetailsModal = ({ item, onClose, fontClass = "" }) => {
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-3 right-3 flex items-center justify-center w-8 h-8 rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#1a73e8]/40"
+            className="absolute top-3 right-3 flex items-center justify-center w-8 h-8 rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           >
             <X size={16} />
           </button>
@@ -126,7 +126,7 @@ const PortfolioDetailsModal = ({ item, onClose, fontClass = "" }) => {
                     aria-selected={isActive}
                     tabIndex={isActive ? 0 : -1}
                     onClick={() => selectTab(index)}
-                    className={`shrink-0 md:w-full h-8 md:h-9 px-3 rounded-md text-left text-[13px] md:text-sm whitespace-nowrap md:truncate transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#1a73e8]/40 ${
+                    className={`shrink-0 md:w-full h-8 md:h-9 px-3 rounded-md text-left text-[13px] md:text-sm whitespace-nowrap md:truncate transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                       isActive
                         ? "bg-white md:bg-zinc-100 text-zinc-900 font-medium shadow-sm md:shadow-none"
                         : "text-zinc-600 hover:text-zinc-900 md:hover:bg-zinc-50"
@@ -187,7 +187,7 @@ const PortfolioDetailsModal = ({ item, onClose, fontClass = "" }) => {
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 rounded-md border border-zinc-200 bg-white text-sm font-medium text-zinc-900 hover:bg-zinc-50 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#1a73e8]/40"
+            className="h-9 px-4 rounded-md border border-zinc-200 bg-white text-sm font-medium text-zinc-900 hover:bg-zinc-50 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           >
             Close
           </button>
@@ -195,7 +195,7 @@ const PortfolioDetailsModal = ({ item, onClose, fontClass = "" }) => {
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-[#1a73e8] hover:bg-[#1765cc] text-sm font-medium text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#1a73e8]/40 focus-visible:ring-offset-2"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#ffffff] hover:bg-[#f3eef2] text-sm font-semibold text-[#0b0710] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2"
           >
             Visit website
             <ExternalLink size={14} />

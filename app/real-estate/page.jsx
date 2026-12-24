@@ -1,6 +1,6 @@
 import React from "react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import SiteShell from "@/components/home/SiteShell";
+import { SuccessStories } from "@/components/home/proof";
 import RealEstateHero from "@/components/RealEstateHero";
 import RealEstateWhatYouGet from "@/components/RealEstateWhatYouGet";
 import RealEstatePackages from "@/components/RealEstatePackages";
@@ -32,34 +32,34 @@ export const metadata = pageMetadata({
 
 const RealEstatePage = () => {
   return (
-    <main className="min-h-screen bg-[#FAFAFA] text-black">
-      <JsonLd
-        data={jsonLdGraph(
-          webPageJsonLd({ path: "/real-estate", name: TITLE, description: DESCRIPTION }),
-          serviceJsonLd({
-            name: "Real Estate Video Production",
-            serviceType: "Real estate video production",
-            description: DESCRIPTION,
-            path: "/real-estate",
-          }),
-          breadcrumbJsonLd([
-            { name: "Home", path: "/" },
-            { name: "Real Estate Video", path: "/real-estate" },
-          ]),
-          faqJsonLd(REAL_ESTATE_FAQS, "/real-estate")
-        )}
-      />
-      <Navbar />
-
+    <SiteShell
+      before={
+        <JsonLd
+          data={jsonLdGraph(
+            webPageJsonLd({ path: "/real-estate", name: TITLE, description: DESCRIPTION }),
+            serviceJsonLd({
+              name: "Real Estate Video Production",
+              serviceType: "Real estate video production",
+              description: DESCRIPTION,
+              path: "/real-estate",
+            }),
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Real Estate Video", path: "/real-estate" },
+            ]),
+            faqJsonLd(REAL_ESTATE_FAQS, "/real-estate")
+          )}
+        />
+      }
+    >
       <RealEstateHero />
       <RealEstateWhatYouGet />
       <RealEstatePackages />
       <RealEstateProcess />
+      <SuccessStories />
       <RealEstateFAQ />
       <RealEstateLeadForm />
-
-      <Footer />
-    </main>
+    </SiteShell>
   );
 };
 

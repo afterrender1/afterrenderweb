@@ -3,9 +3,9 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import SidebarUser, { SidebarUserSkeleton } from "@/components/dashboard/SidebarUser";
 import OnboardingDot from "@/components/dashboard/OnboardingDot";
 import PlanAlerts from "@/components/dashboard/PlanAlerts";
-import { Plus_Jakarta_Sans } from "@/app/lib/fonts";
+import { Manrope } from "@/app/lib/fonts";
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
+const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
 // Private area: never indexed
 export const metadata = {
@@ -17,7 +17,7 @@ export const metadata = {
 // (layouts don't re-run on client navigation), so no data is ever read without a valid session.
 export default function DashboardLayout({ children }) {
     return (
-        <div className={jakarta.className}>
+        <div className={manrope.className}>
             <DashboardShell
                 userSlot={
                     <Suspense fallback={<SidebarUserSkeleton />}>

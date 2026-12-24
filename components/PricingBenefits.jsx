@@ -3,6 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
+import { BENEFITS as benefitsData } from "@/app/lib/socialProof";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -15,45 +16,6 @@ const playfair = Playfair_Display({
   weight: ["400", "600", "700"],
 });
 
-const benefitsData = [
-  {
-    title: "7,000+ Videos Delivered",
-    description:
-      "We’ve created high-performing content for clients across industries consistently, creatively, and at scale.",
-    highlight: false,
-  },
-  {
-    title: "Lightning-Fast Turnaround",
-    description:
-      "Most requests are delivered within 1–2 business days perfect for brands that move fast.",
-    highlight: false,
-  },
-  {
-    title: "Unlimited Revisions",
-    description:
-      "We tweak until it’s perfect. No limits. No extra charges.",
-    highlight: false,
-  },
-  {
-    title: "Professional Editing Team",
-    description:
-      "Leverage the speed of AI with the touch of experienced editors and designers.",
-    highlight: false,
-  },
-  {
-    title: "We Can Do It All!",
-    description:
-      "From New Year to Christmas, we get it done. Every season, every challenge - handled. All year long, we can do it!",
-    highlight: true,
-    img: "/images/cardbg.webp"
-  },
-  {
-    title: "Trusted by 700+ Brands",
-    description:
-      "From startups to influencers to global teams they rely on AfterRender to scale their content production.",
-    highlight: false,
-  },
-];
 
 const PricingBenefits = () => {
   return (

@@ -97,7 +97,7 @@ export default function LoginForm({ notice }) {
                 label="Password"
                 error={fieldErrors.password}
                 action={
-                    <Link href="/forgot-password" className="text-[12.5px] font-medium text-[#8fb6ff] hover:text-white hover:underline">
+                    <Link href="/forgot-password" className="text-[12.5px] font-medium text-ar-coral hover:text-white hover:underline">
                         Forgot password?
                     </Link>
                 }

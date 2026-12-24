@@ -71,7 +71,7 @@ export function TestEditCard() {
 
     if (stage === "offer") {
         return (
-            <section className="mb-6 overflow-hidden rounded-xl bg-gradient-to-br from-[#1d4ed8] to-[#4f8ff7] p-5 sm:p-6 text-white">
+            <section className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#21121b] bg-[radial-gradient(70%_140%_at_0%_0%,rgba(121,71,103,0.75)_0%,rgba(33,18,27,0)_75%)] p-5 sm:p-6 text-white">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                         <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold">
@@ -85,7 +85,7 @@ export function TestEditCard() {
                     </div>
                     <Link
                         href="/dashboard/test-edit"
-                        className="inline-flex shrink-0 items-center justify-center gap-1.5 h-11 px-5 rounded-lg bg-white text-[#0f2a6b] text-[14px] font-semibold hover:bg-blue-50 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/50"
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 h-11 px-5 rounded-full bg-[#ffffff] text-[#0b0710] text-[14px] font-semibold hover:bg-[#f3eef2] transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/50"
                     >
                         Start my $15 test edit
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -138,7 +138,7 @@ function Steps({ current }) {
                     >
                         <span
                             className={`grid place-items-center size-6 rounded-full text-[11.5px] ${
-                                done ? "bg-[#16a34a] text-white" : active ? "bg-[#2563eb] text-white" : "bg-gray-100 text-gray-500"
+                                done ? "bg-[#16a34a] text-white" : active ? "bg-[#f28b8b] text-[#0b0710]" : "bg-gray-100 text-gray-500"
                             }`}
                         >
                             {done ? <Check className="w-3.5 h-3.5" strokeWidth={3} aria-hidden="true" /> : i + 1}
@@ -336,11 +336,11 @@ function VideoPanel({ v, badge }) {
     return (
         <Card className="overflow-hidden">
             {link ? (
-                <a href={link} target="_blank" rel="noopener noreferrer" className="group relative grid aspect-video place-items-center bg-[#0b1530] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1747A6]/40" aria-label={`Open ${v.title}`}>
+                <a href={link} target="_blank" rel="noopener noreferrer" className="group relative grid aspect-video place-items-center bg-[#120a12] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1747A6]/40" aria-label={`Open ${v.title}`}>
                     {inner}
                 </a>
             ) : (
-                <div className="relative grid aspect-video place-items-center bg-[#0b1530]">{inner}</div>
+                <div className="relative grid aspect-video place-items-center bg-[#120a12]">{inner}</div>
             )}
             <div className="p-4 sm:p-5">
                 <p className="text-[16px] font-semibold text-gray-950 break-words">{v?.title && v.title !== "Test edit" ? `Your test edit: ${v.title}` : "Your test edit"}</p>

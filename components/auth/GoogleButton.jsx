@@ -38,7 +38,7 @@ export default function GoogleButton({ label = "Continue with Google" }) {
                 type="button"
                 onClick={onClick}
                 disabled={loading}
-                className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-white text-[14px] font-semibold text-[#111318] transition hover:bg-white/90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/40 disabled:cursor-wait disabled:opacity-80"
+                className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] text-[14px] font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/30 disabled:cursor-wait disabled:opacity-80"
             >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <GoogleIcon />}
                 {loading ? "Opening Google…" : label}

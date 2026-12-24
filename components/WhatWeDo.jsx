@@ -1,20 +1,6 @@
-"use client";
-
-import React from "react";
-import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  style: ["italic", "normal"],
-  weight: ["400", "600", "700"],
-});
+import { ArrowRight } from "lucide-react";
+import { Container, Heading } from "@/components/home/ui";
 
 const capabilities = [
   {
@@ -87,68 +73,44 @@ const scopeChips = [
   "Service Base Business Videos"
 ];
 
+// /about-us "What we do": four services as ruled rows on the 2026 design
 export default function WhatWeDo() {
   return (
-    <section
-      className={`${jakarta.className} relative bg-[#FAFAFA] text-black py-14 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 overflow-hidden`}
-    >
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-14">
-          <div className="max-w-2xl">
-            <p className="mb-2 text-xs font-semibold tracking-[0.2em] uppercase text-gray-500">
-              What We Do
-            </p>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#111111] tracking-tight leading-[1.15]">
-              <span>Transforming Ideas into a Scalable </span>
-              <span className={`${playfair.className} italic font-normal text-[#1a1a1a]`}>
-                Growth Engine
-              </span>
-            </h2>
-            <p className="mt-4 text-[#555555] text-sm sm:text-base leading-relaxed">
-              From viral short-form clips to full-scale YouTube channel management
-              and high-converting advertising assets, here is how AfterRender
-              powers creators, modern founders, and ambitious brands.
+    <section aria-labelledby="whatwedo-title" className="pt-28 lg:pt-[150px]">
+      <Container>
+        <div className="ar-reveal flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-[760px]">
+            <Heading id="whatwedo-title" light="Transforming Ideas Into A Scalable" bold="Growth Engine." />
+            <p className="mt-6 max-w-[620px] text-[17px] font-light leading-[1.6] text-white/70">
+              From viral short-form clips to full-scale YouTube channel management and high-converting advertising
+              assets, here is how AfterRender powers creators, modern founders and ambitious brands.
             </p>
           </div>
-
           <Link
             href="/our-work"
-            className="group inline-flex items-center gap-2 self-start lg:self-auto shrink-0 text-sm font-semibold text-[#0A2540] underline underline-offset-4 decoration-[#0A2540]/30 hover:decoration-[#48A2FF] transition-colors"
+            className="group inline-flex shrink-0 items-center gap-2 self-start text-[16px] font-medium text-white/90 underline decoration-white/30 underline-offset-[6px] transition-colors hover:decoration-white lg:mb-3 lg:self-auto"
           >
-            Explore Our Portfolio
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            Explore our portfolio
+            <ArrowRight size={17} className="transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
         </div>
 
-        {/* Services: plain rows, stacked on mobile, three columns on desktop */}
-        <div className="border-t border-gray-300">
+        <div className="mt-12 border-t border-white/25 lg:mt-[56px]">
           {capabilities.map((cap) => (
-            <article
-              key={cap.number}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-4 py-7 sm:py-9 border-b border-gray-300"
-            >
-              <div className="lg:col-span-3 flex lg:flex-col items-baseline lg:items-start gap-3 lg:gap-1">
-                <span className="text-sm font-semibold text-[#48A2FF]">{cap.number}</span>
-                <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                  {cap.tag}
-                </span>
+            <article key={cap.number} className="ar-reveal grid gap-x-10 gap-y-4 border-b border-white/15 py-9 lg:grid-cols-12 lg:py-11">
+              <div className="flex items-baseline gap-3 lg:col-span-3 lg:flex-col lg:gap-1.5">
+                <span className="text-[15px] font-medium text-ar-coral">{cap.number}</span>
+                <span className="text-[13px] font-medium uppercase tracking-[0.12em] text-white/55">{cap.tag}</span>
               </div>
-
               <div className="lg:col-span-5">
-                <h3 className="text-xl sm:text-2xl font-bold text-[#111111] tracking-tight mb-2.5">
-                  {cap.title}
-                </h3>
-                <p className="text-sm sm:text-[15px] text-[#555555] leading-relaxed">
-                  {cap.description}
-                </p>
+                <h3 className="text-[24px] font-light leading-[1.2] tracking-[-0.03em] sm:text-[28px]">{cap.title}</h3>
+                <p className="mt-3 text-[16px] font-light leading-[1.6] text-white/70">{cap.description}</p>
               </div>
-
-              <ul className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-x-6 gap-y-1.5 text-sm text-gray-800 lg:pt-1">
+              <ul className="grid gap-x-6 gap-y-2 text-[15.5px] text-white/85 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1 lg:pt-1">
                 {cap.deliverables.map((item) => (
                   <li key={item} className="flex gap-2.5">
-                    <span aria-hidden="true" className="text-[#48A2FF]">–</span>
-                    <span>{item}</span>
+                    <span aria-hidden="true" className="text-ar-coral">–</span>
+                    {item}
                   </li>
                 ))}
               </ul>
@@ -156,16 +118,17 @@ export default function WhatWeDo() {
           ))}
         </div>
 
-        {/* Scope */}
-        <div className="mt-10 sm:mt-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 mb-3">
-            Everything Your Brand Needs Under One Roof
-          </p>
-          <p className="text-base sm:text-lg leading-relaxed text-gray-800">
-            {scopeChips.join(" · ")}
-          </p>
+        <div className="ar-reveal mt-12">
+          <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-white/55">Everything your brand needs under one roof</p>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {scopeChips.map((chip) => (
+              <li key={chip} className="inline-flex h-[34px] items-center rounded-lg bg-ar-chip px-3.5 text-[14px] text-white/90">
+                {chip}
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
+      </Container>
     </section>
   );
 }

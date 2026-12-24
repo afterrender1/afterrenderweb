@@ -46,7 +46,7 @@ export default function ForgotPasswordForm() {
                 <p className="text-[13px] leading-relaxed text-white/55">Didn&apos;t get it? Check your spam folder, or try again in a few minutes.</p>
                 <Link
                     href="/login"
-                    className="flex h-11 w-full items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[14px] font-semibold text-white transition-colors hover:bg-white/[0.08]"
+                    className="flex h-12 w-full items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[14px] font-semibold text-white transition-colors hover:bg-white/[0.08]"
                 >
                     Back to log in
                 </Link>

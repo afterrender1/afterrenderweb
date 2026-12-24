@@ -4,8 +4,8 @@ import React, { forwardRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
 
 export const inputCls = (error) =>
-    `w-full h-11 rounded-lg border bg-[#0f1116] px-3.5 text-base sm:text-[14px] text-white placeholder:text-white/30 outline-none transition-[border-color,box-shadow] duration-150 disabled:opacity-60 ${
-        error ? "border-red-400/70 focus:ring-[3px] focus:ring-red-500/20" : "border-white/[0.08] hover:border-white/15 focus:border-[#4f8ef7] focus:ring-[3px] focus:ring-[#4f8ef7]/20"
+    `w-full h-12 rounded-xl border bg-ar-surface px-4 text-base sm:text-[14px] text-white placeholder:text-white/30 outline-none transition-[border-color,box-shadow] duration-150 disabled:opacity-60 ${
+        error ? "border-red-400/70 focus:ring-[3px] focus:ring-red-500/20" : "border-white/[0.09] hover:border-white/20 focus:border-ar-coral/70 focus:ring-[3px] focus:ring-ar-coral/15"
     }`;
 
 export function Field({ id, label, error, hint, action, children }) {
@@ -51,7 +51,7 @@ export const PasswordInput = forwardRef(function PasswordInput({ id, error, ...p
             <button
                 type="button"
                 onClick={() => setVisible((v) => !v)}
-                className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-white/40 hover:text-white/80"
+                className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-white/40 hover:text-white/80"
                 aria-label={visible ? "Hide password" : "Show password"}
             >
                 {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -65,7 +65,7 @@ export function PrimaryButton({ loading, loadingText, children }) {
         <button
             type="submit"
             disabled={loading}
-            className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#2156e0] to-[#5b9cf8] text-[14px] font-semibold text-white shadow-[0_10px_30px_-10px_rgba(59,130,246,0.75)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#4f8ef7]/40 disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white text-[14.5px] font-semibold text-[#0b0710] transition hover:bg-[#f3eef2] hover:shadow-[0_10px_30px_-12px_rgba(255,255,255,0.45)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/40 disabled:cursor-wait disabled:opacity-75"
         >
             {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {loading ? loadingText : children}
@@ -79,7 +79,7 @@ export function Notice({ type = "error", children }) {
     return (
         <div
             role={ok ? "status" : "alert"}
-            className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-[13px] leading-relaxed ${
+            className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-[13px] leading-relaxed ${
                 ok ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-200" : "border-red-400/25 bg-red-500/10 text-red-200"
             }`}
         >
@@ -93,8 +93,8 @@ export function Notice({ type = "error", children }) {
 export function AuthHeading({ title, children }) {
     return (
         <div>
-            <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.02em] sm:text-[32px]">{title}</h1>
-            {children && <p className="mt-2 text-[14px] leading-relaxed text-white/55">{children}</p>}
+            <h1 className="text-[32px] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[36px]">{title}</h1>
+            {children && <p className="mt-2.5 text-[14px] leading-relaxed text-white/60">{children}</p>}
         </div>
     );
 }

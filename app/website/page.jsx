@@ -1,11 +1,10 @@
-import Navbar from "@/components/Navbar";
 import WebsiteHero from "@/components/WebsiteHero";
 import WebsiteSections from "@/components/WebsiteSections";
 import WebsitePortfolio from "@/components/WebsitePortfolio";
 import WebsiteIntroVideo from "@/components/WebsiteIntroVideo";
 import { ALLOW_INTRO_VIDEO } from "@/app/lib/mediaPolicy";
 import WebsiteVideoTestimonials from "@/components/WebsiteVideoTestimonials";
-import Footer from "@/components/Footer";
+import SiteShell from "@/components/home/SiteShell";
 import React from "react";
 import { getPortfolioItems } from "@/app/lib/portfolio";
 import { getActiveEvent } from "@/app/lib/heroEvents";
@@ -59,26 +58,30 @@ const WebsitePage = async () => {
   ]);
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] text-black pb-8">
-      <JsonLd
-        data={jsonLdGraph(
-          webPageJsonLd({ path: "/website", name: TITLE, description: DESCRIPTION }),
-          serviceJsonLd({
-            name: "Website Design & Development",
-            serviceType: "Website design and development",
-            description: DESCRIPTION,
-            path: "/website",
-          }),
-          breadcrumbJsonLd([
-            { name: "Home", path: "/" },
-            { name: "Website Design", path: "/website" },
-          ]),
-          faqJsonLd(WEBSITE_FAQS, "/website")
-        )}
-      />
-      {/* Plays by itself, so only when explicitly approved (NEXT_PUBLIC_ALLOW_INTRO_VIDEO=on) */}
-      {ALLOW_INTRO_VIDEO && isHalloweenEvent(event) && <WebsiteIntroVideo src={HALLOWEEN_INTRO_URL} mobileSrc={HALLOWEEN_INTRO_MOBILE_URL} />}
-      <Navbar />
+    <SiteShell
+      before={
+        <>
+          <JsonLd
+            data={jsonLdGraph(
+              webPageJsonLd({ path: "/website", name: TITLE, description: DESCRIPTION }),
+              serviceJsonLd({
+                name: "Website Design & Development",
+                serviceType: "Website design and development",
+                description: DESCRIPTION,
+                path: "/website",
+              }),
+              breadcrumbJsonLd([
+                { name: "Home", path: "/" },
+                { name: "Website Design", path: "/website" },
+              ]),
+              faqJsonLd(WEBSITE_FAQS, "/website")
+            )}
+          />
+          {/* Plays by itself, so only when explicitly approved (NEXT_PUBLIC_ALLOW_INTRO_VIDEO=on) */}
+          {ALLOW_INTRO_VIDEO && isHalloweenEvent(event) && <WebsiteIntroVideo src={HALLOWEEN_INTRO_URL} mobileSrc={HALLOWEEN_INTRO_MOBILE_URL} />}
+        </>
+      }
+    >
       <WebsiteHero
         backgroundUrl={event?.backgroundUrl}
         showcase={portfolio.map(({ id, name, url, image }) => ({ id, name, url, image }))}
@@ -87,8 +90,7 @@ const WebsitePage = async () => {
         portfolio={<WebsitePortfolio items={portfolio} />}
         testimonials={<WebsiteVideoTestimonials reviews={reviews} />}
       />
-      <Footer />
-    </main>
+    </SiteShell>
   );
 };
 

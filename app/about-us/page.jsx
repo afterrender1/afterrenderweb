@@ -1,10 +1,9 @@
-import Navbar from "@/components/Navbar";
 import AboutUsHero from "@/components/AboutUsHero";
 import OurStory from "@/components/OurStory";
 import WhatWeDo from "@/components/WhatWeDo";
-import PricingTestimonials from "@/components/PricingTestimonials";
-import PricingFAQ from "@/components/PricingFAQ";
-import Footer from "@/components/Footer";
+import SiteShell from "@/components/home/SiteShell";
+import Faq from "@/components/home/Faq";
+import { CtaBand, SuccessStories } from "@/components/home/proof";
 import React from "react";
 import JsonLd from "@/components/JsonLd";
 import { KEYWORDS, pageMetadata, jsonLdGraph, webPageJsonLd, breadcrumbJsonLd } from "@/app/lib/seo";
@@ -28,25 +27,27 @@ export const metadata = pageMetadata({
 
 const AboutUsPage = () => {
   return (
-    <main className="min-h-screen bg-[#FAFAFA] text-black pb-8">
-      <JsonLd
-        data={jsonLdGraph(
-          webPageJsonLd({ path: "/about-us", name: TITLE, description: DESCRIPTION, type: "AboutPage" }),
-          breadcrumbJsonLd([
-            { name: "Home", path: "/" },
-            { name: "About Us", path: "/about-us" },
-          ])
-        )}
-      />
-      <Navbar />
+    <SiteShell
+      before={
+        <JsonLd
+          data={jsonLdGraph(
+            webPageJsonLd({ path: "/about-us", name: TITLE, description: DESCRIPTION, type: "AboutPage" }),
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "About Us", path: "/about-us" },
+            ])
+          )}
+        />
+      }
+    >
       <AboutUsHero />
       <OurStory />
       <WhatWeDo />
-      <PricingTestimonials />
-      <PricingFAQ />
-      <Footer theme="light" />
-    </main>
+      <SuccessStories />
+      <Faq />
+      <CtaBand light="Ready To Make" bold="Your Next Video?" />
+    </SiteShell>
   );
 };
 
-export default AboutUsPage;
+export default AboutUsPage;

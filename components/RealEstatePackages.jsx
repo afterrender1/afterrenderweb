@@ -1,23 +1,5 @@
-"use client";
-
-import React from "react";
-import { motion } from "framer-motion";
-import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
 import { Check } from "lucide-react";
-import Link from "next/link";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  style: ["italic", "normal"],
-  weight: ["400", "600", "700"],
-});
-
-const CALENDLY_URL = "https://calendly.com/afterrenderagency/new-meeting";
+import { CALENDLY_URL, Container, Heading } from "@/components/home/ui";
 
 const packages = [
   {
@@ -69,187 +51,52 @@ const packages = [
   },
 ];
 
-// Small "rivet" corner dots that give each card the punched-card look
-const cornerPositions = [
-  "top-3 left-3",
-  "top-3 right-3",
-  "bottom-3 left-3",
-  "bottom-3 right-3",
-];
-
-const CornerDots = ({ dark }) => (
-  <>
-    {cornerPositions.map((pos) => (
-      <span
-        key={pos}
-        className={`absolute ${pos} w-2 h-2 rounded-full border pointer-events-none ${
-          dark ? "border-white/20" : "border-gray-300"
-        }`}
-      />
-    ))}
-  </>
-);
-
+// /real-estate monthly packages on the 2026 design. "Book a free call" opens the Calendly booking.
 const RealEstatePackages = () => {
   return (
-    <section
-      id="packages"
-      className={`${jakarta.className} relative bg-[#FAFAFA] text-black py-16 sm:py-24 px-4 sm:px-6 lg:px-8 overflow-hidden`}
-    >
-      <div className="max-w-6xl mx-auto">
-        {/* Top Tag & Divider */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold tracking-widest uppercase text-gray-400">
-            <span className="w-2 h-2 rounded-full bg-[#CEFF00] inline-block" />
-            <span>Packages</span>
-          </div>
-          <div className="flex-1 h-[1px] bg-gray-200" />
-        </div>
-
-        <div className="mb-10 sm:mb-14 max-w-2xl">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-950 tracking-tight leading-[1.15]">
-            <span>Pick the plan that </span>
-            <span
-              className={`${playfair.className} italic font-normal text-gray-900 block sm:inline`}
+    <section id="packages" aria-labelledby="re-packages-title" className="scroll-mt-6 pt-28 lg:pt-[150px]">
+      <Container>
+        <Heading id="re-packages-title" light="Pick The Plan That" bold="Fits Your Pace." className="ar-reveal max-w-[760px]" />
+        <ul className="mt-12 grid items-stretch gap-4 lg:mt-[56px] lg:grid-cols-3 lg:gap-5">
+          {packages.map((pkg) => (
+            <li
+              key={pkg.name}
+              className={`ar-reveal flex flex-col rounded-[28px] border px-7 pb-7 pt-7 ${
+                pkg.featured ? "border-white/45 bg-[linear-gradient(180deg,#7b4868_0%,#4e2b43_45%,#21121b_100%)]" : "border-white/15 bg-ar-surface"
+              }`}
             >
-              fits your pace.
-            </span>
-          </h2>
-        </div>
-
-        {/* 3 Package Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-7 items-stretch">
-          {packages.map((pkg, index) => {
-            const isPremium = pkg.name === "Premium";
-
-            return (
-              <motion.div
-                key={pkg.name}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: index * 0.08 }}
-                className={`relative flex flex-col rounded-2xl p-6 sm:p-7 transition-all duration-300 ${
-                  pkg.featured
-                    ? "bg-[#111111] text-white border border-white/10 shadow-[0_25px_60px_-15px_rgba(72,162,255,0.35)] lg:-translate-y-3"
-                    : "bg-white text-black border border-gray-200/90 shadow-[0_10px_30px_rgba(0,0,0,0.04)] hover:shadow-[0_18px_45px_rgba(0,0,0,0.08)]"
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-[24px] font-light tracking-[-0.02em]">{pkg.name} plan</h3>
+                {pkg.featured && <span className="rounded-full border border-white/50 px-3 py-1 text-[12.5px] font-medium text-white/90">Most popular</span>}
+              </div>
+              <p className="mt-6 flex items-baseline gap-2">
+                <span className="text-[52px] font-extralight leading-none tracking-[-0.05em]">${pkg.price}</span>
+                <span className="text-[15px] font-light text-white/65">/month</span>
+              </p>
+              <p className="mt-5 text-[15.5px] font-light leading-[1.5] text-white/70">{pkg.tagline}</p>
+              <a
+                href={CALENDLY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`mt-7 inline-flex h-[50px] items-center justify-center rounded-full text-[15.5px] font-semibold transition-[background-color,border-color] duration-300 ${
+                  pkg.featured ? "bg-white text-[#0b0710] hover:bg-[#f3eef2]" : "border border-white/40 hover:border-white/80 hover:bg-white/[0.06]"
                 }`}
               >
-                <CornerDots dark={pkg.featured} />
-
-                {/* Top Row: Name + Badge */}
-                <div className="flex items-center justify-between mb-5">
-                  <h3
-                    className={`text-sm sm:text-base font-bold tracking-tight ${
-                      pkg.featured ? "text-white" : "text-gray-950"
-                    }`}
-                  >
-                    {pkg.name} Plan
-                  </h3>
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${
-                      pkg.featured
-                        ? "text-[#0A2540] border-transparent"
-                        : isPremium
-                        ? "bg-[#111111] text-white border-transparent"
-                        : "bg-gray-100 text-gray-600 border-gray-200"
-                    }`}
-                    style={
-                      pkg.featured
-                        ? {
-                            background:
-                              "linear-gradient(90deg, #48A2FF 0%, #C9E4FF 100%)",
-                          }
-                        : undefined
-                    }
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        pkg.featured
-                          ? "bg-black/60"
-                          : isPremium
-                          ? "bg-[#48A2FF]"
-                          : "bg-gray-400"
-                      }`}
-                    />
-                    {pkg.badge}
-                  </span>
-                </div>
-
-                {/* Price */}
-                <div className="flex items-baseline gap-1.5 mb-1.5">
-                  <span
-                    className={`text-2xl sm:text-[28px] font-extrabold tracking-tight ${
-                      pkg.featured ? "text-white" : "text-gray-950"
-                    }`}
-                  >
-                    ${pkg.price}
-                  </span>
-                  <span
-                    className={`text-xs font-bold ${
-                      pkg.featured ? "text-gray-400" : "text-gray-500"
-                    }`}
-                  >
-                    /month
-                  </span>
-                </div>
-
-                <p
-                  className={`text-xs sm:text-[12.5px] leading-relaxed mb-5 ${
-                    pkg.featured ? "text-gray-400" : "text-gray-500"
-                  }`}
-                >
-                  {pkg.tagline}
-                </p>
-
-                {/* CTA Button */}
-                <Link
-                  href={CALENDLY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`block w-full text-center font-bold text-xs sm:text-sm py-2.5 sm:py-3 px-5 rounded-xl transition-all duration-200 active:scale-[0.98] mb-6 ${
-                    pkg.featured
-                      ? "bg-white text-black hover:bg-gray-100"
-                      : isPremium
-                      ? "bg-[#111111] text-white hover:bg-black shadow-sm hover:shadow-md"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                  }`}
-                >
-                  Book a Free Call
-                </Link>
-
-                {/* Feature List */}
-                <ul className="space-y-2.5 sm:space-y-3 grow">
-                  {pkg.features.map((feature, i) => (
-                    <li key={i} className="flex items-start gap-2.5">
-                      <span
-                        className={`shrink-0 mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center ${
-                          pkg.featured
-                            ? "border-white/25"
-                            : "border-gray-300"
-                        }`}
-                      >
-                        <Check
-                          className={`w-2.5 h-2.5 stroke-[3] ${
-                            pkg.featured ? "text-gray-300" : "text-gray-500"
-                          }`}
-                        />
-                      </span>
-                      <span
-                        className={`text-xs sm:text-[13px] font-medium tracking-tight leading-tight ${
-                          pkg.featured ? "text-gray-300" : "text-gray-700"
-                        }`}
-                      >
-                        {feature}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            );
-          })}
-        </div>
-      </div>
+                Book a free call
+                <span className="sr-only"> about the {pkg.name} plan</span>
+              </a>
+              <ul className="mt-7 flex-1 space-y-2.5 border-t border-white/15 pt-6">
+                {pkg.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2.5 text-[15px] font-light leading-[1.45] text-white/80">
+                    <Check aria-hidden="true" className="mt-[3px] h-4 w-4 shrink-0 text-ar-coral" strokeWidth={2} />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </Container>
     </section>
   );
 };

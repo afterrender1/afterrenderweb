@@ -46,3 +46,20 @@ export function Spark({ className = "" }) {
     </svg>
   );
 }
+
+// "Still have questions? Book a call" prompt for the FAQ `aside`
+export function BookCallAside({ text = "Still have questions?" }) {
+  return (
+    <div className="mt-10 lg:mt-[44px]">
+      <p className="text-[17px] font-light text-white/75">{text}</p>
+      <a
+        href={CALENDLY_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-4 inline-flex h-[50px] items-center rounded-full border border-white/40 px-6 text-[15.5px] font-medium transition-[background-color,border-color] duration-300 hover:border-white/80 hover:bg-white/[0.06]"
+      >
+        Book a call
+      </a>
+    </div>
+  );
+}

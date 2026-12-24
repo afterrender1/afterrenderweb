@@ -1,4 +1,6 @@
-import Navbar from "@/components/Navbar";
+import { Manrope } from "@/app/lib/fonts";
+import HomeNav from "@/components/home/HomeNav";
+import { Container } from "@/components/home/ui";
 import CheckoutClient from "@/components/CheckoutClient";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { pageMetadata } from "@/app/lib/seo";
@@ -15,6 +17,8 @@ export const metadata = pageMetadata({
     path: "/checkout",
     noIndex: true,
 });
+
+const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
 const first = (value) => (Array.isArray(value) ? value[0] : value) || "";
 
@@ -41,8 +45,12 @@ export default async function CheckoutPage({ searchParams }) {
     }
 
     return (
-        <main className="min-h-screen bg-[#FAFAFA] text-black">
-            <Navbar />
+        <main className={`ar-site ${manrope.variable} ${manrope.className} min-h-screen overflow-x-clip`}>
+            <Container className="!px-4 sm:!px-6 lg:!px-[44px]">
+                <HomeNav />
+            </Container>
+            {/* .theme-dark + .theme-ar turn the checkout's neutral palette into the site's dark plum theme */}
+            <div className="theme-dark theme-ar">
             <CheckoutClient
                 initialPlan={plan}
                 initialPeriod={first(params?.period)}
@@ -52,6 +60,7 @@ export default async function CheckoutPage({ searchParams }) {
                 conflict={conflict}
                 credit={credit}
             />
+            </div>
         </main>
     );
 }

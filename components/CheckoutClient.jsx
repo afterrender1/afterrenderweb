@@ -4,14 +4,12 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, AtSign, Check, ChevronRight, Loader2, Lock, House, MonitorPlay, Repeat, Smartphone, Sparkles, X } from "lucide-react";
-import { Plus_Jakarta_Sans } from "@/app/lib/fonts";
 import { BILLING_PERIODS } from "@/app/lib/pricingPlans";
 import { checkoutHref, formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/checkout";
 import { applyTestCredit } from "@/app/lib/testEdit";
 import { PLANS } from "./PricingHero";
 import { trackPurchase } from "@/app/lib/metaPixel";
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
 const NOTICE =
   "Please keep in mind that the averages listed on our website reflect what clients typically receive each month. This isn’t a hard count—it could be fewer videos if your specific editing needs require more time. That said, we’ll continue working on your queue without interruption as long as your membership is active. This service is designed for continuous editing that can accommodate any type of video, at any level of complexity, with the understanding that more complex edits may result in fewer completed videos.";
@@ -425,9 +423,9 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
     }
   };
 
-  const shell = (children) => <section className={`${jakarta.className} relative px-4 sm:px-6 lg:px-0 pt-24 sm:pt-28 pb-12 lg:pb-0 lg:pt-0 lg:min-h-screen`}>{children}</section>;
+  const shell = (children) => <section className="relative px-4 sm:px-6 lg:px-3 pt-4 sm:pt-6 pb-12 lg:pb-3 lg:pt-0">{children}</section>;
 
-  if (!item) return shell(<div className="pt-2 lg:pt-32 lg:pb-20"><NoPlanView /></div>);
+  if (!item) return shell(<div className="pt-2 lg:px-10 lg:pt-16 lg:pb-20"><NoPlanView /></div>);
 
   const plan = item.type === "subscription" ? PLANS.find((p) => p.id === item.id) : null;
   const backHref = item.type === "subscription" ? "/pricing" : "/pricing/on-demand#packages";
@@ -447,9 +445,9 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
   });
 
   return shell(
-    <div className="lg:grid lg:grid-cols-2 lg:min-h-screen">
+    <div className="lg:grid lg:grid-cols-2 lg:min-h-[calc(100vh-108px)]">
       {/* Left: order summary */}
-      <div className="lg:bg-[#F6F7F9] lg:flex lg:justify-end lg:px-10 xl:px-16 lg:pt-28 lg:pb-16">
+      <div className="lg:flex lg:justify-end lg:px-10 xl:px-16 lg:pt-14 lg:pb-16">
         <div className="w-full lg:max-w-[540px]">
           <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-[13px]">
             <Link href={backHref} aria-label="Back to pricing" className="grid place-items-center size-8 rounded-full border border-gray-200 bg-white text-gray-600 hover:text-gray-950 hover:border-gray-300 transition-colors">
@@ -468,8 +466,8 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
       </div>
 
       {/* Right: details + pay */}
-      <div className="mt-8 lg:mt-0 lg:bg-white lg:flex lg:justify-start lg:px-10 xl:px-16 lg:pt-28 lg:pb-16 lg:border-l lg:border-gray-100">
-        <form id="checkout-form" onSubmit={onSubmit} noValidate className="relative w-full lg:max-w-[480px] rounded-xl lg:rounded-none bg-white lg:bg-transparent border border-gray-200 lg:border-0 p-5 sm:p-6 lg:p-0">
+      <div className="mt-8 lg:mt-0 lg:bg-ar-surface lg:flex lg:justify-start lg:px-10 xl:px-16 lg:pt-14 lg:pb-16 lg:rounded-[28px] lg:border lg:border-white/[0.06]">
+        <form id="checkout-form" onSubmit={onSubmit} noValidate className="relative w-full lg:max-w-[480px] rounded-xl lg:rounded-none bg-white lg:!bg-transparent border border-gray-200 lg:border-0 p-5 sm:p-6 lg:p-0">
           <h2 className="text-[20px] font-bold tracking-tight text-gray-950">Your details</h2>
           <p className="mt-1 text-[13.5px] text-gray-500">
             {account ? "These come from your AfterRender account." : "Add your details and we'll email you an invoice link."}
@@ -556,7 +554,7 @@ export default function CheckoutClient({ initialPlan, initialPeriod, prices, dis
                 type="submit"
                 disabled={!canSubmit || submitting || Boolean(result)}
                 aria-describedby={!canSubmit ? "checkout-hint" : undefined}
-                className="mt-5 flex items-center justify-center gap-2 w-full h-12 rounded-lg text-[15px] font-bold transition-all duration-200 bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] shadow-[0_8px_20px_-10px_rgba(72,162,255,0.8)] hover:brightness-105 hover:-translate-y-px active:translate-y-0 active:scale-[0.99] disabled:bg-none disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed cursor-pointer"
+                className="mt-5 flex items-center justify-center gap-2 w-full h-12 rounded-lg text-[15px] font-bold transition-all duration-200 bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] shadow-none hover:brightness-105 hover:-translate-y-px active:translate-y-0 active:scale-[0.99] disabled:bg-none disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed cursor-pointer"
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Lock className="w-4 h-4" aria-hidden="true" />}
                 {submitting ? "Placing your order…" : `Checkout · ${formatUsd(item.total)}`}

@@ -28,7 +28,7 @@ const STYLES = {
 };
 
 const arrowBtn =
-  "absolute top-1/2 -translate-y-1/2 z-40 grid place-items-center size-11 rounded-full bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] shadow-[0_8px_20px_-10px_rgba(72,162,255,0.8)] transition-transform hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#48A2FF]/40";
+  "absolute top-1/2 -translate-y-1/2 z-40 grid place-items-center size-11 rounded-full bg-white text-[#0b0710] shadow-[0_8px_20px_-10px_rgba(0,0,0,0.8)] transition-transform hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/70/40";
 
 export default function ShortsCoverflow() {
   const [active, setActive] = useState(0);
@@ -68,7 +68,7 @@ export default function ShortsCoverflow() {
           <div
             key={s.id}
             aria-current={isActive ? "true" : undefined}
-            className={`absolute left-1/2 top-1/2 w-[200px] sm:w-[260px] aspect-[9/16] overflow-hidden rounded-[20px] bg-gray-200 border border-white/60 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            className={`absolute left-1/2 top-1/2 w-[200px] sm:w-[260px] aspect-[9/16] overflow-hidden rounded-[20px] bg-ar-surface border border-white/15 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
               isActive ? "shadow-[0_24px_50px_-20px_rgba(16,24,40,0.45)]" : "shadow-[0_12px_30px_-16px_rgba(16,24,40,0.35)]"
             }`}
             style={{
@@ -95,7 +95,7 @@ export default function ShortsCoverflow() {
                 type="button"
                 onClick={() => setActive(i)}
                 aria-label={`Show ${s.label}`}
-                className="absolute inset-0 h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#48A2FF]"
+                className="absolute inset-0 h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
               >
                 <VideoThumbnail poster={posterSrc(s.id)} label={s.label} className="absolute inset-0 h-full w-full object-cover pointer-events-none" />
               </button>

@@ -1,24 +1,22 @@
 import React from "react";
 import { ArrowDown } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import FloatWhatsappButton from "@/components/FloatWhatsappButton";
 import ScrollToBooking from "@/components/ScrollToBooking";
 import ShortsCoverflow from "@/components/ShortsCoverflow";
 import ApplyTestimonials from "@/components/ApplyTestimonials";
-import CalendlyEmbed from "@/components/CalendlyEmbed";
-import PricingHero from "@/components/PricingHero";
-import CompareCompact from "@/components/CompareCompact";
 import LongFormShowcase from "@/components/LongFormShowcase";
-import PricingFAQ from "@/components/PricingFAQ";
 import JsonLd from "@/components/JsonLd";
+import DarkCalendly from "@/components/home/DarkCalendly";
+import Faq from "@/components/home/Faq";
+import HomeFooter from "@/components/home/HomeFooter";
+import PageHero from "@/components/home/PageHero";
+import Pricing from "@/components/home/Pricing";
+import ComparePlans from "@/components/pricing/ComparePlans";
+import { Container, btnPrimary } from "@/components/home/ui";
 import { APPLY_FAQS } from "@/app/lib/faqData";
 import { getActiveEvent } from "@/app/lib/heroEvents";
-import { Plus_Jakarta_Sans, Playfair_Display } from "@/app/lib/fonts";
+import { Manrope } from "@/app/lib/fonts";
 import { pageMetadata, faqJsonLd, jsonLdGraph } from "@/app/lib/seo";
-
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
-const playfair = Playfair_Display({ subsets: ["latin"], style: ["italic", "normal"], weight: ["400", "600", "700"] });
 
 export const metadata = pageMetadata({
   title: "Book a Free Video Editing Consultation",
@@ -31,128 +29,117 @@ export const metadata = pageMetadata({
 // Prices come from the live event; refresh the page at least every 10 minutes (like /pricing)
 export const revalidate = 600;
 
-const CALENDLY_URL =
-  "https://calendly.com/afterrenderagency/new-meeting?hide_landing_page_details=1&hide_gdpr_banner=1&background_color=fafafa&text_color=0a2540&primary_color=48a2ff";
+const CALENDLY_URL = "https://calendly.com/afterrenderagency/new-meeting?hide_landing_page_details=1&hide_gdpr_banner=1";
 
-const applyFaqHeading = (
-  <>
-    The Questions Everyone Asks{" "}
-    <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>
-      Before They Ditch Editing.
-    </span>
-  </>
-);
+const manrope = Manrope({ subsets: ["latin"], weight: ["200", "300", "400", "500", "600", "700", "800"] });
 
-export default function ApplyNowPage() {
-  // Live prices / offer from admin → Events, same as /pricing. Not awaited: only the prices wait (shimmer).
-  const eventPromise = getActiveEvent();
+const showcaseTitle = "ar-display text-[36px] sm:text-[48px] lg:text-[56px]";
+
+export default async function ApplyNowPage() {
+  // Live prices / offer from admin → Events, same as /pricing
+  const event = await getActiveEvent();
 
   return (
-    <div className={`${jakarta.className} min-h-screen bg-[#FAFAFA] text-gray-950 flex flex-col`}>
+    <div className={`ar-site ar-scale ${manrope.variable} ${manrope.className} min-h-screen overflow-x-clip`}>
       <JsonLd data={jsonLdGraph(faqJsonLd(APPLY_FAQS, "/applynow"))} />
-      <Navbar />
 
-      <main className="flex-1">
-        {/* Hero */}
-        <section className="px-4 sm:px-6 lg:px-8 pt-28 sm:pt-40 pb-14 sm:pb-24">
-          <div className="mx-auto max-w-7xl text-center">
-            <h1 className="text-[34px] leading-[1.12] sm:text-5xl md:text-[56px] font-extrabold tracking-tight text-gray-950">
-              Unlimited Video Editing for a{" "}
-              <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>Flat Monthly Fee!</span>
-            </h1>
-            <p className="mt-6 text-[17px] sm:text-xl font-semibold text-gray-900 leading-snug">
-              High-converting videos that grow your brand without spending hours editing!
-            </p>
-            <p className="mt-3 mx-auto max-w-xl text-[15px] sm:text-base leading-relaxed text-gray-600">
-              We turn your raw footage into high-impact, retention-focused content designed to convert. You record, we handle the rest.
-            </p>
-            <div className="mt-9">
-              <ScrollToBooking className="inline-flex items-center justify-center gap-2 h-12 px-7 rounded-xl bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] text-[15px] font-bold shadow-[0_10px_24px_-12px_rgba(72,162,255,0.8)] transition-all duration-200 hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]">
-                Book a Free Strategy Session
-                <ArrowDown className="w-4 h-4" aria-hidden="true" />
-              </ScrollToBooking>
-            </div>
-          </div>
-        </section>
+      <main id="main-content">
+        <PageHero backgroundUrl={event?.backgroundUrl} labelledBy="applynow-title" align="center">
+          <h1 id="applynow-title" className="ar-display max-w-[900px] text-[42px] leading-[1.06] sm:text-[60px] lg:text-[74px]">
+            Unlimited Video Editing For A <strong>Flat Monthly Fee!</strong>
+          </h1>
+          <p className="mt-6 text-[18px] font-medium sm:text-[21px]">High-converting videos that grow your brand without spending hours editing!</p>
+          <p className="mx-auto mt-3 max-w-xl text-[16.5px] font-light leading-[1.55] text-white/75">
+            We turn your raw footage into high-impact, retention-focused content designed to convert. You record, we handle the rest.
+          </p>
+          <ScrollToBooking className={`${btnPrimary} mt-9 sm:!px-[26px]`}>
+            Book a free strategy session
+            <ArrowDown size={17} aria-hidden="true" />
+          </ScrollToBooking>
+        </PageHero>
 
         {/* Booking */}
-        <section id="book" className="scroll-mt-20 px-4 sm:px-6 lg:px-8 pb-16 sm:pb-28">
-          <div className="mx-auto max-w-6xl">
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className="text-[28px] sm:text-4xl font-extrabold tracking-tight text-gray-950 leading-tight">
-                Ready to Never Edit a <span className={`${playfair.className} italic font-normal`}>Video Again?</span>
+        <section id="book" aria-labelledby="book-title" className="scroll-mt-6 pt-24 lg:pt-[120px]">
+          <Container>
+            <div className="ar-reveal mx-auto max-w-[760px] text-center">
+              <h2 id="book-title" className={showcaseTitle}>
+                Ready To Never Edit A <strong>Video Again?</strong>
               </h2>
-              <p className="mt-4 text-[15px] sm:text-base leading-relaxed text-gray-600">
+              <p className="mt-5 text-[17px] font-light leading-[1.6] text-white/75">
                 Let&apos;s chat about your current content goals, see how our unlimited editing flow fits your routine and show you how easy it is to hand off
                 post-production for good.
               </p>
             </div>
-
-            <div className="mt-6 sm:mt-10 -mx-4 sm:mx-0 overflow-hidden">
-              <CalendlyEmbed url={CALENDLY_URL} className="h-[1080px] sm:h-[820px]" />
+            <div className="mx-auto mt-10 max-w-[1040px]">
+              <DarkCalendly url={CALENDLY_URL} title="Book a free strategy session with AfterRender" className="h-[1080px] sm:h-[820px]" />
             </div>
-          </div>
+          </Container>
         </section>
+
         {/* Shorts showcase */}
-        <section className="px-4 sm:px-6 lg:px-8 pb-16 sm:pb-32 overflow-hidden">
-          <div className="mx-auto max-w-3xl text-center">
-            <h2 className="text-[28px] sm:text-4xl md:text-[44px] font-extrabold tracking-tight text-gray-950 leading-[1.15]">
-              We Turn Raw Video Files into Your{" "}
-              <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>
-                Highest-Converting Short-Form Assets
-              </span>
-            </h2>
-            <p className="mt-4 text-[15px] sm:text-base leading-relaxed text-gray-600">
-              Stop sacrificing your sleep.
-              <br />
-              Hand over the chaos, we&apos;ll make it scroll-stopping.
-            </p>
-          </div>
-          <div className="mt-10 sm:mt-14">
-            <ShortsCoverflow />
-          </div>
+        <section aria-labelledby="shorts-title" className="overflow-hidden pt-28 lg:pt-[150px]">
+          <Container>
+            <div className="ar-reveal mx-auto max-w-[820px] text-center">
+              <h2 id="shorts-title" className={showcaseTitle}>
+                We Turn Raw Video Files Into Your <strong>Highest-Converting Short-Form Assets</strong>
+              </h2>
+              <p className="mt-5 text-[17px] font-light leading-[1.6] text-white/75">
+                Stop sacrificing your sleep.
+                <br />
+                Hand over the chaos, we&apos;ll make it scroll-stopping.
+              </p>
+            </div>
+            <div className="mt-10 sm:mt-14">
+              <ShortsCoverflow />
+            </div>
+          </Container>
         </section>
 
         {/* Client results (content in app/data/applyTestimonials.json) */}
-        <ApplyTestimonials serifClass={playfair.className} />
-        {/* Memberships: the same plan cards as /pricing */}
-        <section className="pb-8">
-          <div className="mx-auto max-w-3xl px-4 sm:px-6 text-center">
-            <h2 className="text-[28px] sm:text-4xl md:text-[44px] font-extrabold tracking-tight text-gray-950 leading-[1.15]">
-              Month-to-Month Editing Memberships{" "}
-              <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>
-                that Move at Your Speed.
-              </span>
-            </h2>
-          </div>
-          <PricingHero hideHeader id="memberships" eventPromise={eventPromise} />
-        </section>
+        <ApplyTestimonials />
 
-        <CompareCompact />
+        {/* Memberships: the same plan cards as the homepage and /pricing */}
+        <div id="memberships" className="scroll-mt-6">
+          <Pricing prices={event?.prices} offer={event?.offer} />
+        </div>
+
+        <ComparePlans />
 
         {/* Long-form showcase */}
-        <section className="px-4 sm:px-6 lg:px-8 pb-16 sm:pb-32 overflow-hidden">
-          <div className="mx-auto max-w-3xl text-center">
-            <h2 className="text-[28px] sm:text-4xl md:text-[44px] font-extrabold tracking-tight text-gray-950 leading-[1.15]">
-              Rescue Your Content from{" "}
-              <span className={`${playfair.className} italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#1E6FE0] via-[#48A2FF] to-[#7CC0FF] pr-1`}>
-                the Long-Form Graveyard
-              </span>
-            </h2>
-            <p className="mt-4 text-[15px] sm:text-base leading-relaxed text-gray-600">
-              Close the editor and step away from the keyboard. We&apos;ll make every minute count.
-            </p>
-          </div>
-          <div className="mt-10 sm:mt-14">
-            <LongFormShowcase />
-          </div>
+        <section aria-labelledby="longform-title" className="overflow-hidden pt-28 lg:pt-[150px]">
+          <Container>
+            <div className="ar-reveal mx-auto max-w-[820px] text-center">
+              <h2 id="longform-title" className={showcaseTitle}>
+                Rescue Your Content From <strong>The Long-Form Graveyard</strong>
+              </h2>
+              <p className="mt-5 text-[17px] font-light leading-[1.6] text-white/75">
+                Close the editor and step away from the keyboard. We&apos;ll make every minute count.
+              </p>
+            </div>
+            <div className="mt-10 sm:mt-14">
+              <LongFormShowcase />
+            </div>
+          </Container>
         </section>
 
-        <PricingFAQ faqs={APPLY_FAQS} heading={applyFaqHeading} bookingTargetId="book" />
+        <Faq
+          items={APPLY_FAQS}
+          id="applynow-faq"
+          light="The Questions Everyone Asks"
+          bold="Before They Ditch Editing."
+          aside={
+            <div className="mt-10 lg:mt-[44px]">
+              <p className="text-[17px] font-light text-white/75">Still have questions?</p>
+              <ScrollToBooking className="mt-4 inline-flex h-[50px] items-center rounded-full border border-white/40 px-6 text-[15.5px] font-medium transition-[background-color,border-color] duration-300 hover:border-white/80 hover:bg-white/[0.06]">
+                Book a call
+              </ScrollToBooking>
+            </div>
+          }
+        />
       </main>
 
       <FloatWhatsappButton />
-      <Footer theme="light" />
+      <HomeFooter />
     </div>
   );
 }

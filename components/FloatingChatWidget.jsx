@@ -11,48 +11,7 @@ const AUTO_OPEN_MS = 9000;
 
 const manrope = Manrope({ subsets: ["latin"] });
 
-// Pages already on the 2026 design system get the matching widget; every other page keeps the
-// current look until it is redesigned. Only class names differ: behaviour is identical.
-const REDESIGNED_PATHS = new Set(["/", "/pricing"]);
-
-const LEGACY_UI = {
-  font: "",
-  fontStyle: { fontFamily: "var(--font-poppins), sans-serif" },
-  launcherWrap: "fixed bottom-6 right-6 z-50 flex flex-col items-end pointer-events-auto",
-  bubble:
-    "mb-3 max-w-[240px] cursor-pointer bg-[#0d1117] border border-white/15 text-white text-xs px-3.5 py-2.5 rounded-lg shadow-lg flex items-center gap-2.5 hover:border-white/30 transition-colors",
-  bubbleTitle: "font-semibold text-[12px] text-white",
-  bubbleText: "text-[11px] text-gray-400",
-  bubbleClose: "text-gray-400 hover:text-white p-0.5 rounded transition-colors",
-  launcher:
-    "relative w-14 h-14 rounded-full flex items-center justify-center transition-colors duration-200 shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white",
-  launcherOpen: "bg-[#1E293B] text-white border border-white/20 hover:bg-[#334155]",
-  launcherClosed: "bg-[#59B7FF] text-[#0A2540] hover:bg-[#7cc6ff]",
-  dot: "absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-[#22c55e] border-2 border-white",
-  panel:
-    "fixed bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[340px] sm:max-w-none sm:w-[380px] max-h-[75dvh] sm:max-h-[85vh] flex flex-col rounded-xl bg-[#0d1117] border border-white/10 shadow-2xl overflow-hidden overscroll-contain",
-  glow: null,
-  header: "relative flex items-center gap-2.5 sm:gap-3 px-4 py-3 sm:px-5 sm:py-4 border-b border-white/10",
-  logo: "h-8 w-8 sm:h-9 sm:w-9 object-contain",
-  title: "text-white text-[15px] sm:text-base font-semibold leading-tight",
-  subtitle: "text-gray-400 text-xs mt-0.5",
-  close: "absolute top-3 right-3 text-gray-400 hover:text-white p-1.5 transition-colors cursor-pointer",
-  body: "px-4 py-3 sm:px-5 sm:py-4 overflow-y-auto overscroll-contain touch-pan-y",
-  successIcon: "mx-auto text-emerald-400",
-  successTitle: "mt-3 text-white font-semibold text-base",
-  successText: "mt-1.5 text-gray-300 text-sm leading-relaxed",
-  again: "mt-4 text-sm font-medium text-[#59B7FF] hover:underline cursor-pointer",
-  form: "space-y-2.5 sm:space-y-3",
-  error: "flex items-center gap-2 rounded-md bg-red-500/10 border border-red-500/30 px-3 py-2 text-red-300 text-xs",
-  label: "block text-gray-300 text-xs mb-1",
-  optional: "text-gray-500",
-  input:
-    "w-full bg-transparent border border-white/15 rounded-md px-3 py-2 sm:py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#59B7FF] transition-colors",
-  submit:
-    "w-full py-2 sm:py-2.5 rounded-md text-sm font-semibold text-[#0A2540] bg-[#59B7FF] hover:bg-[#7cc6ff] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
-  legal: "text-[11px] text-gray-500 leading-snug",
-};
-
+// Widget styling for the 2026 dark design, used on every page.
 const NEW_UI = {
   font: manrope.className,
   fontStyle: undefined,
@@ -94,7 +53,7 @@ const NEW_UI = {
 
 export default function FloatingChatWidget() {
   const pathname = usePathname();
-  const ui = REDESIGNED_PATHS.has(pathname) ? NEW_UI : LEGACY_UI;
+  const ui = NEW_UI;
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState({ type: "", message: "" });

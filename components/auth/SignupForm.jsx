@@ -258,7 +258,7 @@ export default function SignupForm({ googleEnabled = false }) {
                             type="button"
                             aria-disabled="true"
                             onClick={() => setGoogleNote(true)}
-                            className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-white text-[14px] font-semibold text-[#111318] transition hover:bg-white/90"
+                            className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] text-[14px] font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.08]"
                         >
                             <GoogleIcon /> Continue with Google
                         </button>

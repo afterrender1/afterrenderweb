@@ -33,15 +33,13 @@ const SECTIONS = [
 const isActive = (pathname, href, except) =>
     href === "/dashboard" ? pathname === href : (pathname === href || pathname.startsWith(`${href}/`)) && !(except && (pathname === except || pathname.startsWith(`${except}/`)));
 
-const Brand = () => <Image src="/logos/arlogo.png" alt="AfterRender" width={170} height={43} priority className="h-auto w-[150px]" />;
+const Brand = () => <Image src="/logos/arlogo-white.png" alt="AfterRender" width={1666} height={210} priority sizes="150px" className="h-auto w-[150px]" />;
 
-// Dark glass backdrop: deep teal-green with soft blurred light patches
+// Dark backdrop with the plum glow of the public site
 const SidebarBackdrop = () => (
-    <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#0B0D10] pointer-events-none">
-        <div className="absolute -left-24 top-[30%] h-80 w-80 rounded-full bg-[#2A3140]/55 blur-3xl" />
-        <div className="absolute -right-16 top-[8%] h-64 w-64 rounded-full bg-[#1C2230]/60 blur-3xl" />
-        <div className="absolute left-4 bottom-[-4rem] h-72 w-72 rounded-full bg-[#262B36]/45 blur-3xl" />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/[0.05] via-transparent to-black/25" />
+    <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#120a12] pointer-events-none">
+        <div className="absolute inset-0 bg-[radial-gradient(90%_55%_at_0%_0%,rgba(88,44,76,0.85)_0%,rgba(18,10,18,0)_75%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(80%_40%_at_100%_100%,rgba(88,44,76,0.45)_0%,rgba(18,10,18,0)_75%)]" />
     </div>
 );
 
@@ -68,7 +66,7 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
                                             onClick={onNavigate}
                                             aria-current={active ? "page" : undefined}
                                             className={`flex items-center gap-3 h-10 px-3 rounded-xl text-[14.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
-                                                active ? "bg-white/[0.14] text-white font-medium ring-1 ring-inset ring-white/10 backdrop-blur-sm" : "text-white/70 hover:bg-white/[0.07] hover:text-white"
+                                                active ? "bg-white/[0.12] text-white font-semibold ring-1 ring-inset ring-white/10 [&>svg]:text-[#f28b8b]" : "text-white/65 hover:bg-white/[0.06] hover:text-white"
                                             }`}
                                         >
                                             <Icon size={18} className="shrink-0" aria-hidden="true" />
@@ -99,7 +97,7 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
     // The drawer remembers the path it was opened on, so it closes itself on navigation
     const [drawerPath, setDrawerPath] = useState(null);
     const drawerOpen = drawerPath === pathname;
-    useDarkBody();
+    useDarkBody("theme-ar");
 
     useEffect(() => {
         if (!drawerOpen) return;
@@ -117,7 +115,7 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
         <DashboardSWR>
         <Prefetch />
         <ToastProvider>
-        <div className="theme-dark min-h-dvh bg-[#F6F7F9] text-gray-950 lg:flex">
+        <div className="theme-dark theme-ar min-h-dvh bg-[#F6F7F9] text-gray-950 lg:flex">
             <aside className="hidden lg:block relative w-[17.5rem] shrink-0 h-dvh sticky top-0 text-white">
                 <SidebarBackdrop />
                 <div className="relative h-full pr-8">
@@ -161,7 +159,7 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
                 </div>
             )}
 
-            <main className="relative flex-1 min-w-0 bg-[#F6F7F9] lg:-ml-8 lg:rounded-l-[32px] lg:shadow-[-12px_0_32px_-16px_rgba(0,0,0,0.35)]">
+            <main className="relative flex-1 min-w-0 bg-[#F6F7F9] lg:-ml-8 lg:rounded-l-[32px] lg:shadow-[-12px_0_32px_-16px_rgba(0,0,0,0.6)] lg:ring-1 lg:ring-white/[0.06]">
                 <div className="mx-auto w-full max-w-5xl xl:max-w-6xl 2xl:max-w-[88rem] px-4 sm:px-6 lg:px-10 py-6 sm:py-9">
                     {alertSlot}
                     {children}

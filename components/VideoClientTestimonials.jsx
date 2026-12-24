@@ -1,21 +1,24 @@
 import { Suspense } from "react";
-import ShortVideoClientTestimonials from "./ShortVideoClientTestimonials";
 import { getAllVideoReviews } from "@/app/lib/videoReviews";
+import { Testimonials } from "@/components/home/sections";
+import VideoReviewsRow from "@/components/home/VideoReviewsRow";
 
-// Server wrapper for the client video testimonials strip: the reviews are read on the server so
-// the client names and roles are part of the HTML (they used to load only after a browser fetch,
-// which crawlers often never see). Wrapped in Suspense so the rest of the page never waits on it;
-// the skeleton holds the space meanwhile.
-async function LoadedTestimonials(props) {
+// Client reviews on the 2026 design: the written reviews plus the admin-managed video row.
+// The video reviews are read on the server so names and roles are in the HTML; the rest of the
+// page never waits for them (Suspense). null from the loader = the row fetches in the browser.
+async function LoadedVideoReviews() {
   const reviews = await getAllVideoReviews();
-  // null = the database couldn't be reached: the strip falls back to loading in the browser
-  return <ShortVideoClientTestimonials {...props} initialVideos={reviews} />;
+  return <VideoReviewsRow initialVideos={reviews} />;
 }
 
-export default function VideoClientTestimonials(props) {
+export default function VideoClientTestimonials() {
   return (
-    <Suspense fallback={<ShortVideoClientTestimonials {...props} pending />}>
-      <LoadedTestimonials {...props} />
-    </Suspense>
+    <Testimonials
+      videoReviews={
+        <Suspense fallback={<VideoReviewsRow pending />}>
+          <LoadedVideoReviews />
+        </Suspense>
+      }
+    />
   );
 }

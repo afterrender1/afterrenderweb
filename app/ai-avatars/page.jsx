@@ -1,9 +1,8 @@
-import Navbar from "@/components/Navbar";
 import AiAvatarsHero from "@/components/AiAvatarsHero";
 import AiAvatarsMembership from "@/components/AiAvatarsMembership";
-import ShortVideoClientTestimonials from "@/components/VideoClientTestimonials";
-import PricingTestimonials from "@/components/PricingTestimonials";
-import Footer from "@/components/Footer";
+import VideoClientTestimonials from "@/components/VideoClientTestimonials";
+import SiteShell from "@/components/home/SiteShell";
+import { CtaBand, SuccessStories } from "@/components/home/proof";
 import React from "react";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import JsonLd from "@/components/JsonLd";
@@ -28,37 +27,31 @@ const AiAvatarsPage = async () => {
   const event = await getActiveEvent();
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] text-black pb-8">
-      <JsonLd
-        data={jsonLdGraph(
-          webPageJsonLd({ path: "/ai-avatars", name: TITLE, description: DESCRIPTION }),
-          serviceJsonLd({
-            name: "AI Avatar Videos",
-            serviceType: "AI avatar video creation",
-            description: DESCRIPTION,
-            path: "/ai-avatars",
-          }),
-          breadcrumbJsonLd([
-            { name: "Home", path: "/" },
-            { name: "AI Avatars", path: "/ai-avatars" },
-          ])
-        )}
-      />
-      <Navbar />
+    <SiteShell
+      before={
+        <JsonLd
+          data={jsonLdGraph(
+            webPageJsonLd({ path: "/ai-avatars", name: TITLE, description: DESCRIPTION }),
+            serviceJsonLd({
+              name: "AI Avatar Videos",
+              serviceType: "AI avatar video creation",
+              description: DESCRIPTION,
+              path: "/ai-avatars",
+            }),
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "AI Avatars", path: "/ai-avatars" },
+            ])
+          )}
+        />
+      }
+    >
       <AiAvatarsHero backgroundUrl={event?.backgroundUrl} plansId="plans" />
-
       <AiAvatarsMembership />
-
-      <ShortVideoClientTestimonials isLight={true} />
-
-      <PricingTestimonials
-        eyebrow="Testimonials"
-        titleMain="Stories from "
-        titleItalic="Real Clients."
-        subtitle="Creators and brands share what it is like to work with AfterRender."
-      />
-      <Footer />
-    </main>
+      <VideoClientTestimonials />
+      <SuccessStories />
+      <CtaBand light="Ready To Meet" bold="Your AI Avatar?" />
+    </SiteShell>
   );
 };
 

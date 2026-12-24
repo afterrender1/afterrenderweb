@@ -167,11 +167,11 @@ export default function UgcVideoCarousel() {
   const slides = [...VIDEOS, ...VIDEOS];
 
   return (
-    <section aria-label="UGC video examples" className="relative bg-[#FAFAFA] pb-10 sm:pb-16 overflow-hidden">
+    <section aria-label="UGC video examples" className="relative overflow-hidden pt-8 sm:pt-12">
       {/* Soft glow behind the row */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 mx-auto h-64 max-w-5xl bg-gradient-to-r from-[#eaf4ff]/0 via-[#eaf4ff]/80 to-[#eaf4ff]/0 blur-3xl"
+        className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 mx-auto h-72 max-w-5xl bg-[radial-gradient(50%_50%_at_50%_50%,rgba(121,71,103,0.45)_0%,rgba(11,7,16,0)_100%)]"
       />
 
       <div
@@ -187,7 +187,7 @@ export default function UgcVideoCarousel() {
                 ref={(el) => {
                   cardRefs.current[i] = el;
                 }}
-                className="relative w-[136px] min-[420px]:w-[150px] sm:w-[178px] lg:w-[196px] aspect-[9/16] shrink-0 overflow-hidden rounded-[18px] border-[3px] border-white bg-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_16px_34px_-18px_rgba(16,24,40,0.4)] origin-center"
+                className="relative w-[136px] min-[420px]:w-[150px] sm:w-[178px] lg:w-[196px] aspect-[9/16] shrink-0 overflow-hidden rounded-[20px] border border-white/15 bg-ar-surface shadow-[0_20px_40px_-20px_rgba(0,0,0,0.9)] origin-center"
               >
                 <ClickToPlayVideo
                   src={`${CLOUDINARY_VIDEO}/${id}.mp4`}

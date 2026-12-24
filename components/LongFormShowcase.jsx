@@ -23,7 +23,7 @@ const STYLES = {
 };
 
 const arrowBtn =
-  "absolute top-1/2 -translate-y-1/2 z-40 grid place-items-center size-11 rounded-full bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] shadow-[0_8px_20px_-10px_rgba(72,162,255,0.8)] transition-transform hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#48A2FF]/40";
+  "absolute top-1/2 -translate-y-1/2 z-40 grid place-items-center size-11 rounded-full bg-white text-[#0b0710] shadow-[0_8px_20px_-10px_rgba(0,0,0,0.8)] transition-transform hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/50";
 
 export default function LongFormShowcase() {
   const [active, setActive] = useState(0);
@@ -67,7 +67,7 @@ export default function LongFormShowcase() {
         return (
           <div
             key={v.id}
-            className={`absolute left-1/2 top-1/2 w-[260px] sm:w-[440px] lg:w-[520px] aspect-video overflow-hidden rounded-[16px] sm:rounded-[20px] bg-gray-900 border border-white/60 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            className={`absolute left-1/2 top-1/2 w-[260px] sm:w-[440px] lg:w-[520px] aspect-video overflow-hidden rounded-[16px] sm:rounded-[20px] bg-ar-surface border border-white/15 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
               isActive ? "shadow-[0_24px_50px_-20px_rgba(16,24,40,0.45)]" : "shadow-[0_12px_30px_-16px_rgba(16,24,40,0.35)]"
             }`}
             style={{
@@ -102,7 +102,7 @@ export default function LongFormShowcase() {
                 {isActive && (
                   <>
                     <span className="absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent" aria-hidden="true" />
-                    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center size-12 sm:size-16 rounded-full bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] shadow-[0_12px_30px_-10px_rgba(72,162,255,0.9)] transition-transform duration-200 group-hover:scale-105 group-active:scale-95 group-focus-visible:ring-[3px] group-focus-visible:ring-white/70">
+                    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center size-12 sm:size-16 rounded-full bg-white text-[#0b0710] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.9)] transition-transform duration-200 group-hover:scale-105 group-active:scale-95 group-focus-visible:ring-[3px] group-focus-visible:ring-white/70">
                       <Play className="w-5 h-5 sm:w-7 sm:h-7 translate-x-0.5" fill="currentColor" strokeWidth={0} aria-hidden="true" />
                     </span>
                   </>

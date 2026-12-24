@@ -596,6 +596,56 @@ html {
   :where(.theme-dark) :is(.bg-stone-950\/40, .bg-gray-950\/40, .bg-gray-950\/45) { background-color: rgb(0 0 0 / 0.6); }
 }
 
+/* Customer dashboard on the 2026 design: `.theme-ar` (with .theme-dark) swaps the cool grays for the
+   plum-tinted neutrals of the public site, and the blue accents for white primary buttons and coral. */
+.theme-ar {
+  --dk-page: #0b0710;
+  --dk-surface: #151117;
+  --dk-raised: #1c161f;
+  --dk-50: #18131b;
+  --dk-100: #201a23;
+  --dk-200: #2c2430;
+  --dk-300: #3a3140;
+  --dk-400: #625869;
+  --dk-500: #8d8394;
+  --dk-600: #aaa1b0;
+  --dk-700: #c7c0cb;
+  --dk-800: #ddd7e0;
+  --dk-900: #efebf1;
+  --dk-950: #f8f6f9;
+  /* Blue tints (info panels, active steps, status chips) follow the plum palette */
+  --color-blue-50: rgb(121 71 103 / 0.2);  --color-blue-100: rgb(121 71 103 / 0.3);  --color-blue-200: rgb(121 71 103 / 0.45);  --color-blue-300: rgb(121 71 103 / 0.6);
+  --color-blue-700: #e7b9d4;  --color-blue-800: #f1d3e4;  --color-blue-900: #f8e8f1;
+}
+@layer utilities {
+  :where(.theme-ar) .bg-white\/90 { background-color: rgb(21 17 23 / 0.9); }
+  :where(.theme-ar) .bg-white\/80 { background-color: rgb(21 17 23 / 0.8); }
+  :where(.theme-ar) .bg-white\/70 { background-color: rgb(21 17 23 / 0.7); }
+  :where(.theme-ar) .bg-white\/60 { background-color: rgb(21 17 23 / 0.6); }
+
+  /* Primary buttons: white with dark text */
+  :where(.theme-ar) .bg-\[\#1747A6\], :where(.theme-ar) .bg-\[\#1747A6\].text-white { background-color: #fff; color: #0b0710; }
+  :where(.theme-ar) .hover\:bg-\[\#123C8F\]:hover { background-color: #f3eef2; }
+  :where(.theme-ar) .active\:bg-\[\#0F3378\]:active { background-color: #e7dfe5; }
+
+  /* Accent text, borders, focus rings and checkboxes: coral */
+  :where(.theme-ar) .text-\[\#1747A6\], :where(.theme-ar) .text-\[\#8ab4f8\], :where(.theme-ar) .hover\:text-\[\#1747A6\]:hover { color: #f28b8b; }
+  :where(.theme-ar) .border-\[\#1747A6\], :where(.theme-ar) .border-\[\#48A2FF\] { border-color: rgb(242 139 139 / 0.7); }
+  :where(.theme-ar) :is(.focus\:border-\[\#1747A6\], .focus\:border-\[\#48A2FF\]):focus { border-color: rgb(242 139 139 / 0.7); }
+  :where(.theme-ar) .ring-\[\#1747A6\] { --tw-ring-color: #f28b8b; }
+  :where(.theme-ar) :is(.focus\:ring-\[\#1747A6\]\/15, .focus\:ring-\[\#48A2FF\]\/25):focus { --tw-ring-color: rgb(242 139 139 / 0.16); }
+  :where(.theme-ar) :is(.focus-visible\:ring-\[\#1747A6\]\/30, .focus-visible\:ring-\[\#1747A6\]\/40, .focus-visible\:ring-\[\#48A2FF\]\/40):focus-visible { --tw-ring-color: rgb(242 139 139 / 0.35); }
+  :where(.theme-ar) .accent-\[\#1747A6\] { accent-color: #f28b8b; }
+
+  /* Light-blue gradient pills, counters and progress bars: coral to peach with dark text */
+  :where(.theme-ar) .from-\[\#48A2FF\] { --tw-gradient-from: #f28b8b; }
+  :where(.theme-ar) .to-\[\#C9E4FF\] { --tw-gradient-to: #f6bfae; }
+  :where(.theme-ar) .text-\[\#0A2540\].from-\[\#48A2FF\] { color: #0b0710; }
+  /* Navy notice text on tinted panels reads light */
+  :where(.theme-ar) .text-\[\#0A2540\]\/75 { color: rgb(239 235 241 / 0.75); }
+  :where(.theme-ar) .text-\[\#0A2540\]\/70 { color: rgb(239 235 241 / 0.7); }
+}
+
 /* Auth pages (/login, /signup, password pages): the brand panel's row of reels drifts slowly to the left.
    The row holds two copies of the reels, so -50% lands exactly on the start of the second copy. */
 @keyframes auth-reel-drift {
@@ -807,3 +857,15 @@ html:has(.ar-site) ::-webkit-scrollbar-thumb:hover {
     zoom: 1.9167;
   }
 }
+
+/* Public blog post on the 2026 design: coral accents and plum-tinted code blocks (the admin editor,
+   which shares .blog-content, keeps its own look) */
+.ar-site .blog-content h1,
+.ar-site .blog-content h2,
+.ar-site .blog-content h3 { font-weight: 600; letter-spacing: -0.03em; }
+.ar-site .blog-content a { color: #f28b8b; }
+.ar-site .blog-content li::marker { color: #f28b8b; }
+.ar-site .blog-content blockquote { border-left-color: #f28b8b; color: rgb(255 255 255 / 0.65); }
+.ar-site .blog-content code { background: #201a23; }
+.ar-site .blog-content pre { background: #151117; }
+.ar-site .blog-content hr { border-top-color: #2c2430; }
