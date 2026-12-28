@@ -43,7 +43,7 @@ export async function GET(req) {
         const [requests, onboardings, subscriptions, editItems, sessions] = await Promise.all([
             PaymentRequest.find({ $or: [{ userId: { $in: ids } }, { email: { $in: emails } }] })
                 .select(
-                    "userId email phone instagram invoiceNumber kind renewsSubscriptionId itemName itemId itemType source periodLabel billingCycle unitPrice months total status paidAt createdAt videosDelivered paymentLink"
+                    "userId email phone instagram invoiceNumber kind renewsSubscriptionId itemName itemId itemType source periodLabel billingCycle unitPrice months total status paidAt createdAt videosDelivered paymentLink refund.status"
                 )
                 .sort({ createdAt: -1 })
                 .lean(),
@@ -94,7 +94,8 @@ export async function GET(req) {
                 activeSessions: session?.activeSessions || 0,
                 phone: latest?.phone && latest.phone !== "-" ? latest.phone : "",
                 instagram: onboarding?.instagram || latest?.instagram || "",
-                lifetimeTotal: invoices.filter((r) => r.status === "paid").reduce((sum, r) => sum + (r.total || 0), 0),
+                // Refunded $15 test orders were paid back, so they don't count
+                lifetimeTotal: invoices.filter((r) => r.status === "paid" && r.refund?.status !== "refunded").reduce((sum, r) => sum + (r.total || 0), 0),
                 subscriptions: subs,
                 packages: invoices
                     .filter((r) => r.itemType === "package" && r.status === "paid")

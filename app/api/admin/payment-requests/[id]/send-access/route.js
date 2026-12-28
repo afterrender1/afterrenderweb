@@ -8,6 +8,7 @@ import { validateAccessEmail } from "@/app/lib/account";
 import { buildAccessEmail } from "@/app/lib/accountEmails";
 import { sendMail } from "@/app/lib/mailer";
 import { loginUrl } from "@/app/lib/appUrl";
+import { customerName } from "@/app/lib/checkout";
 import { linkSubscriptionsToUser, sendOrderConfirmation, BillingError } from "@/app/lib/billing";
 
 export const dynamic = "force-dynamic";
@@ -102,7 +103,7 @@ export async function POST(req, { params }) {
             if (existing?.user) {
                 return fail(409, "This email already has a dashboard login. Its password won't be changed: send login instructions instead.", { code: "existing_account" });
             }
-            const name = `${request.firstName} ${request.lastName}`.trim();
+            const name = customerName(request.firstName, request.lastName);
             try {
                 userId = await createCustomerAccount(ctx, { email: data.to, name, password: data.password });
                 created = true;

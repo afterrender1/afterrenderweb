@@ -17,6 +17,7 @@ import { appOrigin } from "@/app/lib/appUrl";
 import { TEST_EDIT, TEST_EDIT_CREDIT, refundMethodLabel } from "@/app/lib/testEdit";
 import { ADS_SOURCE, adsTierOf, isAdsItemId } from "@/app/lib/adsPlans";
 import * as mails from "@/app/lib/videoEmails";
+import { ownerQuery } from "@/app/lib/owner";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -24,7 +25,7 @@ const DAY_MS = 24 * HOUR_MS;
 export const testEditUrl = () => `${appOrigin()}/dashboard/test-edit`;
 const orderUrl = (id) => `${appOrigin()}/admin/payment-requests?request=${id}`;
 
-const ownedBy = (user) => ({ $or: [{ userId: String(user.id) }, { email: String(user.email).toLowerCase() }] });
+const ownedBy = ownerQuery;
 const text = (value, max) => String(value ?? "").trim().slice(0, max);
 const videoOf = (orderId) => ({ "planRef.kind": "test", "planRef.id": String(orderId), status: { $ne: "cancelled" } });
 
@@ -129,8 +130,9 @@ export async function claimGuestOrders(user, now = new Date()) {
     await dbConnect();
     const userId = String(user.id);
     const email = String(user.email).toLowerCase();
-    const linked = await PaymentRequest.updateMany({ email, userId: null }, { $set: { userId } });
-    if (linked.modifiedCount) await Subscription.updateMany({ email, userId: null }, { $set: { userId } });
+    await PaymentRequest.updateMany({ email, userId: null }, { $set: { userId } });
+    // Always, not only when an order was just linked: a subscription can be left unlinked by an earlier partial run
+    await Subscription.updateMany({ email, userId: null }, { $set: { userId } });
     const order = await latestOrder(user);
     if (order?.status === "paid" && !order.refund) await activateTestEdit(order._id, now);
 }
@@ -142,8 +144,8 @@ export async function linkTestOrderAccount(orderId) {
     const order = await PaymentRequest.findById(orderId).select("email userId itemType").lean();
     if (!order || order.itemType !== "test") return null;
     if (order.userId) return order.userId;
-    const user = await mongoose.connection.db.collection("user").findOne({ email: order.email.toLowerCase() }, { projection: { _id: 1, role: 1 } });
-    if (!user || user.role === "admin" || user.role === "editor") return null;
+    const user = await mongoose.connection.db.collection("user").findOne({ email: order.email.toLowerCase() }, { projection: { _id: 1, role: 1, emailVerified: 1 } });
+    if (!user || user.emailVerified !== true || user.role === "admin" || user.role === "editor") return null;
     await PaymentRequest.updateOne({ _id: order._id, userId: null }, { $set: { userId: String(user._id), existingAccount: true } });
     return String(user._id);
 }
@@ -253,7 +255,9 @@ export async function createGuestTestOrder(input = {}, { account = null, checkou
     if (errors.firstName) throw new VideoError(400, "Enter your name.");
     if (errors.email) throw new VideoError(400, account ? "Your account email can't be used for an order. Message us and we'll help." : "Enter a valid email address.");
     const footageLink = cleanLink(input.footageLink, { label: "Clip link" });
-    const owner = { id: account?.userId || "", email: data.email };
+    // Matched by the email even without a login (or a verified one): these checks only refuse an order, they never
+    // show or link anything
+    const owner = { id: account?.userId || "", email: data.email, emailVerified: true };
     const done = (status) => ({ status, email: data.email });
 
     // A retry of an attempt that was already saved (double click, lost response): same answer, no second order
@@ -331,6 +335,8 @@ export async function createGuestTestOrder(input = {}, { account = null, checkou
 export async function saveTestEditDetails(user, input = {}, now = new Date()) {
     await dbConnect();
     const order = await latestOrder(user);
+    // An order placed under an unverified email isn't theirs yet: verifying it links it
+    if (!order && user.emailVerified !== true) throw new VideoError(403, "Verify your email first, then try again.");
     if (!order) throw new VideoError(404, "We couldn't find your $15 video order.");
     if (order.refund) throw new VideoError(409, "This test edit was refunded.");
     if (await VideoRequest.exists(videoOf(order._id))) throw new VideoError(409, "Your video is already with our team. Refresh the page.");
@@ -349,7 +355,8 @@ export async function saveTestEditDetails(user, input = {}, now = new Date()) {
         { _id: order._id, status: { $ne: "cancelled" }, videoId: order.videoId ?? null },
         { $set: { testEdit: { title, footageLink, brief, referenceLink }, ...(order.userId ? {} : { userId: String(user.id) }) } }
     );
-    if (!res.modifiedCount) throw new VideoError(409, "Your order changed in the meantime. Refresh the page.");
+    // matchedCount: sending the same details twice changes nothing, and that's not a conflict
+    if (!res.matchedCount) throw new VideoError(409, "Your order changed in the meantime. Refresh the page.");
     if (order.status === "paid") await activateTestEdit(order._id, now);
 }
 

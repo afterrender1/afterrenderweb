@@ -12,7 +12,8 @@ import { packageVideos } from "@/app/lib/videoPlans";
 import { ADS_SOURCE, isAdsItemId } from "@/app/lib/adsPlans";
 
 const plain = (doc) => ({ ...doc, _id: String(doc._id) });
-const ownedBy = (userId, email) => ({ $or: [{ userId }, { email }] });
+// email: pass it only when verified (verifiedEmail from owner.js); without one, only orders linked to the account
+const ownedBy = (userId, email) => (email ? { $or: [{ userId }, { email: String(email).toLowerCase() }] } : { userId });
 
 export const getOnboarding = cache(async (userId) => {
     await dbConnect();

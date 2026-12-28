@@ -5,6 +5,9 @@ import { auth, authState } from "@/app/lib/auth";
 import { sent, mailControl } from "@/app/lib/mailer";
 import { sendSignupCode, verifySignupCode, createSignupAccount, SignupError, SIGNUP_CODE } from "@/app/lib/signup";
 
+// Test-only secret (codes are hashed with it; without one, sign-up codes are disabled)
+const TEST_SECRET = "test-only-signup-secret";
+process.env.BETTER_AUTH_SECRET = TEST_SECRET;
 const ctx = await auth.$context;
 const EMAIL = "new.client@example.com";
 const codeFrom = (mail) => mail.text.match(/code: (\d{6})/)[1];
@@ -54,6 +57,29 @@ test("admin email never gets a sign-up code", async () => {
     authState.users.set("boss@example.com", { id: "u-admin", email: "boss@example.com", name: "Admin", role: "admin" });
     await sendSignupCode(ctx, "boss@example.com");
     assert.doesNotMatch(sent[0].text, /code: \d{6}/);
+});
+
+test("no BETTER_AUTH_SECRET: no code is issued (no built-in fallback key)", async () => {
+    delete process.env.BETTER_AUTH_SECRET;
+    try {
+        await assert.rejects(sendSignupCode(ctx, EMAIL), /BETTER_AUTH_SECRET is not set/);
+        assert.equal(sent.length, 0);
+        assert.equal(authState.verifications.size, 0);
+    } finally {
+        process.env.BETTER_AUTH_SECRET = TEST_SECRET;
+    }
+});
+
+test("parallel wrong guesses can't get past the try limit, and the code is gone after", async () => {
+    await sendSignupCode(ctx, EMAIL);
+    const code = codeFrom(sent[0]);
+    // 30 guesses at once, the right code among them after the first 10 wrong ones
+    const guesses = Array.from({ length: 30 }, (_, i) => (i === 10 ? code : String((Number(code) + 1 + i) % 1e6).padStart(6, "0")));
+    const results = await Promise.allSettled(guesses.map((g) => verifySignupCode(ctx, EMAIL, g)));
+    assert.ok(results.every((r) => r.status === "rejected"), "the right code arrived after the tries were used up: refused");
+    assert.ok(results.some((r) => /Too many wrong tries/.test(r.reason.message)));
+    assert.equal(authState.verifications.size, 0, "the code is deleted");
+    await rejects(verifySignupCode(ctx, EMAIL, code), 400);
 });
 
 test("wrong codes use up tries; the 5th wrong try deletes the code", async () => {

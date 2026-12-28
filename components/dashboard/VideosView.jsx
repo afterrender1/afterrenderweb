@@ -14,6 +14,7 @@ import { useEditsData, useVideos, KEYS } from "./swr";
 import { useHistory } from "@/components/video/useHistory";
 import { PlanAccessCard, VideoStatus, NewRequestLink, primaryCls, secondaryCls } from "./videoUi";
 import { MoreMenu } from "./TestEdit";
+import { refundOpen } from "@/app/lib/testEdit";
 
 // $15 test edit label, and its refund once the client asked for one
 const TestTag = ({ v }) =>
@@ -95,7 +96,7 @@ function VideoCard({ v, onChanged, stacked = false }) {
                                 {busy === "approve" ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check className="w-4 h-4" aria-hidden="true" />}
                                 Approve
                             </button>
-                            {v.test && <MoreMenu compact onRefund={() => router.push("/dashboard/test-edit?refund=1")} />}
+                            {refundOpen(v) && <MoreMenu compact onRefund={() => router.push("/dashboard/test-edit?refund=1")} />}
                         </>
                     )}
                     {v.status === "queued" && !v.test && !mode && (

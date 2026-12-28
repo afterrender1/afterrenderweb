@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isValidObjectId } from "mongoose";
 import { revalidatePath } from "next/cache";
 import dbConnect from "@/app/lib/db";
 import cloudinary from "@/app/lib/cloudinary";
@@ -29,9 +30,12 @@ export async function PUT(req, { params }) {
             }
         }
 
-        // 1. Validate ID exists
+        // 1. Validate ID exists (and is a real id, so the query never throws a cast error)
         if (!id) {
             return NextResponse.json({ success: false, message: "ID is required" }, { status: 400 });
+        }
+        if (!isValidObjectId(id)) {
+            return NextResponse.json({ success: false, message: "Blog not found" }, { status: 404 });
         }
 
         const existingBlog = await Blog.findById(id);

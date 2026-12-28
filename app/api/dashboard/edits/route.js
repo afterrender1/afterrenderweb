@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCustomerSession } from "@/app/lib/auth";
 import { getEditItems, getLatestOrder, getOnboarding } from "@/app/lib/customer";
+import { verifiedEmail } from "@/app/lib/owner";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function GET(req) {
         const { user } = session;
         const onboarding = await getOnboarding(user.id);
         if (!onboarding) {
-            const order = await getLatestOrder(user.id, user.email).catch(() => null);
+            const order = await getLatestOrder(user.id, verifiedEmail(user)).catch(() => null);
             return NextResponse.json({ success: true, onboarding: null, items: [], defaultInstagram: order?.instagram || "" }, { headers: noStore });
         }
 

@@ -30,7 +30,8 @@ import {
 } from "@/app/lib/videoPlans";
 import * as mails from "@/app/lib/videoEmails";
 import { adsScopeFor } from "@/app/lib/adsPlans";
-import { REFUND_DETAILS_MAX, REFUND_METHOD_IDS, REFUND_REASON_MAX, TEST_EDIT, refundMethodLabel } from "@/app/lib/testEdit";
+import { ownerQuery } from "@/app/lib/owner";
+import { REFUND_DETAILS_MAX, REFUND_METHOD_IDS, REFUND_REASON_MAX, TEST_EDIT, refundDeadline, refundMethodLabel } from "@/app/lib/testEdit";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -122,7 +123,7 @@ export function monthStart(now = new Date()) {
 
 // ---------- what the customer can request ----------
 
-const ownedBy = (user) => ({ $or: [{ userId: String(user.id) }, { email: String(user.email).toLowerCase() }] });
+const ownedBy = ownerQuery;
 
 // Everything the dashboard needs to decide what the customer may request now:
 //  status: "active" | "renewal_due" | "package" | "package_used" | "ended" | "none"
@@ -204,14 +205,18 @@ const baseVideo = (v) => ({
     test: v.planRef?.kind === "test",
     revisionsLeft: v.planRef?.kind === "test" ? Math.max(0, TEST_EDIT.revisions - (v.changeRequests?.length || 0)) : null,
     refund: v.refund || "",
+    refundUntil: v.planRef?.kind === "test" ? refundDeadline(v.firstDeliveredAt) : null,
 });
+
+const withoutRefund = ({ refund, refundUntil, ...video }) => video;
 
 // Customer: no editor ids, no internal events
 export const clientVideo = (v) => ({ ...baseVideo(v), editorName: v.editorName || "", planName: v.planRef?.name || "" });
 
 // Editor: the customer's name and email only (no billing). `canUndo` = the last delivery can still be taken back.
 // scope: what an ads page plan includes (tier and limits, never prices), null for other plans.
-export const editorVideo = (v) => ({ ...baseVideo(v), clientName: v.clientName, clientEmail: v.clientEmail, canUndo: canUndoDelivery(v), scope: adsScopeFor(v.planRef?.planId) });
+// Editor: no refund state (that's between the client and the team)
+export const editorVideo = (v) => ({ ...withoutRefund(baseVideo(v)), clientName: v.clientName, clientEmail: v.clientEmail, canUndo: canUndoDelivery(v), scope: adsScopeFor(v.planRef?.planId) });
 
 // Admin: everything, plus the plan and the editor
 export const adminVideo = (v) => ({
@@ -451,6 +456,10 @@ async function requestTestRefund(user, video, input, now) {
     if (!video.firstDeliveredAt || !["review", "changes"].includes(video.status)) {
         throw new VideoError(409, video.status === "delivered" ? "This test edit was approved, so it can't be refunded." : "You can ask for a refund once your test edit is ready.");
     }
+    // The money-back guarantee: within 3 days of the first delivery. Still approved and paid back by hand.
+    if (now.getTime() > refundDeadline(video.firstDeliveredAt).getTime()) {
+        throw new VideoError(409, `The ${TEST_EDIT.refundDays}-day refund window has passed. Message us if something's wrong.`);
+    }
     const method = String(input.method || "");
     if (!REFUND_METHOD_IDS.includes(method)) throw new VideoError(400, "Choose how we should send your refund.");
     const details = text(input.details, REFUND_DETAILS_MAX + 1);
@@ -469,6 +478,13 @@ async function requestTestRefund(user, video, input, now) {
           ).lean()
         : null;
     if (!order) throw new VideoError(409, "This test edit can't be refunded right now. Message us and we'll sort it out.");
+
+    // Its $15 already came off a plan or pack (the ads page credit): it can't also be refunded. Checked after the refund
+    // is recorded, so a checkout running at the same moment either sees the refund (no credit) or is seen here.
+    if (order.invoiceNumber && (await PaymentRequest.exists({ creditFrom: order.invoiceNumber, creditApplied: { $gt: 0 }, status: { $ne: "cancelled" } }))) {
+        await PaymentRequest.updateOne({ _id: order._id, "refund.status": "requested" }, { $unset: { refund: "" } });
+        throw new VideoError(409, "Your $15 was already taken off your plan as a credit, so it can't be refunded too. Message us if something's wrong.");
+    }
 
     const updated = await VideoRequest.findOneAndUpdate(
         { _id: video._id, clientId: String(user.id), status: { $in: ["review", "changes"] }, refund: { $in: ["", null] } },

@@ -34,7 +34,13 @@ export class SignupError extends Error {
 const WRONG_CODE = "That code isn't right or has expired. Check the email, or request a new code.";
 
 const identifierFor = (email) => `signup-code:${email}`;
-const hashCode = (email, code) => createHmac("sha256", process.env.BETTER_AUTH_SECRET || "afterrender-signup").update(`${email}:${code}`).digest("hex");
+// Fails closed: without the auth secret no code can be issued or checked (never a built-in fallback key)
+const signupSecret = () => {
+    const secret = process.env.BETTER_AUTH_SECRET;
+    if (!secret) throw new Error("BETTER_AUTH_SECRET is not set: sign-up codes are disabled.");
+    return secret;
+};
+const hashCode = (email, code) => createHmac("sha256", signupSecret()).update(`${email}:${code}`).digest("hex");
 const sameHash = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 const parse = (row) => {
@@ -98,33 +104,59 @@ export async function sendSignupCode(ctx, rawEmail, now = Date.now()) {
     return { email, resendIn: SIGNUP_CODE.resendMs / 1000 };
 }
 
-// Checks the code; a wrong one uses up a try. Returns the stored row (needed to consume it in step 3).
-async function checkCode(adapter, email, rawCode, now) {
+// Swaps the stored value only if it's still `from` (one atomic findOneAndUpdate). False when another request changed it first.
+const swapValue = async (ctx, identifier, from, to) =>
+    Boolean(
+        await ctx.adapter.update({
+            model: "verification",
+            where: [
+                { field: "identifier", value: identifier },
+                { field: "value", value: from },
+            ],
+            update: { value: to },
+        })
+    );
+
+// Checks the code. Every guess first reserves one of the tries with an atomic compare-and-swap, so guesses sent in
+// parallel can't get past the limit: once the tries are reserved, further guesses are refused without being checked.
+// A right code gives its try back. Returns the stored row (needed to consume it in step 3).
+async function checkCode(ctx, email, rawCode, now) {
+    const adapter = ctx.internalAdapter;
     const code = cleanCode(rawCode);
     if (code.length !== SIGNUP_CODE.length) throw new SignupError(400, `Enter the ${SIGNUP_CODE.length}-digit code from the email.`, { field: "code" });
 
     const identifier = identifierFor(email);
-    const row = await adapter.findVerificationValue(identifier);
-    const data = row && new Date(row.expiresAt).getTime() > now ? parse(row) : null;
-    if (!data?.hash) throw new SignupError(400, WRONG_CODE, { field: "code" });
-
-    if (!sameHash(data.hash, hashCode(email, code))) {
-        const attempts = data.attempts + 1;
-        if (attempts >= SIGNUP_CODE.maxAttempts) {
+    for (let round = 0; round < 10; round++) {
+        const row = await adapter.findVerificationValue(identifier);
+        const data = row && new Date(row.expiresAt).getTime() > now ? parse(row) : null;
+        if (!data?.hash) throw new SignupError(400, WRONG_CODE, { field: "code" });
+        if (data.attempts >= SIGNUP_CODE.maxAttempts) {
             await adapter.deleteVerificationByIdentifier(identifier);
             throw new SignupError(400, "Too many wrong tries. Request a new code.", { field: "code", expired: true });
         }
-        await adapter.updateVerificationByIdentifier(identifier, { value: JSON.stringify({ ...data, attempts }) });
+
+        const reserved = JSON.stringify({ ...data, attempts: data.attempts + 1 });
+        if (!(await swapValue(ctx, identifier, row.value, reserved))) continue; // another guess got there first: read again
+
+        if (sameHash(data.hash, hashCode(email, code))) {
+            // Right code: give the try back (if a parallel guess changed it meanwhile, step 3 sees that and refuses)
+            await swapValue(ctx, identifier, reserved, row.value);
+            return (await adapter.findVerificationValue(identifier)) || row;
+        }
+        if (data.attempts + 1 >= SIGNUP_CODE.maxAttempts) {
+            await adapter.deleteVerificationByIdentifier(identifier);
+            throw new SignupError(400, "Too many wrong tries. Request a new code.", { field: "code", expired: true });
+        }
         throw new SignupError(400, WRONG_CODE, { field: "code" });
     }
-    return row;
+    throw new SignupError(429, "Too many tries at once. Please wait a moment and try again.", { field: "code" });
 }
 
 // Step 2
 export async function verifySignupCode(ctx, rawEmail, rawCode, now = Date.now()) {
     const email = cleanEmail(rawEmail);
     if (emailProblem(email)) throw new SignupError(400, "Start again with your email.", { restart: true });
-    await checkCode(ctx.internalAdapter, email, rawCode, now);
+    await checkCode(ctx, email, rawCode, now);
     return { email };
 }
 
@@ -143,7 +175,7 @@ export async function createSignupAccount(ctx, input = {}, now = Date.now()) {
     if (Object.keys(errors).length) throw new SignupError(400, "Please check the highlighted fields.", { errors });
 
     const adapter = ctx.internalAdapter;
-    const row = await checkCode(adapter, email, input.code, now);
+    const row = await checkCode(ctx, email, input.code, now);
 
     if ((await adapter.findUserByEmail(email))?.user) {
         throw new SignupError(409, "This email already has an account. Log in instead.", { exists: true });

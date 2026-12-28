@@ -8,8 +8,9 @@ import { useSWRConfig } from "swr";
 import { ArrowRight, ArrowUpRight, Check, Clock, Loader2, MessageSquareText, MoreHorizontal, Play, Sparkles, Undo2, Wallet, X } from "lucide-react";
 import { Field, TextInput, Notice } from "@/components/auth/fields";
 import { localDate, localDateTime } from "@/app/lib/videoStatus";
-import { REFUND_DETAILS_MAX, REFUND_METHODS, REFUND_REASON_MAX } from "@/app/lib/testEdit";
+import { REFUND_DETAILS_MAX, REFUND_METHODS, REFUND_REASON_MAX, TEST_EDIT, refundOpen } from "@/app/lib/testEdit";
 import { formatUsd } from "@/app/lib/checkout";
+import { ADS_PAGE, ADS_SOURCE } from "@/app/lib/adsPlans";
 import { useToast } from "./Toaster";
 import { useBilling, useTestEdit, KEYS } from "./swr";
 import { PlanGrid, hasPendingFirstOrder } from "./PlanPicker";
@@ -599,11 +600,16 @@ function RefundForm({ v, price, onBack, onDone }) {
 // Step 3: approve (and choose a plan), ask for the 1 revision, or "Not for me" → refund
 function ReviewStep({ t, onChanged }) {
     const router = useRouter();
+    // Ads page customers pick from that page's plans, not the website's
+    const { data: billing } = useBilling();
+    const plansUrl = billing?.family === ADS_SOURCE ? `${ADS_PAGE}#pricing` : "/pricing";
     const toast = useToast();
     const v = t.video;
     // My videos links here with ?refund=1 from its "Not for me" menu
     const params = useSearchParams();
-    const [mode, setMode] = useState(() => (params.get("refund") === "1" ? "refund" : null)); // "changes" | "refund"
+    // Refunds only within 3 days of the first delivery (the server checks it too)
+    const canRefund = refundOpen(v);
+    const [mode, setMode] = useState(() => (params.get("refund") === "1" && canRefund ? "refund" : null)); // "changes" | "refund"
     const [note, setNote] = useState("");
     const [busy, setBusy] = useState("");
     const [error, setError] = useState("");
@@ -627,7 +633,7 @@ function ReviewStep({ t, onChanged }) {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
             <VideoPanel v={v} badge={`Ready · version ${v.versions.length}`} />
             <Card className="p-5 sm:p-6">
-                {mode === "refund" ? (
+                {mode === "refund" && canRefund ? (
                     <RefundForm
                         v={v}
                         price={t.order.total}
@@ -675,7 +681,7 @@ function ReviewStep({ t, onChanged }) {
                     <>
                         <h3 className="text-[18px] font-bold tracking-tight text-gray-950">How did we do?</h3>
                         <div className="mt-4 space-y-2.5">
-                            <button type="button" onClick={() => act("approve", {}, () => router.push("/pricing"))} disabled={Boolean(busy)} className={`${greenCls} w-full`}>
+                            <button type="button" onClick={() => act("approve", {}, () => router.push(plansUrl))} disabled={Boolean(busy)} className={`${greenCls} w-full`}>
                                 {busy === "approve-plan" ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check className="w-4 h-4" aria-hidden="true" />}
                                 Love it, approve &amp; choose a plan
                             </button>
@@ -690,7 +696,7 @@ function ReviewStep({ t, onChanged }) {
                                         Ask for 1 revision
                                     </button>
                                 )}
-                                <MoreMenu onRefund={() => setMode("refund")} />
+                                {canRefund && <MoreMenu onRefund={() => setMode("refund")} />}
                             </div>
                         </div>
                         {error && (
@@ -701,6 +707,7 @@ function ReviewStep({ t, onChanged }) {
                         <p className="mt-4 text-[12.5px] leading-relaxed text-gray-500">
                             Approving takes {formatUsd(t.order.total)} off your first plan. {v.revisionsLeft > 0 ? "You have 1 revision left." : "Your revision has been used."}
                             {v.autoDeliverAt ? ` If we don't hear back, it's approved on ${localDate(v.autoDeliverAt)}.` : ""}
+                            {canRefund ? ` Not for you? Ask for a refund by ${localDateTime(v.refundUntil)} (${TEST_EDIT.refundDays} days from delivery).` : ""}
                         </p>
                     </>
                 )}
@@ -736,6 +743,8 @@ export default function TestEditView() {
     const { mutate: globalMutate } = useSWRConfig();
     const t = data?.testEdit;
     const stage = testStage(t);
+    const { data: billing } = useBilling();
+    const ads = billing?.family === ADS_SOURCE;
 
     if (isLoading && !data) return <Skeleton />;
     if (error && !data) {
@@ -760,12 +769,12 @@ export default function TestEditView() {
     const v = t.video;
     const plans = (
         <>
-            <Link href="/pricing" className={`${primaryCls} !h-11 !px-5`}>
+            <Link href={ads ? `${ADS_PAGE}#pricing` : "/pricing"} className={`${primaryCls} !h-11 !px-5`}>
                 See monthly plans
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
-            <Link href="/pricing/on-demand" className={`${secondaryCls} !h-11`}>
-                On Demand packs
+            <Link href={ads ? `${ADS_PAGE}#pricing` : "/pricing/on-demand"} className={`${secondaryCls} !h-11`}>
+                {ads ? "Video packs" : "On Demand packs"}
             </Link>
         </>
     );

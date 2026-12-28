@@ -5,6 +5,7 @@ import dbConnect from "@/app/lib/db";
 import PaymentRequest, { INDEX_NAMES, OPEN_STATUSES, isDuplicateKey } from "@/app/models/PaymentRequest";
 import Subscription from "@/app/models/Subscription";
 import Counter from "@/app/models/Counter";
+import VideoRequest from "@/app/models/VideoRequest";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { resolveCheckoutItem } from "@/app/lib/checkout";
 import { addDays, firstPeriod, formatDay, pendingChangeFor, pendingChangeKey, renewalPeriod, samePlan, subscriptionSnapshot } from "@/app/lib/subscriptions";
@@ -234,6 +235,11 @@ async function applyClaimed(request, notify = true) {
 export async function revertPaid(requestId) {
     await dbConnect();
     const request = await PaymentRequest.findById(requestId);
+    // A package whose videos were already requested: taking it back would leave those videos billed to nothing
+    if (request?.itemType === "package") {
+        const used = await VideoRequest.exists({ "planRef.kind": "package", "planRef.id": String(request._id), status: { $ne: "cancelled" } });
+        if (used) throw new BillingError("Videos were already requested from this package. Cancel them first, or adjust it from Users.", 409);
+    }
     const effect = request?.subscriptionEffect;
     if (!effect) return;
     // Still being applied by another call: undoing now would leave the subscription half-changed
@@ -448,9 +454,9 @@ export async function confirmIfExistingCustomer(requestId) {
     const request = await PaymentRequest.findById(requestId);
     if (!request || request.status !== "paid" || request.kind === "renewal") return { existing: false };
 
-    const user = await mongoose.connection.db.collection("user").findOne({ email: request.email.toLowerCase() }, { projection: { _id: 1, role: 1 } });
-    // No account, or it's the admin's or an editor's email: nothing to link
-    if (!user || user.role === "admin" || user.role === "editor") return { existing: false };
+    const user = await mongoose.connection.db.collection("user").findOne({ email: request.email.toLowerCase() }, { projection: { _id: 1, role: 1, emailVerified: 1 } });
+    // No account, an unverified one, or it's the admin's or an editor's email: nothing to link
+    if (!user || user.emailVerified !== true || user.role === "admin" || user.role === "editor") return { existing: false };
 
     const userId = String(user._id);
     request.userId = userId;

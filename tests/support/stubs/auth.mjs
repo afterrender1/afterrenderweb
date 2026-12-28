@@ -71,6 +71,19 @@ const ctx = {
     },
 };
 
+// Better Auth's generic adapter: update() is one atomic find-and-update (all `where` fields must match)
+ctx.adapter = {
+    update: async ({ model, where, update }) => {
+        if (model !== "verification") throw new Error(`stub adapter: ${model} not supported`);
+        const id = where.find((w) => w.field === "identifier")?.value;
+        const row = authState.verifications.get(id);
+        if (!row || !where.every((w) => row[w.field] === w.value)) return null;
+        const next = { ...row, ...update };
+        authState.verifications.set(id, next);
+        return next;
+    },
+};
+
 export const auth = { $context: Promise.resolve(ctx) };
 export async function getCustomerSession() {
     return authState.session;

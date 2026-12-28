@@ -1,7 +1,7 @@
 // Invoice PDF for a payment request (pdf-lib, standard fonts). Server only.
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { CONTACT } from "@/app/lib/seo";
-import { formatUsd, requestBillingText } from "@/app/lib/checkout";
+import { customerName, formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { formatDay } from "@/app/lib/subscriptions";
 import { creditLabel, isAdsItemId } from "@/app/lib/adsPlans";
 
@@ -65,7 +65,7 @@ export async function buildInvoicePdf(request) {
     // Bill to
     text("BILL TO", left, y, { size: 9, f: bold, color: muted });
     y -= 16;
-    text(`${request.firstName} ${request.lastName}`.trim(), left, y, { size: 11, f: bold });
+    text(customerName(request.firstName, request.lastName), left, y, { size: 11, f: bold });
     y -= 14;
     text(request.email, left, y, { size: 10 });
     if (request.phone && request.phone !== "-") {

@@ -3,6 +3,7 @@ import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
 import { getCustomerSession } from "@/app/lib/auth";
 import { buildInvoicePdf, invoiceFileName } from "@/app/lib/invoicePdf";
+import { ownerQuery } from "@/app/lib/owner";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export async function GET(req, { params }) {
         if (!mongoose.isValidObjectId(id)) return notFound();
         await dbConnect();
         const { user } = session;
-        const request = await PaymentRequest.findOne({ _id: id, $or: [{ userId: user.id }, { email: user.email }] }).lean();
+        const request = await PaymentRequest.findOne({ _id: id, ...ownerQuery(user) }).lean();
         if (!request) return notFound();
 
         const bytes = await buildInvoicePdf(request);

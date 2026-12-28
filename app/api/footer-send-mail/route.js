@@ -1,18 +1,14 @@
 import { createTransport } from "@/app/lib/mailer";
+import { clientIp, ipRateLimiter } from "@/app/lib/rateLimit";
+import { EMAIL_RE, escapeHtml, jsonError, oneLine } from "@/app/lib/publicForm";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const escapeHtml = (value) =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+// A few requests per IP per window (the form emails the team)
+const rateLimited = ipRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });
 
 export async function POST(req) {
   try {
-    const body = await req.json();
+    if (rateLimited(clientIp(req))) return jsonError(429, "Too many requests. Please try again in a few minutes.");
+    const body = await req.json().catch(() => null);
     const name = String(body?.name ?? "").trim().slice(0, 100);
     const email = String(body?.email ?? "").trim().slice(0, 200);
 
@@ -43,8 +39,8 @@ export async function POST(req) {
     const mailOptions = {
       from: `"AfterRender Contact" <${process.env.EMAIL_USER}>`,
       to: process.env.RECEIVER_EMAIL || process.env.EMAIL_USER,
-      replyTo: { name, address: email },
-      subject: `New quote request from ${name.replace(/[\r\n]+/g, " ")}`,
+      replyTo: { name: oneLine(name), address: email },
+      subject: `New quote request from ${oneLine(name)}`,
       text: `New quote request from the AfterRender website footer.\n\nName: ${name}\nEmail: ${email}`,
       html: `
         <p>New quote request from the AfterRender website footer.</p>

@@ -1,6 +1,7 @@
 import { AlertTriangle, CalendarClock } from "lucide-react";
 import { getSession } from "@/app/lib/session";
 import { getBilling, getRenewalCatalog } from "@/app/lib/customer";
+import { verifiedEmail } from "@/app/lib/owner";
 import { formatDay, reminderDue, subscriptionState } from "@/app/lib/subscriptions";
 import { RenewAction } from "./billingUi";
 
@@ -12,7 +13,7 @@ export default async function PlanAlerts() {
 
     let billing;
     try {
-        billing = await getBilling(session.user.id, session.user.email);
+        billing = await getBilling(session.user.id, verifiedEmail(session.user));
     } catch (err) {
         console.error("Plan alerts: failed to load billing:", err);
         return null;

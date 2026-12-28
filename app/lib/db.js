@@ -21,6 +21,12 @@ export default async function dbConnect() {
         cached.promise = mongoose.connect(MONGO_URI);
     }
 
-    cached.conn = await cached.promise;
+    try {
+        cached.conn = await cached.promise;
+    } catch (err) {
+        // A failed connect isn't cached: the next request tries again instead of reusing the rejected promise
+        cached.promise = null;
+        throw err;
+    }
     return cached.conn;
 }

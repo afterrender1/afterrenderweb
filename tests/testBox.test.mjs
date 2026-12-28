@@ -155,7 +155,7 @@ test("paid before sign-up: waits for the account, emails a sign-up link once, th
 });
 
 test("paid after sign-up (or for an email that already has a login): linked at once; waits only for the clip", async () => {
-    accounts.set(EMAIL, { _id: "acc1", role: "customer" });
+    accounts.set(EMAIL, { _id: "acc1", role: "customer", emailVerified: true });
     await createGuestTestOrder({ name: "Maya", email: EMAIL });
     const res = await settleOrder(only()._id, { now: NOW });
     assert.equal(res.waiting, "clip");

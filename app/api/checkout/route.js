@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { createTransport } from "@/app/lib/mailer";
+import { createTransport, mailLogMode } from "@/app/lib/mailer";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 import { formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/checkout";
 import { SITE_URL } from "@/app/lib/seo";
 import { getCustomerSession } from "@/app/lib/auth";
 import { getCheckoutAccount, findCheckoutConflict, pendingOrderConflict } from "@/app/lib/checkoutAccount";
 import { applyTestCredit } from "@/app/lib/testEdit";
-import { ADS_SOURCE } from "@/app/lib/adsPlans";
+import { ADS_SOURCE, creditLabel } from "@/app/lib/adsPlans";
 import { CHECKOUT_KEY_RE, clientIp, ipRateLimiter } from "@/app/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
@@ -195,10 +195,14 @@ export async function POST(req) {
 
     // A retry of an attempt that was already saved (double-click, lost response): same answer, no second order
     const replay = async () => {
-        const saved = await PaymentRequest.findOne({ checkoutKey }).select("email itemId periodId").lean();
+        const saved = await PaymentRequest.findOne({ checkoutKey }).select("email itemId periodId total creditApplied creditFrom source").lean();
         if (!saved) return null;
         const same = saved.email === customer.email && saved.itemId === item.id && (saved.periodId || null) === (item.periodId || null);
-        return same ? success() : fail(409, "Please refresh the page and try again.");
+        if (!same) return fail(409, "Please refresh the page and try again.");
+        // Answer with what was saved (its credit and total), never a fresh uncredited price
+        const credit = saved.creditApplied || 0;
+        const savedItem = { ...item, total: saved.total, ...(credit > 0 ? { credit, creditLabel: creditLabel(saved) } : {}) };
+        return NextResponse.json({ success: true, item: savedItem, firstName: customer.firstName, email: customer.email });
     };
     // An identical attempt saved a moment ago (by a concurrent retry) is a success, not a conflict
     const pendingConflict = async (conflict) => (checkoutKey && (await replay().catch(() => null))) || fail(409, conflict.message, { conflict });
@@ -229,7 +233,7 @@ export async function POST(req) {
     if (account) {
         try {
             const { creditFor } = await import("@/app/lib/testEdits");
-            const credit = await creditFor({ id: account.userId, email: account.email }, item);
+            const credit = await creditFor({ id: account.userId, email: account.email, emailVerified: account.emailVerified }, item);
             charged = applyTestCredit(item, credit.amount);
             if (charged.credit) {
                 charged = { ...charged, creditLabel: credit.label };
@@ -274,10 +278,37 @@ export async function POST(req) {
         return unavailable();
     }
 
+    // 1b) One credit per customer, even across two checkouts sent at the same moment (different attempts, so neither
+    // replays the other). Only the earliest open order keeps it; this one is repriced to the full total. Also dropped
+    // if the order the credit came from was refunded in the meantime.
+    if (purchase.creditApplied > 0) {
+        try {
+            const owner = account ? { $or: [{ userId: account.userId }, { email: customer.email }] } : { email: customer.email };
+            const [first] = await PaymentRequest.find({ ...owner, creditApplied: { $gt: 0 }, status: { $ne: "cancelled" } })
+                .sort({ createdAt: 1, _id: 1 })
+                .select("_id")
+                .limit(1)
+                .lean();
+            const sourceRefunded = creditFrom ? await PaymentRequest.exists({ invoiceNumber: creditFrom, refund: { $exists: true } }) : null;
+            if ((first && String(first._id) !== String(purchase._id)) || sourceRefunded) {
+                await PaymentRequest.updateOne({ _id: purchase._id }, { $set: { total: item.total, creditApplied: 0 }, $unset: { creditFrom: "" } });
+                purchase.total = item.total;
+                purchase.creditApplied = 0;
+                charged = item;
+            }
+        } catch (err) {
+            // Can't confirm the credit is this order's alone: take it off rather than risk giving it twice
+            console.error("Checkout: credit check failed, charging the full price:", err);
+            await PaymentRequest.updateOne({ _id: purchase._id }, { $set: { total: item.total, creditApplied: 0 }, $unset: { creditFrom: "" } }).catch(() => {});
+            charged = item;
+        }
+    }
+
     // 2) Notify the team by email. The order is already saved: a failed email is recorded (emailSent stays false,
     // the admin panel flags it) and the customer still gets their confirmation screen.
     try {
-        if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) throw new Error("EMAIL_USER / EMAIL_PASS not set");
+        // MAIL_MODE=log (local development): the mailer logs the email instead, no credentials needed
+        if (!mailLogMode() && (!process.env.EMAIL_USER || !process.env.EMAIL_PASS)) throw new Error("EMAIL_USER / EMAIL_PASS not set");
         const transporter = createTransport({
             service: "gmail",
             auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },

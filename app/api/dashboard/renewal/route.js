@@ -4,6 +4,7 @@ import dbConnect from "@/app/lib/db";
 import Subscription from "@/app/models/Subscription";
 import { getCustomerSession } from "@/app/lib/auth";
 import { createRenewalRequest, BillingError } from "@/app/lib/billing";
+import { ownerQuery } from "@/app/lib/owner";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export async function POST(req) {
 
         await dbConnect();
         const { user } = session;
-        const owns = await Subscription.exists({ _id: subscriptionId, $or: [{ userId: user.id }, { email: user.email }] });
+        const owns = await Subscription.exists({ _id: subscriptionId, ...ownerQuery(user) });
         if (!owns) return fail(404, "Subscription not found");
 
         const { request, existing } = await createRenewalRequest(subscriptionId, { planId, periodId }, "customer");

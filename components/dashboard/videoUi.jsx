@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowUpRight, Plus, Sparkles, AlertTriangle, Package } from "lucide-react";
 import { STATUS_META } from "@/app/lib/videoStatus";
 import { formatLabel } from "@/app/lib/videoPlans";
+import { ADS_PAGE, ADS_SOURCE } from "@/app/lib/adsPlans";
+import { useBilling } from "./swr";
 
 const STATUS_TONE = {
     queued: "bg-gray-100 text-gray-700 ring-gray-500/15",
@@ -40,6 +42,11 @@ const formatsText = (formats) => formats.map(formatLabel).join(", ");
 export function PlanAccessCard({ access, deliveredThisMonth = 0, editorName = "", hideAction = false }) {
     const { status, subscriptions = [], packages = [] } = access || {};
     const live = packages.filter((p) => p.remaining > 0);
+    // Ads page customers buy again from that page (its plans and packs), not the website's pricing
+    const { data: billing } = useBilling();
+    const ads = billing?.family === ADS_SOURCE;
+    const plansUrl = ads ? `${ADS_PAGE}#pricing` : "/pricing";
+    const packsUrl = ads ? `${ADS_PAGE}#pricing` : "/pricing/on-demand";
 
     if (status === "ended" || status === "none" || status === "package_used") {
         const used = status === "package_used";
@@ -63,12 +70,12 @@ export function PlanAccessCard({ access, deliveredThisMonth = 0, editorName = ""
                     </div>
                     <div className="flex flex-wrap gap-2 sm:shrink-0">
                         {used && (
-                            <Link href="/pricing/on-demand" className={primaryCls}>
+                            <Link href={packsUrl} className={primaryCls}>
                                 Buy another pack
                                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                             </Link>
                         )}
-                        <Link href="/pricing" className={used ? secondaryCls : primaryCls}>
+                        <Link href={plansUrl} className={used ? secondaryCls : primaryCls}>
                             Choose a plan
                             <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                         </Link>

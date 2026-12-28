@@ -164,7 +164,7 @@ function Details({ v }) {
                     <span className="block text-[12.5px] break-all">{v.clientEmail}</span>
                 </p>
                 <p className="text-gray-500">
-                    Type <span className="block font-medium text-gray-950">{v.formatLabel}{v.test ? " · $15 test (1 revision)" : ""}</span>
+                    Type <span className="block font-medium text-gray-950">{v.formatLabel}{v.test ? " · Test edit (1 revision)" : ""}</span>
                     <span className="block text-[12.5px]">Due {localDateTime(v.dueAt)}</span>
                 </p>
             </div>
@@ -349,8 +349,8 @@ function Sheet({ videos, now, busy, handlers, onOpen }) {
     );
 }
 
-// $15 test edit: one short video with 1 revision
-const TestTag = () => <span className="mr-1.5 inline-flex rounded bg-amber-100 px-1 py-px text-[11px] font-semibold text-amber-800 align-[1px]">$15 test</span>;
+// Test edit: one short video with 1 revision (editors don't see what the client paid)
+const TestTag = () => <span className="mr-1.5 inline-flex rounded bg-amber-100 px-1 py-px text-[11px] font-semibold text-amber-800 align-[1px]">Test edit</span>;
 
 function Board({ videos, now, busy, handlers, onOpen }) {
     return (

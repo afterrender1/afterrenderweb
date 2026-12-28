@@ -1,9 +1,18 @@
 import { createTransport } from "@/app/lib/mailer";
+import { clientIp, ipRateLimiter } from "@/app/lib/rateLimit";
+import { EMAIL_RE, escapeHtml, field, jsonError, oneLine } from "@/app/lib/publicForm";
+
+// A few questions per IP per window (the widget emails the team)
+const rateLimited = ipRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });
 
 export async function POST(req) {
   try {
-    const body = await req.json();
-    const { name, phone, email, message } = body;
+    if (rateLimited(clientIp(req))) return jsonError(429, "Too many requests. Please try again in a few minutes.");
+    const body = await req.json().catch(() => null);
+    const name = field(body?.name, 100);
+    const phone = field(body?.phone, 40);
+    const email = field(body?.email, 200);
+    const message = field(body?.message, 5000);
 
     if (!name || !email || !message) {
       return new Response(
@@ -18,6 +27,11 @@ export async function POST(req) {
       );
     }
 
+    if (!EMAIL_RE.test(email)) return jsonError(400, "Please enter a valid email.");
+    // No fallback inbox: the team address comes from the mail settings only
+    const to = process.env.RECEIVER_EMAIL || process.env.EMAIL_USER;
+    if (!to) throw new Error("RECEIVER_EMAIL / EMAIL_USER not set");
+
     const transporter = createTransport({
       service: "gmail",
       auth: {
@@ -28,9 +42,9 @@ export async function POST(req) {
 
     const mailOptions = {
       from: `"AfterRender Chat" <${process.env.EMAIL_USER}>`,
-      to: process.env.RECEIVER_EMAIL || "myrender07@gmail.com",
-      replyTo: email || undefined,
-      subject: `💬 New Chat Inquiry from ${name}`,
+      to,
+      replyTo: { name: oneLine(name), address: email },
+      subject: `💬 New Chat Inquiry from ${oneLine(name)}`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -116,14 +130,4 @@ export async function POST(req) {
       }
     );
   }
-}
-
-function escapeHtml(str) {
-  if (!str) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
 }

@@ -9,7 +9,18 @@ export const TEST_EDIT = {
     format: "short",
     dueHours: 24,
     revisions: 1,
+    // A refund can be asked for within this many days of the first delivery ("3 days money-back guarantee")
+    refundDays: 3,
 };
+
+// Until when the client can ask for a refund: refundDays after the video was first delivered (null before that)
+export function refundDeadline(firstDeliveredAt) {
+    const at = firstDeliveredAt ? new Date(firstDeliveredAt).getTime() : NaN;
+    return Number.isFinite(at) ? new Date(at + TEST_EDIT.refundDays * 24 * 60 * 60 * 1000) : null;
+}
+
+// The client's "Not for me, apply for refund" option: a test edit with no refund yet, still inside its window
+export const refundOpen = (v, now = new Date()) => isTestVideo(v) && !v.refund && Boolean(v.refundUntil) && now.getTime() < new Date(v.refundUntil).getTime();
 
 // Taken off the first plan or package a client buys after an approved test edit
 export const TEST_EDIT_CREDIT = TEST_EDIT.price;

@@ -14,12 +14,13 @@ import { CALENDLY_URL, btnGhost, btnPrimary } from "./ui";
 const linkCls =
   "relative text-[15.5px] font-medium text-white/85 transition-colors duration-200 hover:text-white after:absolute after:-bottom-1.5 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-white/60 after:transition-transform after:duration-300 hover:after:scale-x-100";
 
-// "Log in" for visitors, "Dashboard" for clients, "Admin" for the admin (same rules as NavAccountLink)
+// "Log in" for visitors, "Dashboard" for clients, "Editor" for editors, "Admin" for the admin (same rules as NavAccountLink)
 function useAccountLink() {
   const { data, isPending } = authClient.useSession();
   const user = data?.user;
   if (!user) return { href: "/login", label: "Log in", isPending };
   if (user.role === "admin") return { href: "/admin", label: "Admin", isPending };
+  if (user.role === "editor") return { href: "/editor", label: "Editor", isPending };
   return { href: "/dashboard", label: "Dashboard", isPending };
 }
 

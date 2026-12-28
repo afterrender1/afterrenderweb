@@ -3,6 +3,7 @@ import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
 import Subscription from "@/app/models/Subscription";
 import { subscriptionState } from "@/app/lib/subscriptions";
+import { ownerQuery } from "@/app/lib/owner";
 
 // Locked details for a signed-in customer: email from the account, name and phone from their latest order.
 // `phone` is empty if we don't have one yet (then they type it).
@@ -10,7 +11,7 @@ export async function getCheckoutAccount(session) {
     if (!session?.user) return null;
     const { user } = session;
     await dbConnect();
-    const latest = await PaymentRequest.findOne({ $or: [{ userId: user.id }, { email: user.email }] })
+    const latest = await PaymentRequest.findOne(ownerQuery(user))
         .sort({ createdAt: -1 })
         .select("firstName lastName phone instagram")
         .lean();
@@ -19,6 +20,7 @@ export async function getCheckoutAccount(session) {
     return {
         userId: user.id,
         email: user.email,
+        emailVerified: user.emailVerified === true,
         firstName: latest?.firstName || first || "",
         lastName: latest?.lastName && latest.lastName !== "-" ? latest.lastName : rest.join(" "),
         phone,

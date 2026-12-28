@@ -21,6 +21,13 @@ export const checkoutHref = (plan, period) => {
 // "$1,000" (fixed locale so server and browser render the same text)
 export const formatUsd = (n) => `$${Number(n || 0).toLocaleString("en-US")}`;
 
+// A customer's full name. Orders from the ads page box store "-" as the last name (it isn't asked there): leave it out.
+export const customerName = (firstName, lastName) =>
+    [firstName, lastName]
+        .map((part) => String(part ?? "").trim())
+        .filter((part) => part && part !== "-")
+        .join(" ");
+
 const clampDiscount = (value) => {
     const pct = Number(value);
     return Number.isInteger(pct) && pct > 0 ? Math.min(90, pct) : 0;
