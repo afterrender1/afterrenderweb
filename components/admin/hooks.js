@@ -1,5 +1,7 @@
 "use client";
+import { useCallback, useMemo } from "react";
 import useSWR from "swr";
+import { activePlanOf } from "@/app/lib/subscriptions";
 
 export const KEYS = {
     reviews: "/api/video-reviews",
@@ -36,6 +38,27 @@ export const useDashboard = () => useSWR(KEYS.dashboard);
 export const usePaymentRequests = () => useSWR(KEYS.paymentRequests, { refreshInterval: 60_000 });
 // Customer dashboard accounts with their plan and onboarding answers
 export const useUsers = () => useSWR(KEYS.users);
+// One customer in full (admin → Clients → customer page)
+export const customerKey = (id) => `${KEYS.users}/${id}`;
+export const isCustomerKey = (key) => typeof key === "string" && key.startsWith(`${KEYS.users}/`);
+export const useCustomer = (id) => useSWR(id ? customerKey(id) : null);
+
+// The live plan of a customer (by user id, then email), or null: drives the Active plan badge on admin lists
+export const useActivePlans = () => {
+    const { data } = useUsers();
+    const plans = useMemo(() => {
+        const now = new Date();
+        const map = new Map();
+        for (const u of data?.users || []) {
+            const plan = activePlanOf(u.subscriptions, now);
+            if (!plan) continue;
+            map.set(String(u.id), plan);
+            map.set(String(u.email || "").toLowerCase(), plan);
+        }
+        return map;
+    }, [data]);
+    return useCallback((userId, email) => plans.get(String(userId || "")) || plans.get(String(email || "").toLowerCase()) || null, [plans]);
+};
 // Subscriptions ending soon / ended (polled so the sidebar badge stays current)
 export const useRenewals = () => useSWR(KEYS.renewals, { refreshInterval: 5 * 60_000 });
 // Plans × periods at today's price, for the renewal / change-plan pickers

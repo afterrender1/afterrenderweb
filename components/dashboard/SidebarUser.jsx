@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { requireSession } from "@/app/lib/session";
 import { avatarSrc } from "@/app/lib/cloudinaryUrl";
+import MyPlanBadge from "./MyPlanBadge";
 
 const initialsOf = (name, email) =>
     (String(name || "")
@@ -25,7 +26,10 @@ export default async function SidebarUser() {
                 </span>
             )}
             <div className="min-w-0">
-                <p className="truncate text-[13.5px] font-semibold text-white">{user.name || "Your account"}</p>
+                <p className="flex items-center gap-1.5 min-w-0 text-[13.5px] font-semibold text-white">
+                    <span className="truncate">{user.name || "Your account"}</span>
+                    <MyPlanBadge size={14} />
+                </p>
                 <p className="truncate text-[12px] text-white/55" title={user.email}>
                     {user.email}
                 </p>

@@ -550,7 +550,7 @@ export const Tabs = ({ tabs, active, onChange, label, idPrefix }) => {
         document.getElementById(`${idPrefix}-tab-${next.id}`)?.focus();
     };
     return (
-        <div role="tablist" aria-label={label} onKeyDown={onKey} className="flex gap-6 overflow-x-auto border-b border-stone-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="tablist" aria-label={label} onKeyDown={onKey} className="no-scrollbar flex gap-6 overflow-x-auto overflow-y-hidden border-b border-stone-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((t) => {
                 const isActive = t.id === active;
                 return (

@@ -57,9 +57,10 @@ import {
 } from "./ui";
 import { useSWRConfig } from "swr";
 import { useRouter } from "next/navigation";
-import { KEYS, usePaymentRequests, useUserPhotos, useUsers } from "./hooks";
+import { KEYS, useActivePlans, usePaymentRequests, useUserPhotos, useUsers } from "./hooks";
+import PlanBadge from "@/components/PlanBadge";
 import { customerHref, formatFull, formatShort, formatRelative, useIsDesktop, useUrlState } from "./shared";
-import { REQUEST_LABEL, RequestChip, Rows, CopyValue } from "./detail";
+import { REQUEST_LABEL, RequestChip, RefundChip, AdsChip, Rows, CopyValue } from "./detail";
 import SendPaymentLinkModal from "./SendPaymentLinkModal";
 import SendAccessModal from "./SendAccessModal";
 import { REQUEST_STATUSES, formatUsd, requestBillingText } from "@/app/lib/checkout";
@@ -76,23 +77,6 @@ const isTest = (r) => r.itemType === "test";
 const isAds = (r) => r.source === "ads";
 const typeText = (r) =>
     (r.itemType === "subscription" ? "Subscription" : isTest(r) ? "$15 test edit" : isAds(r) ? "Video pack" : "On Demand package") + (isAds(r) ? " · Ads page" : "");
-
-// $15 test edit refunds: "Refund requested" needs the admin, "Refunded" is done
-const RefundChip = ({ refund }) =>
-    refund ? (
-        <span
-            className={`inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-semibold ring-1 ring-inset ${
-                refund.status === "requested" ? "bg-red-50 text-red-700 ring-red-600/20" : "bg-stone-100 text-stone-600 ring-stone-500/20"
-            }`}
-        >
-            {refund.status === "requested" ? "Refund requested" : "Refunded"}
-        </span>
-    ) : null;
-
-const AdsChip = ({ r }) =>
-    isAds(r) ? (
-        <span className="inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-semibold ring-1 ring-inset bg-sky-50 text-sky-700 ring-sky-600/20">Ads</span>
-    ) : null;
 
 // New customer, existing customer or renewal. Paid orders use what was recorded when they were paid;
 // open ones check for a dashboard account (by user id or the exact account email). null while accounts load.
@@ -246,7 +230,7 @@ const stageOf = (r, type, hasAccount) => {
 
 /* ---------- Pieces ---------- */
 
-const ListItem = ({ r, type, active, onSelect, photo }) => {
+const ListItem = ({ r, type, active, onSelect, photo, plan }) => {
     const name = fullName(r);
     return (
         <li>
@@ -265,7 +249,10 @@ const ListItem = ({ r, type, active, onSelect, photo }) => {
                 <span className="flex-1 min-w-0">
                     <span className="flex items-center gap-2">
                         {!r.read && <span className="sr-only">Unread: </span>}
-                        <span className={`flex-1 min-w-0 truncate text-sm ${r.read ? "font-medium text-stone-700" : "font-semibold text-stone-900"}`}>{name}</span>
+                        <span className="flex-1 min-w-0 flex items-center gap-1.5">
+                            <span className={`min-w-0 truncate text-sm ${r.read ? "font-medium text-stone-700" : "font-semibold text-stone-900"}`}>{name}</span>
+                            {plan && <PlanBadge planName={plan.planName} size={14} />}
+                        </span>
                         <time dateTime={r.createdAt} title={formatFull(r.createdAt)} className="shrink-0 text-xs text-stone-400 tabular-nums">
                             {formatRelative(r.createdAt)}
                         </time>
@@ -345,7 +332,7 @@ const Summary = ({ items }) => (
     </dl>
 );
 
-function RequestDetail({ r, type, customerId, hasAccount, photo, busy, onAction, onCopy }) {
+function RequestDetail({ r, type, customerId, hasAccount, photo, plan, busy, onAction, onCopy }) {
     const link = r.paymentLink || last(r.linkEmails)?.paymentUrl;
     const tel = r.phone.replace(/[^\d+]/g, "");
     const name = fullName(r);
@@ -371,7 +358,16 @@ function RequestDetail({ r, type, customerId, hasAccount, photo, busy, onAction,
                 <div className="flex items-center gap-3 min-w-0">
                     <Avatar text={name || r.email} src={photo} className="size-12 text-base" />
                     <div className="min-w-0">
-                        <h2 className="text-lg font-semibold tracking-tight text-stone-900 truncate">{name}</h2>
+                        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-stone-900 min-w-0">
+                            {customerId ? (
+                                <Link href={customerHref(customerId)} className="truncate hover:underline underline-offset-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20">
+                                    {name}
+                                </Link>
+                            ) : (
+                                <span className="truncate">{name}</span>
+                            )}
+                            {plan && <PlanBadge planName={plan.planName} size={18} />}
+                        </h2>
                         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-stone-500">
                             <RequestChip status={r.status} />
                             <RefundChip refund={r.refund} />
@@ -556,6 +552,7 @@ export default function PaymentRequestsInbox() {
     const { data, error, isLoading, isValidating, mutate } = usePaymentRequests();
     const { data: usersData } = useUsers();
     const photoOf = useUserPhotos();
+    const planOf = useActivePlans();
     const { mutate: globalMutate } = useSWRConfig();
     const router = useRouter();
     const requests = useMemo(() => data?.requests ?? [], [data]);
@@ -809,6 +806,7 @@ export default function PaymentRequestsInbox() {
             customerId={customerIdOf(selected)}
             hasAccount={Boolean(customerIdOf(selected))}
             photo={photoOf(selected)}
+            plan={customerIdOf(selected) ? planOf(customerIdOf(selected), selected.email) : null}
             busy={busyId === selected._id}
             onAction={onAction}
             onCopy={onCopy}
@@ -894,7 +892,7 @@ export default function PaymentRequestsInbox() {
                         ) : (
                             <ul className="p-2 space-y-0.5">
                                 {visible.map((r) => (
-                                    <ListItem key={r._id} r={r} type={typeOf(r)} photo={photoOf(r)} active={r._id === selectedId} onSelect={select} />
+                                    <ListItem key={r._id} r={r} type={typeOf(r)} photo={photoOf(r)} plan={customerIdOf(r) ? planOf(customerIdOf(r), r.email) : null} active={r._id === selectedId} onSelect={select} />
                                 ))}
                             </ul>
                         )}

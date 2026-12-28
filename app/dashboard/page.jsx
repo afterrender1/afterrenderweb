@@ -6,6 +6,7 @@ import OnboardingBanner from "@/components/dashboard/OnboardingBanner";
 import VideoSummary from "@/components/dashboard/VideoSummary";
 import { TestEditCard } from "@/components/dashboard/TestEdit";
 import PlanPicker from "@/components/dashboard/PlanPicker";
+import MyPlanBadge from "@/components/dashboard/MyPlanBadge";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 
 export const metadata = { title: { absolute: "Dashboard | AfterRender" } };
@@ -23,7 +24,15 @@ export default async function DashboardPage() {
 
     return (
         <>
-            <PageTitle title={firstName ? `${greeting}, ${firstName}` : greeting} description="Here's where your videos and plans stand." />
+            <PageTitle
+                title={
+                    <span className="inline-flex items-center gap-2">
+                        {firstName ? `${greeting}, ${firstName}` : greeting}
+                        <MyPlanBadge size={22} />
+                    </span>
+                }
+                description="Here's where your videos and plans stand."
+            />
             <TestEditCard prices={prices} offer={offer} />
             <Suspense fallback={null}>
                 <OnboardingBanner user={user} />

@@ -85,6 +85,7 @@ ctx.adapter = {
 };
 
 export const auth = { $context: Promise.resolve(ctx) };
+export const STAFF_ROLES = ["admin", "editor"];
 export async function getCustomerSession() {
     return authState.session;
 }

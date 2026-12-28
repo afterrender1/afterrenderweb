@@ -137,6 +137,24 @@ export function subscriptionState(sub, now = new Date()) {
     return { ...base, key: "expired", daysLeft, endedAt: end };
 }
 
+// A subscription the customer can still use: running, ending at period close, or in the renewal grace days
+export const LIVE_PLAN_STATES = ["active", "cancel_scheduled", "renewal_due"];
+
+// The customer's live subscription (the one running longest), or null. Only Subscription records count: unpaid orders,
+// one-time packs and the $15 test edit never make a plan active.
+export function activePlanOf(subscriptions = [], now = new Date()) {
+    const live = (subscriptions || []).filter((s) => s && LIVE_PLAN_STATES.includes(subscriptionState(s, now).key));
+    return live.sort((a, b) => new Date(b.currentPeriodEnd) - new Date(a.currentPeriodEnd))[0] || null;
+}
+
+// The active plan badge (customer dashboard and admin): shown while the customer has a live subscription
+export const hasActivePlanBadge = (subscriptions = [], now = new Date()) => Boolean(activePlanOf(subscriptions, now));
+// The badge's tooltip and accessible name: "Active plan · Standard" (the plan name without its " Plan" suffix)
+export const planBadgeLabel = (planName) => {
+    const name = String(planName || "").replace(/ Plan$/, "").trim();
+    return name ? `Active plan · ${name}` : "Active plan";
+};
+
 // Reminder email due for this subscription now (not yet checked against the "already sent" record)
 export const reminderDue = (sub, state) => state.key === "active" && state.msLeft <= reminderDaysFor(sub) * DAY_MS;
 

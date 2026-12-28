@@ -3,10 +3,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useSWRConfig } from "swr";
 import { Block, api, friendlyError, selectClass } from "./ui";
-import { useEditors, KEYS } from "./hooks";
+import { useEditors, KEYS, customerKey } from "./hooks";
 
 // Admin → Clients → Overview: which editor works on this client. Their unfinished videos move with the change.
-export default function ClientEditorPicker({ clientId, editorId }) {
+export default function ClientEditorPicker({ clientId, editorId, selectRef }) {
     const { data, isLoading } = useEditors();
     const { mutate } = useSWRConfig();
     const [busy, setBusy] = useState(false);
@@ -21,7 +21,7 @@ export default function ClientEditorPicker({ clientId, editorId }) {
         setMessage(null);
         try {
             const res = await api(`/api/admin/users/${clientId}/editor`, { method: "PUT", body: JSON.stringify({ editorId: next }) });
-            await Promise.all([mutate(KEYS.users), mutate("/api/admin/editors"), mutate("/api/admin/production")]);
+            await Promise.all([mutate(KEYS.users), mutate(customerKey(clientId)), mutate("/api/admin/editors"), mutate("/api/admin/production")]);
             const name = editors.find((x) => x.id === next)?.name;
             setMessage({ type: "ok", text: next ? `Assigned to ${name}.${res.videosMoved ? ` ${res.videosMoved} unfinished video${res.videosMoved === 1 ? "" : "s"} moved too.` : ""} Both were emailed.` : "Editor removed." });
         } catch (err) {
@@ -40,7 +40,7 @@ export default function ClientEditorPicker({ clientId, editorId }) {
                     <label htmlFor={`editor-${clientId}`} className="sr-only">
                         Editor for this client
                     </label>
-                    <select id={`editor-${clientId}`} value={editorId || ""} onChange={change} disabled={busy} className={`${selectClass} sm:max-w-xs`}>
+                    <select ref={selectRef} id={`editor-${clientId}`} value={editorId || ""} onChange={change} disabled={busy} className={`${selectClass} sm:max-w-xs`}>
                         <option value="">No editor yet</option>
                         {options.map((e) => (
                             <option key={e.id} value={e.id} disabled={!e.active}>

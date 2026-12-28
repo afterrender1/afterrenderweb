@@ -5,7 +5,7 @@ import React, { useCallback, useState } from "react";
 import { useSWRConfig } from "swr";
 import { Loader2 } from "lucide-react";
 import { Modal, ModalHeader, ModalBody, ModalFooter, modalPanel, primaryBtn, secondaryBtn, inputClass, labelClass, api, friendlyError } from "./ui";
-import { KEYS, useCatalog } from "./hooks";
+import { KEYS, isCustomerKey, useCatalog } from "./hooks";
 import SendPaymentLinkModal from "./SendPaymentLinkModal";
 import { formatUsd } from "@/app/lib/checkout";
 import { formatDay } from "@/app/lib/subscriptions";
@@ -14,7 +14,8 @@ import { catalogFor } from "@/app/lib/adsPlans";
 // Refetch every list a subscription change can affect
 export function useRefreshBilling() {
     const { mutate } = useSWRConfig();
-    return useCallback(() => Promise.all([KEYS.users, KEYS.renewals, KEYS.paymentRequests].map((k) => mutate(k))), [mutate]);
+    // Plus any open customer page (/api/admin/users/<id>)
+    return useCallback(() => Promise.all([...[KEYS.users, KEYS.renewals, KEYS.paymentRequests].map((k) => mutate(k)), mutate(isCustomerKey)]), [mutate]);
 }
 
 const Segmented = ({ options, value, onChange, label }) => (

@@ -1,5 +1,6 @@
 "use client";
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { useSWRConfig } from "swr";
 import { Clapperboard, Clock, AlertTriangle, Eye, Inbox, ExternalLink, Loader2, RotateCcw, Ban } from "lucide-react";
 import {
@@ -28,7 +29,9 @@ import {
     primaryBtn,
     dangerBtn,
 } from "./ui";
-import { useProduction } from "./hooks";
+import { useActivePlans, useProduction } from "./hooks";
+import { customerHref } from "./shared";
+import PlanBadge from "@/components/PlanBadge";
 import { BOARD_COLUMNS, STATUS_META, dueText, isLate, localDate, localDateTime, toLocalInput } from "@/app/lib/videoStatus";
 import { useHistory, recentMonths } from "@/components/video/useHistory";
 
@@ -49,10 +52,27 @@ const Status = ({ status }) => {
     );
 };
 
+// The client's name (or email) with the Active plan badge; a link to their customer page where it isn't inside a button
+const ClientLabel = ({ v, plan, link = false, className = "" }) => {
+    const name = v.clientName || v.clientEmail || "—";
+    return (
+        <span className={`inline-flex max-w-full items-center gap-1.5 min-w-0 ${className}`}>
+            {link && v.clientId ? (
+                <Link href={customerHref(v.clientId)} className="truncate hover:underline underline-offset-2">
+                    {name}
+                </Link>
+            ) : (
+                <span className="truncate">{name}</span>
+            )}
+            {plan && <PlanBadge planName={plan.planName} size={13} />}
+        </span>
+    );
+};
+
 // $15 test edit (one short video, 1 revision): the admin picks its editor
 const TestBadge = () => <span className="rounded-md bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">TEST $15</span>;
 
-function VideoCard({ v, now, onOpen }) {
+function VideoCard({ v, now, onOpen, plan }) {
     const late = isLate(v, now);
     return (
         <button
@@ -61,7 +81,7 @@ function VideoCard({ v, now, onOpen }) {
             className="w-full text-left rounded-xl border border-stone-200 bg-white p-3 transition-colors hover:border-stone-300 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 cursor-pointer"
         >
             <p className="text-sm font-semibold text-stone-900 line-clamp-2 break-words">{v.title}</p>
-            <p className="mt-1 text-xs text-stone-500 truncate">{v.clientName || v.clientEmail}</p>
+            <ClientLabel v={v} plan={plan} className="mt-1 flex text-xs text-stone-500" />
             <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
                 <span className="rounded-md bg-stone-100 px-1.5 py-0.5 font-medium text-stone-600">{v.formatLabel}</span>
                 {v.test && <TestBadge />}
@@ -77,7 +97,7 @@ function VideoCard({ v, now, onOpen }) {
     );
 }
 
-function Column({ status, videos, now, onOpen }) {
+function Column({ status, videos, now, onOpen, planOf }) {
     const meta = STATUS_META[status];
     return (
         <section aria-label={meta.label} className="flex w-[78vw] max-w-[300px] sm:w-[280px] shrink-0 flex-col rounded-2xl border border-stone-200 bg-stone-50 snap-start">
@@ -88,14 +108,14 @@ function Column({ status, videos, now, onOpen }) {
                 <span className="ml-auto text-xs tabular-nums text-stone-500">{videos.length}</span>
             </header>
             <div className="flex-1 space-y-2 p-2.5 max-h-[calc(100dvh-22rem)] min-h-[120px] overflow-y-auto">
-                {videos.length ? videos.map((v) => <VideoCard key={v.id} v={v} now={now} onOpen={onOpen} />) : <p className="px-1 py-6 text-center text-xs text-stone-400">Nothing here</p>}
+                {videos.length ? videos.map((v) => <VideoCard key={v.id} v={v} now={now} onOpen={onOpen} plan={planOf(v.clientId, v.clientEmail)} />) : <p className="px-1 py-6 text-center text-xs text-stone-400">Nothing here</p>}
             </div>
         </section>
     );
 }
 
 // Delivered videos, newest first, a page at a time (month and editor filters run on the server)
-function HistoryTable({ history, rows, onOpen, month }) {
+function HistoryTable({ history, rows, onOpen, month, planOf }) {
     if (history.loading) return <Skeleton className="h-72 w-full rounded-2xl" />;
     if (history.error && !history.videos.length) {
         return <EmptyState icon={AlertTriangle} title="Couldn't load the history" description={friendlyError(history.error)} action={<RefreshButton onClick={history.refresh} label="Try again" />} />;
@@ -133,7 +153,7 @@ function HistoryTable({ history, rows, onOpen, month }) {
                                     </p>
                                 </td>
                                 <td className="px-3 py-2.5">
-                                    <p className="text-stone-900">{v.clientName || v.clientEmail}</p>
+                                    <ClientLabel v={v} plan={planOf(v.clientId, v.clientEmail)} link className="flex text-stone-900" />
                                     {v.clientName && <p className="text-xs text-stone-500">{v.clientEmail}</p>}
                                 </td>
                                 <td className={`px-3 py-2.5 ${v.editorName ? "text-stone-700" : "text-amber-700"}`}>{v.editorName || "Unassigned"}</td>
@@ -178,7 +198,8 @@ const LinkRow = ({ label, href }) =>
         </a>
     ) : null;
 
-function VideoDetail({ video, editors, onClose, onSaved }) {
+// Also used on admin → Clients → customer page (Videos tab)
+export function VideoDetail({ video, editors, onClose, onSaved, plan = null }) {
     const [editorId, setEditorId] = useState(video.editorId || "");
     const [due, setDue] = useState(toLocalInput(video.dueAt));
     const [busy, setBusy] = useState("");
@@ -216,7 +237,7 @@ function VideoDetail({ video, editors, onClose, onSaved }) {
                 <ModalBody className="space-y-4">
                     <div className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                         <p className="text-stone-500">
-                            Client <span className="block font-medium text-stone-900 break-words">{video.clientName || "—"}</span>
+                            Client <ClientLabel v={{ ...video, clientEmail: video.clientName ? video.clientEmail : "" }} plan={plan} link className="flex font-medium text-stone-900 break-words" />
                             <span className="block text-stone-500 break-all">{video.clientEmail}</span>
                         </p>
                         <p className="text-stone-500">
@@ -348,6 +369,7 @@ export default function ProductionBoard() {
 
     const videos = useMemo(() => data?.videos || [], [data]);
     const editors = data?.editors || [];
+    const planOf = useActivePlans();
 
     // Delivered history: month and editor filters run on the server, the search runs on the rows loaded so far
     const historyParams = new URLSearchParams();
@@ -479,11 +501,11 @@ export default function ProductionBoard() {
                             </div>
 
                             {mode === "history" ? (
-                                <HistoryTable history={history} rows={historyRows} onOpen={setOpenId} month={month} />
+                                <HistoryTable history={history} rows={historyRows} onOpen={setOpenId} month={month} planOf={planOf} />
                             ) : filtered.length ? (
                                 <div className="-mx-4 sm:-mx-6 lg:-mx-10 px-4 sm:px-6 lg:px-10 flex gap-3 overflow-x-auto pb-3 snap-x [scrollbar-width:thin]">
                                     {BOARD_COLUMNS.map((s) => (
-                                        <Column key={s} status={s} videos={byStatus[s]} now={now} onOpen={setOpenId} />
+                                        <Column key={s} status={s} videos={byStatus[s]} now={now} onOpen={setOpenId} planOf={planOf} />
                                     ))}
                                 </div>
                             ) : (
@@ -505,7 +527,7 @@ export default function ProductionBoard() {
                                             <li key={v.id}>
                                                 <button type="button" onClick={() => setOpenId(v.id)} className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-stone-50 cursor-pointer">
                                                     <span className="min-w-0 truncate text-stone-900">{v.title}</span>
-                                                    <span className="shrink-0 text-xs text-stone-500">{v.clientName || v.clientEmail}</span>
+                                                    <ClientLabel v={v} plan={planOf(v.clientId, v.clientEmail)} className="shrink-0 text-xs text-stone-500" />
                                                 </button>
                                             </li>
                                         ))}
@@ -517,7 +539,7 @@ export default function ProductionBoard() {
                 </>
             )}
 
-            {current && <VideoDetail key={current.id} video={current} editors={editors} onClose={() => setOpenId(null)} onSaved={onSaved} />}
+            {current && <VideoDetail key={current.id} video={current} editors={editors} plan={planOf(current.clientId, current.clientEmail)} onClose={() => setOpenId(null)} onSaved={onSaved} />}
             <Snackbar toast={toast} onClose={() => setToast(null)} />
         </>
     );

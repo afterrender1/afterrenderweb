@@ -40,10 +40,11 @@ export const useIsDesktop = () =>
 /* ---------- Cross-page links (by record id, never by name) ---------- */
 
 export const customerHref = (userId, { tab, sub } = {}) => {
-    const p = new URLSearchParams({ user: String(userId) });
+    const p = new URLSearchParams();
     if (tab) p.set("tab", tab);
     if (sub) p.set("sub", String(sub));
-    return `/admin/users?${p}`;
+    const qs = p.toString();
+    return `/admin/users/${encodeURIComponent(String(userId))}${qs ? `?${qs}` : ""}`;
 };
 export const requestHref = (requestId) => `/admin/payment-requests?${new URLSearchParams({ request: String(requestId) })}`;
 

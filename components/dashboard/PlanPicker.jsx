@@ -3,16 +3,15 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { checkoutHref, formatUsd } from "@/app/lib/checkout";
-import { subscriptionState } from "@/app/lib/subscriptions";
+import { hasActivePlanBadge } from "@/app/lib/subscriptions";
 import { trackInitiateCheckout } from "@/app/lib/metaPixel";
 import { ADS_PAGE, ADS_PERIODS, ADS_TIERS, QUARTERLY_DISCOUNT, adsPeriodPrice, adsPlanId } from "@/app/lib/adsPlans";
 import { PLANS as ADS_PAGE_PLANS } from "@/components/applynow/data";
 import { CALENDLY_URL } from "@/components/home/ui";
 import { useBilling } from "./swr";
 
-// A plan the customer can still use: running, ending at period close, or in the renewal grace days
-const LIVE_STATES = new Set(["active", "cancel_scheduled", "renewal_due"]);
-export const hasLivePlan = (subscriptions = [], now = new Date()) => subscriptions.some((s) => LIVE_STATES.has(subscriptionState(s, now).key));
+// A plan the customer can still use: running, ending at period close, or in the renewal grace days (one shared rule)
+export const hasLivePlan = hasActivePlanBadge;
 // First orders still waiting for payment (a plan or pack already ordered: no $15 offer, no plan picker)
 export const hasPendingFirstOrder = (billing) => Boolean(billing?.pendingOrders?.some((o) => o.itemType === "subscription" || o.itemType === "package"));
 
