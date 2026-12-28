@@ -11,7 +11,8 @@ import mongoose from "mongoose";
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const isPlainObject = (v) => v && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date) && !(v instanceof RegExp) && !mongoose.isValidObjectId(v);
 const plain = (doc) => (doc instanceof mongoose.Document ? doc.toObject({ depopulate: true }) : doc);
-const getPath = (obj, path) => path.split(".").reduce((v, k) => (v == null ? undefined : Array.isArray(v) ? v.map((x) => x?.[k]) : v[k]), obj);
+// "a.b" on an array maps over its items; a numeric part ("versions.0") is an array index, as in MongoDB
+const getPath = (obj, path) => path.split(".").reduce((v, k) => (v == null ? undefined : Array.isArray(v) ? (/^\d+$/.test(k) ? v[k] : v.map((x) => x?.[k])) : v[k]), obj);
 const same = (a, b) => (a == null && b == null) || (a != null && b != null && String(a) === String(b));
 const typeOf = (v) => (typeof v === "string" ? "string" : v === null ? "null" : v instanceof Date ? "date" : typeof v);
 
@@ -216,6 +217,12 @@ export function memoryModel(Model) {
             return doc || null;
         });
     Model.findByIdAndDelete = (id) => Model.findOneAndDelete({ _id: id });
+    Model.deleteOne = async (filter) => {
+        await tick();
+        const doc = all(filter)[0];
+        if (doc) docs.delete(String(doc._id));
+        return { deletedCount: doc ? 1 : 0 };
+    };
     Model.deleteMany = async (filter) => {
         await tick();
         const list = all(filter);

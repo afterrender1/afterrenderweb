@@ -8,12 +8,11 @@ import EditItem from "@/app/models/EditItem";
 import { isAdminRequest } from "@/app/lib/adminAuth";
 import { STAFF_ROLES } from "@/app/lib/auth";
 import { syncBilling } from "@/app/lib/billing";
-import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
+import { packageVideos } from "@/app/lib/videoPlans";
 
 export const dynamic = "force-dynamic";
 
 const MAX_USERS = 500;
-const PACKAGE_VIDEOS = Object.fromEntries(ON_DEMAND_PACKAGES.map((p) => [p.id, p.videos]));
 const str = (doc) => ({ ...doc, _id: String(doc._id) });
 
 // Customer dashboard accounts (Better Auth "user" collection) with everything the team needs:
@@ -44,7 +43,7 @@ export async function GET(req) {
         const [requests, onboardings, subscriptions, editItems, sessions] = await Promise.all([
             PaymentRequest.find({ $or: [{ userId: { $in: ids } }, { email: { $in: emails } }] })
                 .select(
-                    "userId email phone instagram invoiceNumber kind renewsSubscriptionId itemName itemId itemType periodLabel billingCycle unitPrice months total status paidAt createdAt videosDelivered paymentLink"
+                    "userId email phone instagram invoiceNumber kind renewsSubscriptionId itemName itemId itemType source periodLabel billingCycle unitPrice months total status paidAt createdAt videosDelivered paymentLink"
                 )
                 .sort({ createdAt: -1 })
                 .lean(),
@@ -99,7 +98,7 @@ export async function GET(req) {
                 subscriptions: subs,
                 packages: invoices
                     .filter((r) => r.itemType === "package" && r.status === "paid")
-                    .map((r) => ({ _id: r._id, itemName: r.itemName, invoiceNumber: r.invoiceNumber, paidAt: r.paidAt, videosDelivered: r.videosDelivered || 0, videos: PACKAGE_VIDEOS[r.itemId] || 0 })),
+                    .map((r) => ({ _id: r._id, itemName: r.itemName, invoiceNumber: r.invoiceNumber, paidAt: r.paidAt, videosDelivered: r.videosDelivered || 0, videos: packageVideos(r.itemId), source: r.source })),
                 invoices,
                 onboarding: onboarding ? str(onboarding) : null,
                 editItems: editItems.filter((e) => e.userId === id).map(str),

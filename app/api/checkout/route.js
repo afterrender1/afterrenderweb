@@ -6,6 +6,8 @@ import { SITE_URL } from "@/app/lib/seo";
 import { getCustomerSession } from "@/app/lib/auth";
 import { getCheckoutAccount, findCheckoutConflict, pendingOrderConflict } from "@/app/lib/checkoutAccount";
 import { applyTestCredit } from "@/app/lib/testEdit";
+import { ADS_SOURCE } from "@/app/lib/adsPlans";
+import { CHECKOUT_KEY_RE, clientIp, ipRateLimiter } from "@/app/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -20,21 +22,11 @@ const escapeHtml = (value) =>
 const oneLine = (value) => String(value ?? "").replace(/[\r\n]+/g, " ");
 
 // Light abuse guard: a few checkouts per IP per window (per server instance)
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-const hits = new Map();
-const rateLimited = (ip) => {
-    const now = Date.now();
-    for (const [key, entry] of hits) if (now - entry.start > WINDOW_MS) hits.delete(key);
-    const entry = hits.get(ip) || { start: now, count: 0 };
-    entry.count += 1;
-    hits.set(ip, entry);
-    return entry.count > MAX_PER_WINDOW;
-};
+const rateLimited = ipRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });
 
 const priceLines = (item) => {
     // $15 test edit credit (first plan or package after an approved test edit)
-    const credit = item.credit ? [["Test edit credit", `−${formatUsd(item.credit)}`]] : [];
+    const credit = item.credit ? [[item.creditLabel || "Test edit credit", `−${formatUsd(item.credit)}`]] : [];
     if (item.type === "package") {
         return [["Price", `${formatUsd(item.total + (item.credit || 0))} (one-time)`], ...credit, ...(item.credit ? [["Amount due", formatUsd(item.total)]] : [])];
     }
@@ -72,7 +64,7 @@ function buildEmail(customer, item, createdAt) {
     ];
     const orderRows = [
         ["Plan", escapeHtml(item.name)],
-        ["Type", item.type === "subscription" ? "Subscription" : "On Demand package"],
+        ["Type", `${item.type === "subscription" ? "Subscription" : item.source === ADS_SOURCE ? "Video pack" : "On Demand package"}${item.source === ADS_SOURCE ? " (ads page)" : ""}`],
         ["Billing", escapeHtml(item.type === "subscription" ? `${item.periodLabel} · ${item.billingCycle}` : item.billingCycle)],
         ...priceLines(item).map(([k, v]) => [k, escapeHtml(v)]),
     ];
@@ -139,9 +131,6 @@ function buildEmail(customer, item, createdAt) {
     };
 }
 
-// The browser sends one random id per checkout attempt (crypto.randomUUID)
-const CHECKOUT_KEY_RE = /^[A-Za-z0-9-]{16,64}$/;
-
 const fail = (status, error, extra) => NextResponse.json({ success: false, error, ...extra }, { status });
 // Something we need is down: never place (or pretend to place) an order without it
 const unavailable = () => fail(503, "We couldn't place your order right now. Please try again in a moment.");
@@ -172,8 +161,7 @@ export async function POST(req) {
         return fail(400, "We couldn't place your order. Please refresh the page and try again.");
     }
 
-    const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
-    if (rateLimited(ip)) return fail(429, "Too many requests. Please try again in a few minutes.");
+    if (rateLimited(clientIp(req))) return fail(429, "Too many requests. Please try again in a few minutes.");
 
     const input = account
         ? { ...body, firstName: account.firstName || body.firstName, lastName: account.lastName || body.lastName, email: account.email, phone: account.phone || body.phone }
@@ -234,11 +222,19 @@ export async function POST(req) {
         return unavailable();
     }
 
-    // Approved $15 test edit: $15 off the first plan or package (checked here, never taken from the browser)
+    // Credit (checked here, never taken from the browser): an approved $15 test edit off the first plan or package,
+    // or for the ads page plans, the $15 video / a pack paid in the last 14 days off the first subscription.
+    // Signed-in customers only, so nobody can claim a credit by typing someone else's email.
+    let creditFrom = null;
     if (account) {
         try {
-            const { testCreditFor } = await import("@/app/lib/testEdits");
-            charged = applyTestCredit(item, await testCreditFor({ id: account.userId, email: account.email }));
+            const { creditFor } = await import("@/app/lib/testEdits");
+            const credit = await creditFor({ id: account.userId, email: account.email }, item);
+            charged = applyTestCredit(item, credit.amount);
+            if (charged.credit) {
+                charged = { ...charged, creditLabel: credit.label };
+                creditFrom = credit.from;
+            }
         } catch (err) {
             console.error("Checkout: test edit credit check failed:", err);
             return unavailable();
@@ -264,6 +260,8 @@ export async function POST(req) {
             unitPrice: item.unitPrice,
             total: charged.total,
             creditApplied: charged.credit || 0,
+            ...(creditFrom ? { creditFrom } : {}),
+            ...(item.source === ADS_SOURCE ? { source: ADS_SOURCE } : {}),
             ...(checkoutKey ? { checkoutKey } : {}),
         });
     } catch (err) {

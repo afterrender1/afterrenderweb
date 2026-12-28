@@ -14,6 +14,18 @@ export const dynamic = "force-dynamic";
 
 const fail = (status, error, extra) => NextResponse.json({ success: false, error, ...extra }, { status });
 
+// A paid $15 test edit that was waiting for a login starts once it's linked (when its clip and brief are in).
+// Never blocks sending the login: a failure here is logged and the dashboard retries when the customer opens it.
+async function startTestEdit(request) {
+    if (request.itemType !== "test") return;
+    try {
+        const { activateTestEdit } = await import("@/app/lib/testEdits");
+        await activateTestEdit(request._id);
+    } catch (err) {
+        console.error("Send access: starting the test edit failed:", err);
+    }
+}
+
 // What the admin can do from "Send login":
 //   create         (default) a NEW customer: creates the dashboard account with this password and emails it
 //   instructions   an EXISTING account: emails the order confirmation with the login link and the self-service
@@ -72,6 +84,7 @@ export async function POST(req, { params }) {
             const userId = existing.user.id;
             await PaymentRequest.updateOne({ _id: id }, { $set: { userId } });
             await linkSubscriptionsToUser({ userId, email: data.to, requestId: request._id });
+            await startTestEdit(request);
             try {
                 const updated = await sendOrderConfirmation(id, data.to);
                 return NextResponse.json({ success: true, created: false, mode, request: updated.toObject ? updated.toObject() : updated });
@@ -105,6 +118,7 @@ export async function POST(req, { params }) {
         }
         await PaymentRequest.updateOne({ _id: id }, { $set: { userId } });
         await linkSubscriptionsToUser({ userId, email: data.to, requestId: request._id });
+        await startTestEdit(request);
 
         // 2) Email
         const { html, text } = buildAccessEmail(request, {

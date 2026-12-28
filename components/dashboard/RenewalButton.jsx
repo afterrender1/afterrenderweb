@@ -3,17 +3,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, X } from "lucide-react";
 import { formatUsd } from "@/app/lib/checkout";
+import { catalogFor } from "@/app/lib/adsPlans";
 import { useSWRConfig } from "swr";
 import { useToast } from "./Toaster";
 import { KEYS } from "./swr";
 
-const PERIODS = [
-    { id: "monthly", label: "Monthly" },
-    { id: "quarterly", label: "Quarterly" },
-    { id: "semiAnnual", label: "Semi-Annual" },
-];
-
-function RenewalModal({ subscription, catalog, onClose }) {
+function RenewalModal({ subscription, catalog: all, onClose }) {
     const router = useRouter();
     const { mutate } = useSWRConfig();
     const toast = useToast();
@@ -22,8 +17,16 @@ function RenewalModal({ subscription, catalog, onClose }) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
+    // Only plans from the subscription's own set (website plans or ads-page plans)
+    const catalog = useMemo(() => catalogFor(all, subscription.planId, { customer: true }), [all, subscription.planId]);
     const plans = useMemo(() => [...new Map(catalog.map((c) => [c.planId, c])).values()], [catalog]);
+    const periods = catalog.filter((c) => c.planId === planId).map((c) => ({ id: c.periodId, label: c.periodLabel }));
     const choice = catalog.find((c) => c.planId === planId && c.periodId === periodId);
+    const pickPlan = (id) => {
+        setPlanId(id);
+        // Keep the billing period when the new plan offers it, else its first one
+        if (!catalog.some((c) => c.planId === id && c.periodId === periodId)) setPeriodId(catalog.find((c) => c.planId === id)?.periodId);
+    };
 
     useEffect(() => {
         const prev = document.body.style.overflow;
@@ -76,7 +79,7 @@ function RenewalModal({ subscription, catalog, onClose }) {
                 </div>
 
                 <p className="mt-5 text-[12.5px] font-medium text-gray-700">Plan</p>
-                <div role="radiogroup" aria-label="Plan" className="mt-1.5 grid grid-cols-3 gap-2">
+                <div role="radiogroup" aria-label="Plan" className={`mt-1.5 grid gap-2 ${plans.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
                     {plans.map((p) => {
                         const active = p.planId === planId;
                         return (
@@ -85,7 +88,7 @@ function RenewalModal({ subscription, catalog, onClose }) {
                                 type="button"
                                 role="radio"
                                 aria-checked={active}
-                                onClick={() => setPlanId(p.planId)}
+                                onClick={() => pickPlan(p.planId)}
                                 className={`h-10 rounded-lg border text-[13.5px] font-semibold transition-colors cursor-pointer ${
                                     active ? "border-[#1747A6] bg-blue-50 text-[#1747A6]" : "border-gray-300 text-gray-700 hover:border-gray-400"
                                 }`}
@@ -97,8 +100,8 @@ function RenewalModal({ subscription, catalog, onClose }) {
                 </div>
 
                 <p className="mt-4 text-[12.5px] font-medium text-gray-700">Billing</p>
-                <div role="radiogroup" aria-label="Billing period" className="mt-1.5 grid grid-cols-3 rounded-lg border border-gray-300 p-0.5 bg-gray-50">
-                    {PERIODS.map((p) => {
+                <div role="radiogroup" aria-label="Billing period" className="mt-1.5 grid grid-flow-col auto-cols-fr rounded-lg border border-gray-300 p-0.5 bg-gray-50">
+                    {periods.map((p) => {
                         const active = p.id === periodId;
                         return (
                             <button

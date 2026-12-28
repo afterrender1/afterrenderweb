@@ -125,6 +125,8 @@ const table = (rows) => `<table role="presentation" cellpadding="0" cellspacing=
 // Admin inbox: a new client ordered a test edit (the payment link still has to go out)
 export function teamTestEditOrderEmail({ client, order, url }) {
     const t = order.testEdit || {};
+    // Ads page box orders may come without them: the customer adds them in their dashboard
+    const missing = "Not sent yet (the customer adds it in the dashboard)";
     return build(
         `New $15 test edit: ${client.name || client.email}`,
         `${p(`${escapeHtml(client.name || client.email)} ordered a <strong>$15 test edit</strong>. Send them the payment link; the video goes to Production once you mark it paid.`)}${table([
@@ -132,9 +134,9 @@ export function teamTestEditOrderEmail({ client, order, url }) {
             row("Phone", escapeHtml(order.phone || "")),
             row("Invoice", escapeHtml(order.invoiceNumber || "—")),
             row("Title", escapeHtml(t.title || "Test edit")),
-            row("Footage", `<a href="${escapeHtml(t.footageLink)}" style="color:#1f2937">${escapeHtml(t.footageLink)}</a>`),
+            row("Footage", t.footageLink ? `<a href="${escapeHtml(t.footageLink)}" style="color:#1f2937">${escapeHtml(t.footageLink)}</a>` : escapeHtml(missing)),
             ...(t.referenceLink ? [row("Reference", `<a href="${escapeHtml(t.referenceLink)}" style="color:#1f2937">${escapeHtml(t.referenceLink)}</a>`)] : []),
-            row("Brief", escapeHtml(t.brief).replace(/\n/g, "<br>")),
+            row("Brief", t.brief ? escapeHtml(t.brief).replace(/\n/g, "<br>") : escapeHtml(missing)),
         ])}${emailButton(url, "Open the payment request")}`,
         [
             `${client.name || client.email} ordered a $15 test edit. Send them the payment link; the video goes to Production once you mark it paid.`,
@@ -143,12 +145,32 @@ export function teamTestEditOrderEmail({ client, order, url }) {
             `Phone: ${order.phone || ""}`,
             `Invoice: ${order.invoiceNumber || "—"}`,
             `Title: ${t.title || "Test edit"}`,
-            `Footage: ${t.footageLink}`,
+            `Footage: ${t.footageLink || missing}`,
             ...(t.referenceLink ? [`Reference: ${t.referenceLink}`] : []),
-            `Brief: ${t.brief}`,
+            `Brief: ${t.brief || missing}`,
             "",
             url,
         ]
+    );
+}
+
+// Customer: the $15 is paid but there's no dashboard login for this email yet (ordered from the ads page box)
+export function testEditSignupEmail({ name, email, url }) {
+    return build(
+        "Payment received: create your login to start your video",
+        `${hello(name)}${p("Thanks, we got your $15. Your video starts as soon as you create your AfterRender login.")}${small(
+            `Sign up with this same email (${escapeHtml(email)}) and enter the code we send you. Your order is already waiting in your dashboard.`
+        )}${emailButton(url, "Create my login")}`,
+        [helloText(name), "", "Thanks, we got your $15. Your video starts as soon as you create your AfterRender login.", `Sign up with this same email (${email}) and enter the code we send you. Your order is already waiting in your dashboard.`, "", url]
+    );
+}
+
+// Customer: the $15 is paid, we still need the clip and the brief before the 24 hours can start
+export function testEditDetailsEmail({ name, url }) {
+    return build(
+        "Payment received: send us your clip",
+        `${hello(name)}${p("Thanks, we got your $15. Send us your clip and a short brief, and your 24 hours start.")}${small("It takes a minute: paste a link to your footage and tell us what the edit should do.")}${emailButton(url, "Send my clip")}`,
+        [helloText(name), "", "Thanks, we got your $15. Send us your clip and a short brief, and your 24 hours start.", "", url]
     );
 }
 

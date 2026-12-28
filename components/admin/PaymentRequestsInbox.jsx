@@ -72,7 +72,10 @@ const num = (n) => Number(n || 0).toLocaleString("en-US");
 const plural = (n, word) => `${num(n)} ${word}${n === 1 ? "" : "s"}`;
 const last = (list) => (list?.length ? list[list.length - 1] : null);
 const isTest = (r) => r.itemType === "test";
-const typeText = (r) => (r.itemType === "subscription" ? "Subscription" : isTest(r) ? "$15 test edit" : "On Demand package");
+// Orders from the Apply for Ultimate Editing page (Standard, Premium, Dedicated)
+const isAds = (r) => r.source === "ads";
+const typeText = (r) =>
+    (r.itemType === "subscription" ? "Subscription" : isTest(r) ? "$15 test edit" : isAds(r) ? "Video pack" : "On Demand package") + (isAds(r) ? " · Ads page" : "");
 
 // $15 test edit refunds: "Refund requested" needs the admin, "Refunded" is done
 const RefundChip = ({ refund }) =>
@@ -84,6 +87,11 @@ const RefundChip = ({ refund }) =>
         >
             {refund.status === "requested" ? "Refund requested" : "Refunded"}
         </span>
+    ) : null;
+
+const AdsChip = ({ r }) =>
+    isAds(r) ? (
+        <span className="inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-semibold ring-1 ring-inset bg-sky-50 text-sky-700 ring-sky-600/20">Ads</span>
     ) : null;
 
 // New customer, existing customer or renewal. Paid orders use what was recorded when they were paid;
@@ -132,7 +140,7 @@ const activityOf = (r) => {
     if (r.paidAt) items.push({ at: r.paidAt, text: isTest(r) ? "Marked as paid · test edit sent to Production" : "Marked as paid" });
     if (r.refund?.requestedAt) items.push({ at: r.refund.requestedAt, text: `Client asked for a refund (${refundMethodLabel(r.refund.method)})`, warn: r.refund.status === "requested" });
     if (r.refund?.refundedAt) items.push({ at: r.refund.refundedAt, text: "Marked as refunded · client emailed" });
-    if (r.creditApplied > 0) items.push({ at: r.createdAt, text: `${formatUsd(r.creditApplied)} test edit credit applied` });
+    if (r.creditApplied > 0) items.push({ at: r.createdAt, text: `${formatUsd(r.creditApplied)} ${isAds(r) ? "credit" : "test edit credit"} applied${r.creditFrom ? ` (from ${r.creditFrom})` : ""}` });
     return items.sort((a, b) => new Date(a.at) - new Date(b.at));
 };
 
@@ -195,6 +203,21 @@ const stageOf = (r, type, hasAccount) => {
             };
         }
         if (r.refund?.status === "refunded") return { title: "Refunded", text: `Refunded ${formatShort(r.refund.refundedAt)}. The client was emailed and keeps the video.` };
+        // Paid but not started yet (ads page box orders): no login linked, or no clip / brief yet
+        if (!r.videoId && !r.userId) {
+            const login = last(r.accessEmails || []);
+            if (login) return { title: "Paid, waiting for the customer", text: `Login sent ${formatShort(login.sentAt)} to ${login.to}. The video starts once they sign in.`, secondary: [{ id: "access", label: "Resend login", icon: KeyRound }] };
+            return hasAccount
+                ? { title: "Paid, waiting for the customer", text: "This email already has a login. The video starts the next time they open their dashboard." }
+                : {
+                      title: "Paid, waiting for the customer's login",
+                      text: "They were emailed a link to sign up with this email. The video starts once they do. You can also send them a login now.",
+                      primary: { id: "access", label: "Send login & confirmation", icon: KeyRound },
+                  };
+        }
+        if (!r.videoId && (!r.testEdit?.footageLink || !r.testEdit?.brief)) {
+            return { title: "Paid, waiting for the clip", text: "The customer was asked to add their clip and brief in the dashboard. The 24 hours start when they do." };
+        }
         return {
             title: "Test edit in Production",
             text: `Paid ${formatShort(r.paidAt)}. The video is in Production, due 24 hours after payment. Pick its editor there.`,
@@ -257,6 +280,7 @@ const ListItem = ({ r, type, active, onSelect, photo }) => {
                     <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                         <RequestChip status={r.status} />
                         <RefundChip refund={r.refund} />
+                        <AdsChip r={r} />
                         {!isTest(r) && <TypeLabel type={type} className="text-xs" />}
                     </span>
                 </span>
@@ -351,6 +375,7 @@ function RequestDetail({ r, type, customerId, hasAccount, photo, busy, onAction,
                         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-stone-500">
                             <RequestChip status={r.status} />
                             <RefundChip refund={r.refund} />
+                            <AdsChip r={r} />
                             {isTest(r) ? <span className="text-[13px] font-medium text-stone-700">$15 test edit</span> : <TypeLabel type={type} className="text-[13px]" />}
                             <span>
                                 {r.kind === "renewal" ? "Renewal requested" : "Requested"} <time dateTime={r.createdAt}>{formatShort(r.createdAt)}</time>
@@ -440,7 +465,7 @@ function RequestDetail({ r, type, customerId, hasAccount, photo, busy, onAction,
                             sub && r.discountPercent > 0 && ["Regular price", `${formatUsd(r.basePrice)}/mo (${r.discountPercent}% off)`],
                             sub && ["Monthly price", `${formatUsd(r.unitPrice)}/mo`],
                             sub && r.months > 1 && ["Calculation", `${formatUsd(r.unitPrice)} × ${r.months} months`],
-                            r.creditApplied > 0 && ["Test edit credit", <span key="c" className="text-emerald-700 tabular-nums">−{formatUsd(r.creditApplied)}</span>],
+                            r.creditApplied > 0 && [isAds(r) ? "Credit" + (r.creditFrom ? ` (${r.creditFrom})` : "") : "Test edit credit", <span key="c" className="text-emerald-700 tabular-nums">−{formatUsd(r.creditApplied)}</span>],
                             ["Total", <span key="t" className="font-semibold tabular-nums">{formatUsd(r.total)}</span>],
                             link && ["Payment link", <CopyValue key="l" value={link} label="Payment link" href={link} onCopy={onCopy} mono />],
                         ]}
@@ -454,9 +479,9 @@ function RequestDetail({ r, type, customerId, hasAccount, photo, busy, onAction,
                         <Rows
                             rows={[
                                 ["Title", r.testEdit.title || "Test edit"],
-                                ["Footage", <CopyValue key="f" value={r.testEdit.footageLink} label="Footage link" href={r.testEdit.footageLink} onCopy={onCopy} mono />],
+                                ["Footage", r.testEdit.footageLink ? <CopyValue key="f" value={r.testEdit.footageLink} label="Footage link" href={r.testEdit.footageLink} onCopy={onCopy} mono /> : <span key="n" className="text-stone-400">Not sent yet</span>],
                                 r.testEdit.referenceLink && ["Reference", <CopyValue key="rl" value={r.testEdit.referenceLink} label="Reference link" href={r.testEdit.referenceLink} onCopy={onCopy} mono />],
-                                ["Brief", <span key="b" className="whitespace-pre-line break-words">{r.testEdit.brief}</span>],
+                                ["Brief", r.testEdit.brief ? <span key="b" className="whitespace-pre-line break-words">{r.testEdit.brief}</span> : <span key="n" className="text-stone-400">Not sent yet</span>],
                             ]}
                         />
                     </Block>
@@ -649,7 +674,9 @@ export default function PaymentRequestsInbox() {
                     : { title: `Status updated`, message: `${fullName(r)}'s request is now “${label}”.` };
         // Paid first orders from customers who already have a login get their confirmation automatically
         await save(r, { status }, (res) =>
-            res?.confirmation?.existing
+            res?.waiting === "account"
+                ? { title: "Payment received", message: "Marked as Paid. The video starts once the customer signs up with this email." }
+                : res?.confirmation?.existing
                 ? res.confirmation.emailed
                     ? { title: "Payment received", message: "The customer already had a login, so their order confirmation was emailed." }
                     : res.confirmation.failed

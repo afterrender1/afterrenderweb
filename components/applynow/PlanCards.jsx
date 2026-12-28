@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CALENDLY_URL, btnGhost, btnPrimary } from "@/components/home/ui";
+import { trackInitiateCheckout } from "@/app/lib/metaPixel";
 import { PLANS } from "./data";
 
-// Display-only plan cards (see data.js). Buttons go to the live plans page or a call for now.
+// Plan cards: packs and monthly go to checkout (prices are set again on the server), Dedicated books a call.
 function PlanCard({ plan }) {
   const modeIds = Object.keys(plan.modes);
   const [mode, setMode] = useState("monthly");
@@ -64,7 +65,7 @@ function PlanCard({ plan }) {
           {m.cta}
         </a>
       ) : (
-        <Link href="/pricing" className={btn}>
+        <Link href={m.href} onClick={trackInitiateCheckout} className={btn}>
           {m.cta}
         </Link>
       )}

@@ -32,6 +32,7 @@ export function testStage(t) {
     if (o.status === "new" || o.status === "link_sent") return "payment";
     if (o.refund?.status === "refunded") return "refunded";
     if (o.refund?.status === "requested") return "refund_requested";
+    if (!v && o.needsDetails) return "details";
     if (!v) return "setup";
     if (v.status === "review") return "review";
     if (v.status === "changes") return "revision";
@@ -57,6 +58,7 @@ async function post(url, body) {
 const CARD_TEXT = {
     payment: ["Your $15 test edit is waiting for payment", "We email you a secure payment link. Editing starts as soon as it's paid."],
     setup: ["Payment received", "Your test edit is being set up with an editor."],
+    details: ["Send your clip to start", "Your $15 is paid. Add your clip and a short brief, and your 24 hours start."],
     editing: ["Your test edit is being edited", "You'll get an email when it's ready to review."],
     revision: ["Your revision is being made", "Your editor is working on the change you asked for."],
     review: ["Your test edit is ready", "Watch it, then approve it or ask for your 1 revision."],
@@ -246,7 +248,7 @@ function StartModal({ view, onView, onClose, price, eligible, credit, prices, of
 /* ---------- Page ---------- */
 
 const STEPS = ["Sign up", "Test edit $15", "Review", "Choose plan"];
-const STEP_OF = { offer: 1, payment: 1, setup: 1, editing: 1, revision: 2, review: 2, approved: 3, refund_requested: 4, refunded: 4 };
+const STEP_OF = { offer: 1, payment: 1, details: 1, setup: 1, editing: 1, revision: 2, review: 2, approved: 3, refund_requested: 4, refunded: 4 };
 
 function Steps({ current }) {
     return (
@@ -278,10 +280,12 @@ function Steps({ current }) {
 
 const Card = ({ children, className = "" }) => <section className={`rounded-xl border border-gray-200 bg-white ${className}`}>{children}</section>;
 
-// Step 2: the brief and the order summary
-function OrderForm({ price, onDone }) {
+// Step 2: the brief and the order summary. With `details` (an order placed from the ads page box without them):
+// only the clip and brief for that order; no phone, nothing new is ordered.
+function OrderForm({ price, onDone, details = null }) {
     const toast = useToast();
-    const [form, setForm] = useState({ footageLink: "", brief: "", referenceLink: "", title: "", phone: "" });
+    const [form, setForm] = useState({ footageLink: details?.footageLink || "", brief: "", referenceLink: "", title: "", phone: "" });
+    const paid = details?.status === "paid";
     const [errors, setErrors] = useState({});
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
@@ -293,16 +297,16 @@ function OrderForm({ price, onDone }) {
         if (!isLink(form.footageLink)) next.footageLink = "Paste a full link to your clip (Google Drive, Dropbox…).";
         if (!form.brief.trim()) next.brief = "Tell us what the edit should do.";
         if (form.referenceLink.trim() && !isLink(form.referenceLink)) next.referenceLink = "Paste a full link, starting with https://";
-        if (form.phone.replace(/\D/g, "").length < 7) next.phone = "Enter a valid phone number.";
+        if (!details && form.phone.replace(/\D/g, "").length < 7) next.phone = "Enter a valid phone number.";
         setErrors(next);
         setError("");
         if (Object.keys(next).length) return;
         setLoading(true);
         try {
-            const data = await post(KEYS.testEdit, { action: "order", ...form });
+            const data = await post(KEYS.testEdit, details ? { action: "details", ...form } : { action: "order", ...form });
             if (!data) return;
             await onDone(data);
-            toast.success("Order sent. We'll email you the payment link.");
+            toast.success(details ? (paid ? "Got it. Your 24 hours start now." : "Saved. We start as soon as it's paid.") : "Order sent. We'll email you the payment link.");
         } catch (err) {
             setError(err.message);
         } finally {
@@ -336,13 +340,15 @@ function OrderForm({ price, onDone }) {
                     <Field id="te-reference" label="Reference video you like (optional)" error={errors.referenceLink}>
                         <TextInput id="te-reference" type="url" inputMode="url" value={form.referenceLink} onChange={set("referenceLink")} placeholder="https://" error={errors.referenceLink} disabled={loading} />
                     </Field>
-                    <div className="grid gap-5 sm:grid-cols-2">
+                    <div className={`grid gap-5 ${details ? "" : "sm:grid-cols-2"}`}>
                         <Field id="te-title" label="Title (optional)">
                             <TextInput id="te-title" value={form.title} onChange={set("title")} maxLength={TITLE_MAX} placeholder="Coaching offer reel" autoComplete="off" disabled={loading} />
                         </Field>
-                        <Field id="te-phone" label="Phone number" error={errors.phone} hint="For your invoice, in case we need to reach you.">
-                            <TextInput id="te-phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} placeholder="+1 555 123 4567" error={errors.phone} disabled={loading} />
-                        </Field>
+                        {!details && (
+                            <Field id="te-phone" label="Phone number" error={errors.phone} hint="For your invoice, in case we need to reach you.">
+                                <TextInput id="te-phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} placeholder="+1 555 123 4567" error={errors.phone} disabled={loading} />
+                            </Field>
+                        )}
                     </div>
                 </div>
             </Card>
@@ -354,8 +360,8 @@ function OrderForm({ price, onDone }) {
                     <span className="tabular-nums text-gray-950">{formatUsd(price)}</span>
                 </div>
                 <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-gray-100 pt-3">
-                    <span className="text-[17px] font-bold text-gray-950">Today</span>
-                    <span className="text-[20px] font-bold tabular-nums text-gray-950">{formatUsd(price)}</span>
+                    <span className="text-[17px] font-bold text-gray-950">{details ? (paid ? "Paid" : "Due") : "Today"}</span>
+                    <span className={`text-[20px] font-bold tabular-nums ${paid ? "text-emerald-700" : "text-gray-950"}`}>{formatUsd(details?.total ?? price)}</span>
                 </div>
                 {error && (
                     <div className="mt-4">
@@ -364,12 +370,14 @@ function OrderForm({ price, onDone }) {
                 )}
                 <button type="submit" disabled={loading} className={`${primaryCls} mt-4 w-full !h-12 !text-[15px]`}>
                     {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                    {loading ? "Sending…" : `Pay ${formatUsd(price)} and send clip`}
+                    {loading ? "Sending…" : details ? (paid ? "Start my video" : "Save my clip") : `Pay ${formatUsd(price)} and send clip`}
                 </button>
                 <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-gray-700">
-                    Delivered within 24 hours of payment · 1 revision included · the {formatUsd(price)} comes off your first plan
+                    {details
+                        ? "Delivered within 24 hours of payment and your clip · 1 revision included"
+                        : `Delivered within 24 hours of payment · 1 revision included · the ${formatUsd(price)} comes off your first plan`}
                 </p>
-                <p className="mt-3 text-[12px] leading-relaxed text-gray-500">No payment now: we email you a secure payment link. One test edit per client.</p>
+                {!details && <p className="mt-3 text-[12px] leading-relaxed text-gray-500">No payment now: we email you a secure payment link. One test edit per client.</p>}
             </Card>
         </form>
     );
@@ -764,7 +772,14 @@ export default function TestEditView() {
 
     let body;
     if (stage === "offer") body = <OrderForm price={t.price} onDone={refresh} />;
-    else if (stage === "payment") body = <PaymentStep order={t.order} onChanged={refresh} />;
+    else if (stage === "payment")
+        body = (
+            <>
+                <PaymentStep order={t.order} onChanged={refresh} />
+                {t.order.needsDetails && <OrderForm price={t.price} details={t.order} onDone={refresh} />}
+            </>
+        );
+    else if (stage === "details") body = <OrderForm price={t.price} details={t.order} onDone={refresh} />;
     else if (stage === "review") body = <ReviewStep t={t} onChanged={() => refresh()} />;
     else if (stage === "editing" || stage === "setup")
         body = (

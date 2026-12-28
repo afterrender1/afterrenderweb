@@ -8,9 +8,9 @@ import PaymentRequest from "@/app/models/PaymentRequest";
 import Subscription from "@/app/models/Subscription";
 import EditItem from "@/app/models/EditItem";
 import { renewalCatalog, syncBilling } from "@/app/lib/billing";
-import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
+import { packageVideos } from "@/app/lib/videoPlans";
+import { ADS_SOURCE, isAdsItemId } from "@/app/lib/adsPlans";
 
-const PACKAGE_VIDEOS = Object.fromEntries(ON_DEMAND_PACKAGES.map((p) => [p.id, p.videos]));
 const plain = (doc) => ({ ...doc, _id: String(doc._id) });
 const ownedBy = (userId, email) => ({ $or: [{ userId }, { email }] });
 
@@ -32,7 +32,7 @@ export const getBilling = cache(async (userId, email) => {
         Subscription.find(ownedBy(userId, email)).sort({ startedAt: -1 }).lean(),
         PaymentRequest.find(ownedBy(userId, email))
             .sort({ createdAt: -1 })
-            .select("invoiceNumber kind renewsSubscriptionId itemId itemName itemType periodLabel billingCycle unitPrice months total status paidAt createdAt paymentLink videosDelivered")
+            .select("invoiceNumber kind renewsSubscriptionId itemId itemName itemType source periodLabel billingCycle unitPrice months total status paidAt createdAt paymentLink videosDelivered")
             .lean(),
     ]);
 
@@ -45,9 +45,11 @@ export const getBilling = cache(async (userId, email) => {
         invoices,
         packages: invoices
             .filter((r) => r.itemType === "package" && r.status === "paid")
-            .map((r) => ({ ...r, videos: PACKAGE_VIDEOS[r.itemId] || 0 })),
+            .map((r) => ({ ...r, videos: packageVideos(r.itemId) })),
         // First orders that aren't paid yet (renewals show with their subscription instead)
         pendingOrders: invoices.filter((r) => r.kind !== "renewal" && (r.status === "new" || r.status === "link_sent")),
+        // "ads" once the customer has ordered from the ads page: the dashboard then offers that page's plans
+        family: invoices.some((r) => r.source === ADS_SOURCE || isAdsItemId(r.itemId)) || subscriptions.some((s) => isAdsItemId(s.planId)) ? ADS_SOURCE : "site",
     };
 });
 

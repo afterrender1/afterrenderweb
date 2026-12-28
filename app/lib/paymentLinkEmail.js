@@ -2,6 +2,7 @@
 // Pure (no Node or DB imports): the server sends it and the admin modal previews the exact same HTML.
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { CONTACT, SITE_URL } from "@/app/lib/seo";
+import { creditLabel } from "@/app/lib/adsPlans";
 
 const escapeHtml = (value) =>
     String(value ?? "")
@@ -32,7 +33,7 @@ const orderLines = (r) => {
         lines.push(["Monthly price", `${formatUsd(r.unitPrice)}/mo`]);
         if (r.months > 1) lines.push(["Calculation", `${formatUsd(r.unitPrice)} × ${r.months} months`]);
     }
-    if (r.creditApplied > 0) lines.push(["Test edit credit", `−${formatUsd(r.creditApplied)}`]);
+    if (r.creditApplied > 0) lines.push([creditLabel(r), `−${formatUsd(r.creditApplied)}`]);
     return lines;
 };
 

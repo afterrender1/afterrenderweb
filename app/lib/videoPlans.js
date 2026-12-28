@@ -1,5 +1,8 @@
 // What each plan lets a customer request, and the default due dates. Pure (no DB), shared by the
 // server and the dashboard. Delivery times follow the plans on /pricing (the slower end of each range).
+// The ads page plans (Standard, Premium, Dedicated Editor and their packs) come from app/lib/adsPlans.js.
+import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
+import { ADS_PACKS, ADS_TIERS, adsPlanId } from "@/app/lib/adsPlans";
 
 export const FORMATS = [
     { id: "short", label: "Short-form", hint: "Reels, TikTok, Shorts" },
@@ -18,6 +21,7 @@ const PLAN_RULES = {
     basic: { rank: 1, due: { short: DAY, long: 3 * DAY } },
     plus: { rank: 2, due: { short: DAY, long: 3 * DAY, wedding: 10 * DAY } },
     ultra: { rank: 3, due: { short: 12 * HOUR, long: DAY, wedding: 5 * DAY } },
+    ...Object.fromEntries(ADS_TIERS.map((t) => [adsPlanId(t.id), { rank: t.rank, due: Object.fromEntries(t.formats.map((f) => [f, t.due[f]])) }])),
 };
 
 // On Demand packages: the one format each covers
@@ -28,7 +32,12 @@ const PACKAGE_RULES = {
     realEstate10: { format: "realEstate", due: 2 * DAY },
     youtube2: { format: "long", due: 5 * DAY },
     youtube4: { format: "long", due: 5 * DAY },
+    ...Object.fromEntries(ADS_PACKS.map((p) => [p.id, { format: p.format, due: p.due }])),
 };
+
+// How many videos a pre-paid package includes (On Demand packs and the ads page packs). 0 = not a package.
+const PACKAGE_VIDEOS = Object.fromEntries([...ON_DEMAND_PACKAGES, ...ADS_PACKS].map((p) => [p.id, p.videos]));
+export const packageVideos = (itemId) => PACKAGE_VIDEOS[itemId] || 0;
 
 export const MAX_VIDEOS_PER_REQUEST = 10;
 // Safety cap on unfinished videos per customer (requests stay unlimited; this only stops runaway submissions)

@@ -26,12 +26,13 @@ const AccessEmailSchema = new mongoose.Schema(
     { _id: false }
 );
 
-// $15 test edit: what the client asked for (the video is created from this once the order is paid)
+// $15 test edit: what the client asked for (the video is created from this once the order is paid and both the
+// clip and the brief are in). Orders from the ads page box may come without them: the dashboard asks for them.
 const TestEditSchema = new mongoose.Schema(
     {
         title: { type: String, default: "", trim: true },
-        footageLink: { type: String, required: true, trim: true },
-        brief: { type: String, required: true, trim: true },
+        footageLink: { type: String, default: "", trim: true },
+        brief: { type: String, default: "", trim: true },
         referenceLink: { type: String, default: "", trim: true },
     },
     { _id: false }
@@ -102,6 +103,11 @@ const PaymentRequestSchema = new mongoose.Schema(
         checkoutKey: { type: String, default: undefined },
         // Test edit credit taken off `total` (first plan or package after an approved test edit)
         creditApplied: { type: Number, default: 0, min: 0 },
+        // Invoice number of the purchase that credit came from (ads page plans: the $15 video or a pack)
+        creditFrom: { type: String, default: undefined },
+        // "ads" = Standard / Premium / Dedicated Editor from the ads landing page. Set by the server from the plan, never
+        // from the browser. Missing on everything else.
+        source: { type: String, enum: ["ads"], default: undefined },
         // $15 test edit only: the brief, the video made once it's paid, and a refund if the client asked for one
         testEdit: { type: TestEditSchema, default: undefined },
         videoId: { type: mongoose.Schema.Types.ObjectId, default: null },

@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCustomerSession } from "@/app/lib/auth";
 import { getBilling, getRenewalCatalog } from "@/app/lib/customer";
+import { ADS_SOURCE, ADS_TIERS, adsPlanId, resolveAdsItem } from "@/app/lib/adsPlans";
+import { subscriptionState } from "@/app/lib/subscriptions";
+import { creditFor } from "@/app/lib/testEdits";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +19,13 @@ export async function GET(req) {
         const { user } = session;
         const billing = await getBilling(user.id, user.email);
         const catalog = billing.subscriptions.length ? await getRenewalCatalog() : [];
+        // Ads-page customers without a plan: the credit each monthly plan would get at checkout (same server rule)
+        let adsCredits = null;
+        const live = billing.subscriptions.some((s) => ["active", "cancel_scheduled", "renewal_due"].includes(subscriptionState(s).key));
+        if (billing.family === ADS_SOURCE && !live) {
+            const amounts = await Promise.all(ADS_TIERS.map((t) => creditFor({ id: user.id, email: user.email }, resolveAdsItem({ plan: adsPlanId(t.id), period: "monthly" })).then((c) => c.amount || 0)));
+            adsCredits = Object.fromEntries(ADS_TIERS.map((t, i) => [t.id, amounts[i]]));
+        }
 
         const subscriptions = billing.subscriptions.map((s) => ({
             _id: s._id,
@@ -38,7 +48,7 @@ export async function GET(req) {
         }));
 
         return NextResponse.json(
-            { success: true, subscriptions, invoices: billing.invoices, packages: billing.packages, pendingOrders: billing.pendingOrders, catalog },
+            { success: true, subscriptions, invoices: billing.invoices, packages: billing.packages, pendingOrders: billing.pendingOrders, catalog, family: billing.family, adsCredits },
             { headers: noStore }
         );
     } catch (err) {

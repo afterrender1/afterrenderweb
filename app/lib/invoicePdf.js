@@ -3,6 +3,7 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { CONTACT } from "@/app/lib/seo";
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { formatDay } from "@/app/lib/subscriptions";
+import { creditLabel, isAdsItemId } from "@/app/lib/adsPlans";
 
 const STATUS_TEXT = { new: "Unpaid", link_sent: "Unpaid", paid: "Paid", cancelled: "Cancelled" };
 
@@ -98,7 +99,9 @@ export async function buildInvoicePdf(request) {
         ? `${requestBillingText(request)} (${qty} month${qty === 1 ? "" : "s"})`
         : request.itemType === "test"
           ? "One short-form test edit with 1 revision, one-time"
-          : "On Demand package, one-time";
+          : request.source === "ads" || isAdsItemId(request.itemId)
+            ? "Video pack, one-time"
+            : "On Demand package, one-time";
     text(lineNote, left, y, { size: 9, color: muted });
     if (isSub && request.discountPercent > 0) {
         y -= 12;
@@ -113,7 +116,7 @@ export async function buildInvoicePdf(request) {
         text("Subtotal", 450, y, { size: 10, color: muted, align: "right" });
         text(formatUsd(lineTotal), right, y, { size: 10, align: "right" });
         y -= 16;
-        text("Test edit credit", 450, y, { size: 10, color: muted, align: "right" });
+        text(creditLabel(request), 450, y, { size: 10, color: muted, align: "right" });
         text(`-${formatUsd(credit)}`, right, y, { size: 10, align: "right" });
         y -= 18;
     }

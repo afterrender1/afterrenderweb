@@ -1,5 +1,5 @@
 import { getCustomerSession } from "@/app/lib/auth";
-import { cancelTestEditOrder, createTestEditOrder, getTestEdit } from "@/app/lib/testEdits";
+import { cancelTestEditOrder, createTestEditOrder, getTestEdit, saveTestEditDetails } from "@/app/lib/testEdits";
 import { json, fail, readJson, videoError } from "@/app/lib/videoApi";
 
 export const dynamic = "force-dynamic";
@@ -17,13 +17,15 @@ export async function GET(req) {
     }
 }
 
-// { action: "order", title?, footageLink, brief, referenceLink?, phone } or { action: "cancel" } (unpaid only)
+// { action: "order", title?, footageLink, brief, referenceLink?, phone }, { action: "details", title?, footageLink, brief,
+// referenceLink? } (an order from the ads page box that has no clip / brief yet) or { action: "cancel" } (unpaid only)
 export async function POST(req) {
     const session = await getCustomerSession(req.headers);
     if (!session) return unauthorized();
     try {
         const body = await readJson(req);
         if (body.action === "order") await createTestEditOrder(session.user, body);
+        else if (body.action === "details") await saveTestEditDetails(session.user, body);
         else if (body.action === "cancel") await cancelTestEditOrder(session.user);
         else return fail(400, "Unknown action.");
         return json({ testEdit: await getTestEdit(session.user) }, body.action === "order" ? 201 : 200);

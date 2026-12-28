@@ -9,12 +9,7 @@ import { KEYS, useCatalog } from "./hooks";
 import SendPaymentLinkModal from "./SendPaymentLinkModal";
 import { formatUsd } from "@/app/lib/checkout";
 import { formatDay } from "@/app/lib/subscriptions";
-
-const PERIODS = [
-    { id: "monthly", label: "Monthly" },
-    { id: "quarterly", label: "Quarterly" },
-    { id: "semiAnnual", label: "Semi-Annual" },
-];
+import { catalogFor } from "@/app/lib/adsPlans";
 
 // Refetch every list a subscription change can affect
 export function useRefreshBilling() {
@@ -41,22 +36,25 @@ const Segmented = ({ options, value, onChange, label }) => (
     </div>
 );
 
-// Plan + billing period at today's website price
+// Plan + billing period at today's price, from the subscription's own plan set (website or ads page)
 function PlanPicker({ planId, periodId, onChange }) {
     const { data, isLoading } = useCatalog();
-    const catalog = data?.catalog || [];
+    const catalog = catalogFor(data?.catalog, planId);
     const plans = [...new Map(catalog.map((c) => [c.planId, { id: c.planId, label: c.planName.replace(/ Plan$/, "") }])).values()];
+    const periods = catalog.filter((c) => c.planId === planId).map((c) => ({ id: c.periodId, label: c.periodLabel }));
+    // Switching to a plan without the current period picks its first one
+    const pickPlan = (id) => onChange({ planId: id, periodId: catalog.some((c) => c.planId === id && c.periodId === periodId) ? periodId : catalog.find((c) => c.planId === id)?.periodId });
     const choice = catalog.find((c) => c.planId === planId && c.periodId === periodId);
     if (isLoading) return <p className="text-sm text-stone-500">Loading prices…</p>;
     return (
         <div className="space-y-3">
             <div>
                 <p className={labelClass}>Plan</p>
-                <Segmented options={plans} value={planId} onChange={(id) => onChange({ planId: id, periodId })} label="Plan" />
+                <Segmented options={plans} value={planId} onChange={pickPlan} label="Plan" />
             </div>
             <div>
                 <p className={labelClass}>Billing</p>
-                <Segmented options={PERIODS} value={periodId} onChange={(id) => onChange({ planId, periodId: id })} label="Billing period" />
+                <Segmented options={periods} value={periodId} onChange={(id) => onChange({ planId, periodId: id })} label="Billing period" />
             </div>
             {choice && (
                 <p className="flex items-baseline justify-between rounded-md bg-stone-50 border border-stone-200 px-3 py-2 text-sm">

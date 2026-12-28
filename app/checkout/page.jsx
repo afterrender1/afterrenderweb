@@ -8,7 +8,7 @@ import { getSession } from "@/app/lib/session";
 import { isCustomerUser } from "@/app/lib/auth";
 import { getCheckoutAccount, findCheckoutConflict } from "@/app/lib/checkoutAccount";
 import { resolveCheckoutItem } from "@/app/lib/checkout";
-import { testCreditFor } from "@/app/lib/testEdits";
+import { creditFor } from "@/app/lib/testEdits";
 
 // Private step of the funnel: never indexed
 export const metadata = pageMetadata({
@@ -31,14 +31,16 @@ export default async function CheckoutPage({ searchParams }) {
     // Signed-in customers: their details are filled in and locked, and a plan they already have can't be ordered twice
     let account = null;
     let conflict = null;
-    // $15 off the first plan or package after an approved test edit
+    // Credit off this order: an approved $15 test edit, or (ads page plans) the $15 video / a pack paid in the last 14 days
     let credit = 0;
+    let creditLabel = "";
     // (the admin and editor accounts check out like a guest; they have no customer details)
     if (session && isCustomerUser(session.user)) {
         try {
             account = await getCheckoutAccount(session);
-            conflict = await findCheckoutConflict({ email: account.email, userId: account.userId }, resolveCheckoutItem({ plan }));
-            credit = await testCreditFor({ id: account.userId, email: account.email });
+            const item = resolveCheckoutItem({ plan, period: first(params?.period) });
+            conflict = await findCheckoutConflict({ email: account.email, userId: account.userId }, item);
+            ({ amount: credit, label: creditLabel } = await creditFor({ id: account.userId, email: account.email }, item));
         } catch (err) {
             console.error("Checkout: failed to load the signed-in account:", err);
         }
@@ -59,6 +61,7 @@ export default async function CheckoutPage({ searchParams }) {
                 account={account}
                 conflict={conflict}
                 credit={credit}
+                creditLabel={creditLabel}
             />
             </div>
         </main>

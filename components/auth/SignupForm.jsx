@@ -25,10 +25,11 @@ const loginLink = (
     </Link>
 );
 
-export default function SignupForm({ googleEnabled = false }) {
+// initialEmail: from /signup?email= (the link in the "create your login" email). Only fills the field: the code step still verifies it.
+export default function SignupForm({ googleEnabled = false, initialEmail = "" }) {
     const router = useRouter();
     const [step, setStep] = useState("email"); // email → code → password
-    const [email, setEmail] = useState("");
+    const [email, setEmail] = useState(initialEmail);
     const [code, setCode] = useState("");
     const [name, setName] = useState("");
     const [password, setPassword] = useState("");

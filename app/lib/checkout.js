@@ -1,6 +1,7 @@
 // Checkout: what the customer is buying and validation of their details.
 // Shared by the checkout page (browser), /api/checkout (server) and the admin inbox. Pure, no DB imports.
 import { BILLING_PERIODS, ON_DEMAND_PACKAGES, PLAN_TIERS, withPricingDefaults } from "@/app/lib/pricingPlans";
+import { resolveAdsItem } from "@/app/lib/adsPlans";
 
 export const PERIOD_MONTHS = { monthly: 1, quarterly: 3, semiAnnual: 6 };
 
@@ -27,7 +28,10 @@ const clampDiscount = (value) => {
 
 // URL params + live pricing (admin → Events) → the item being bought. null = unknown plan.
 // Subscriptions use the same discounted monthly price as the plan cards; packages are never discounted.
+// The ads page plans (app/lib/adsPlans.js) have their own fixed prices: the Event price and discount never apply.
 export function resolveCheckoutItem({ plan, period } = {}, { prices = null, discountPercent = 0 } = {}) {
+    const ads = resolveAdsItem({ plan, period });
+    if (ads) return ads;
     const pricing = withPricingDefaults(prices);
 
     const tier = PLAN_TIERS.find((t) => t.id === plan);
@@ -49,6 +53,7 @@ export function resolveCheckoutItem({ plan, period } = {}, { prices = null, disc
             discountPercent: discount,
             unitPrice,
             total: unitPrice * months,
+            periods: BILLING_PERIODS.map((p) => p.id),
         };
     }
 

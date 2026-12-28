@@ -177,6 +177,16 @@ function Details({ v }) {
                     </ExtLink>
                 ))}
             </div>
+            {v.scope && (
+                <div>
+                    <p className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-gray-400">Plan · {v.scope.tier}</p>
+                    <ul className="list-disc space-y-0.5 pl-4 text-gray-800">
+                        {v.scope.notes.map((n) => (
+                            <li key={n}>{n}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
             {v.brief && (
                 <div>
                     <p className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-gray-400">Brief</p>

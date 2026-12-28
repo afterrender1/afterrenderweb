@@ -9,6 +9,7 @@ import { getActiveEvent } from "@/app/lib/heroEvents";
 import { resolveCheckoutItem } from "@/app/lib/checkout";
 import { addDays, firstPeriod, formatDay, pendingChangeFor, pendingChangeKey, renewalPeriod, samePlan, subscriptionSnapshot } from "@/app/lib/subscriptions";
 import { BILLING_PERIODS, PLAN_TIERS } from "@/app/lib/pricingPlans";
+import { ADS_SOURCE, adsRenewalCatalog, adsTierOf, planFamily } from "@/app/lib/adsPlans";
 import { sendMail, teamInbox } from "@/app/lib/mailer";
 import { buildRenewedEmail, buildRenewalRequestEmail } from "@/app/lib/subscriptionEmails";
 import { appOrigin, loginUrl } from "@/app/lib/appUrl";
@@ -113,16 +114,23 @@ async function livePricing() {
     return { prices: event?.prices || null, discountPercent: event?.offer?.discountPercent || 0 };
 }
 
-// Every plan × period at today's website price (used by the renewal pickers)
+// Every plan × period at today's price (used by the renewal pickers). family says which set a plan
+// belongs to: "site" (/pricing) or "ads" (the ads page). A subscription only renews or changes within its family.
 export async function renewalCatalog() {
     const opts = await livePricing();
-    return PLAN_TIERS.flatMap((tier) =>
+    const site = PLAN_TIERS.flatMap((tier) =>
         BILLING_PERIODS.map((period) => {
             const item = resolveCheckoutItem({ plan: tier.id, period: period.id }, opts);
-            return { planId: tier.id, planName: item.name, periodId: period.id, periodLabel: item.periodLabel, unitPrice: item.unitPrice, total: item.total, months: item.months };
+            return { planId: tier.id, planName: item.name, periodId: period.id, periodLabel: item.periodLabel, unitPrice: item.unitPrice, total: item.total, months: item.months, family: "site" };
         })
     );
+    return [...site, ...adsRenewalCatalog()];
 }
+
+// A renewal or plan change has to stay in the subscription's own plan family
+const assertSameFamily = (sub, item) => {
+    if (planFamily(item.id) !== planFamily(sub.planId)) throw new BillingError("Choose a plan from this subscription's own plans");
+};
 
 /* ---------- Paid → subscription ---------- */
 
@@ -291,6 +299,9 @@ export async function createRenewalRequest(subscriptionId, { planId, periodId },
     const target = sub.pendingChange || sub;
     const item = resolveCheckoutItem({ plan: planId || target.planId, period: periodId || target.periodId }, await livePricing());
     if (!item || item.type !== "subscription") throw new BillingError("Choose a valid plan and billing period");
+    assertSameFamily(sub, item);
+    // Call-only plans (Dedicated) are sold by the team: a customer can renew one, not switch to it
+    if (source !== "admin" && adsTierOf(item.id)?.call && item.id !== sub.planId) throw new BillingError("Book a call to move to this plan");
 
     // Contact details from the latest order on this subscription
     const base = await PaymentRequest.findOne({ _id: { $in: sub.requestIds } }).sort({ createdAt: -1 }).lean();
@@ -318,6 +329,7 @@ export async function createRenewalRequest(subscriptionId, { planId, periodId },
             total: item.total,
             kind: "renewal",
             renewsSubscriptionId: sub._id,
+            ...(item.source === ADS_SOURCE ? { source: ADS_SOURCE } : {}),
             invoiceNumber: await nextInvoiceNumber(),
             // Requests the admin creates are already "seen"
             read: source === "admin",
@@ -384,6 +396,7 @@ export async function adminSubscriptionAction(subscriptionId, body) {
         case "change": {
             const item = resolveCheckoutItem({ plan: body.planId, period: body.periodId }, await livePricing());
             if (!item || item.type !== "subscription") throw new BillingError("Choose a valid plan and billing period");
+            assertSameFamily(sub, item);
             // Only the upcoming plan changes: the current plan, price and end date stay what was paid for.
             // It takes effect when the next renewal is paid. Choosing the current plan removes a planned change.
             const pending = pendingChangeFor(sub, { planId: item.id, planName: item.name, periodId: item.periodId, periodLabel: item.periodLabel, months: item.months, unitPrice: item.unitPrice });

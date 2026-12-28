@@ -2,7 +2,7 @@
 // (player, shorts, before/after, plans, start form) are their own client components.
 import Link from "next/link";
 import HomeNav from "@/components/home/HomeNav";
-import StartLink from "@/components/home/StartLink";
+import BoxLink from "./BoxLink";
 import { Container, Heading, Spark, btnGhost, btnPrimary } from "@/components/home/ui";
 import { TEST_EDIT } from "@/app/lib/testEdit";
 import ReelPlayer from "./ReelPlayer";
@@ -34,10 +34,10 @@ const price = `$${TEST_EDIT.price}`;
 function CtaButtons({ className = "" }) {
   return (
     <div className={`flex flex-col gap-2.5 sm:flex-row sm:items-center ${className}`}>
-      <StartLink className={`${btnPrimary} sm:!px-[26px]`}>
+      <BoxLink className={`${btnPrimary} sm:!px-[26px]`}>
         Get my {price} video
         <Spark />
-      </StartLink>
+      </BoxLink>
       <CallButton className={`${btnGhost} sm:!px-[26px]`}>Book my free strategy call</CallButton>
     </div>
   );
@@ -178,7 +178,7 @@ export function Offer() {
               <p className="text-[96px] font-extralight leading-[0.9] tracking-[-0.06em] sm:text-[120px]">{price}</p>
               <p className="pb-2 text-right text-[17px] text-white/90 sm:text-[19px]">one video, one time</p>
             </div>
-            <StartLink className={`${btnPrimary} mt-8 h-[56px] w-full`}>Get my {price} video</StartLink>
+            <BoxLink className={`${btnPrimary} mt-8 h-[56px] w-full`}>Get my {price} video</BoxLink>
             <p className="mt-5 text-[14.5px] text-white/70">Like it? The {price} comes off your first month. One per brand.</p>
           </div>
         </div>
@@ -241,7 +241,7 @@ export function Pains() {
             Editing Shouldn&apos;t Be The
             <br className="hidden sm:block" /> Reason You <strong>Stop Posting.</strong>
           </h2>
-          <StartLink className={`${btnPrimary} w-fit sm:!px-[26px] lg:mb-2`}>Get my {price} video</StartLink>
+          <BoxLink className={`${btnPrimary} w-fit sm:!px-[26px] lg:mb-2`}>Get my {price} video</BoxLink>
         </div>
         <ul className="ar-reveal mt-12 grid gap-x-9 gap-y-10 sm:grid-cols-2 lg:mt-[84px] lg:grid-cols-4">
           {PAINS.map(({ title, text }) => (

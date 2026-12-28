@@ -6,12 +6,11 @@ import Subscription from "@/app/models/Subscription";
 import PaymentRequest from "@/app/models/PaymentRequest";
 import { syncBilling } from "@/app/lib/billing";
 import { subscriptionState } from "@/app/lib/subscriptions";
-import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
+import { packageVideos } from "@/app/lib/videoPlans";
 import { autoDeliver, adminVideo, currentFilter } from "@/app/lib/videos";
 import { listEditors } from "@/app/lib/editors";
 
 const DAY_MS = 24 * 3600 * 1000;
-const PACKAGE_VIDEOS = Object.fromEntries(ON_DEMAND_PACKAGES.map((p) => [p.id, p.videos]));
 const WORKING = ["queued", "editing", "changes"];
 
 // The board: every open video, delivered ones from the last 14 days and cancelled ones from the last 30
@@ -56,7 +55,7 @@ export async function getProductionOverview(now = new Date()) {
     // Active clients: a live subscription, or a package with videos left
     const clientKey = (d) => d.userId || d.email;
     const clients = new Set(live.map(clientKey));
-    packages.filter((p) => (p.videosDelivered || 0) < (PACKAGE_VIDEOS[p.itemId] || 0)).forEach((p) => clients.add(clientKey(p)));
+    packages.filter((p) => (p.videosDelivered || 0) < packageVideos(p.itemId)).forEach((p) => clients.add(clientKey(p)));
 
     const [counts] = await VideoRequest.aggregate([
         { $match: { status: { $in: OPEN_VIDEO_STATUSES } } },

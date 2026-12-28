@@ -12,7 +12,6 @@ import PaymentRequest from "@/app/models/PaymentRequest";
 import Subscription from "@/app/models/Subscription";
 import Onboarding from "@/app/models/Onboarding";
 import { syncBilling } from "@/app/lib/billing";
-import { ON_DEMAND_PACKAGES } from "@/app/lib/pricingPlans";
 import { subscriptionState, easternParts } from "@/app/lib/subscriptions";
 import { sendMail, teamInbox } from "@/app/lib/mailer";
 import { appOrigin } from "@/app/lib/appUrl";
@@ -25,14 +24,15 @@ import {
     defaultDueAt,
     formatLabel,
     packageFormat,
+    packageVideos,
     planFormats,
     planRank,
 } from "@/app/lib/videoPlans";
 import * as mails from "@/app/lib/videoEmails";
+import { adsScopeFor } from "@/app/lib/adsPlans";
 import { REFUND_DETAILS_MAX, REFUND_METHOD_IDS, REFUND_REASON_MAX, TEST_EDIT, refundMethodLabel } from "@/app/lib/testEdit";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PACKAGE_VIDEOS = Object.fromEntries(ON_DEMAND_PACKAGES.map((p) => [p.id, p.videos]));
 
 export class VideoError extends Error {
     constructor(status, message) {
@@ -151,7 +151,7 @@ export async function getClientAccess(user, now = new Date()) {
         .sort((a, b) => b.rank - a.rank);
 
     const packageSources = packages.map((p) => {
-        const videos = PACKAGE_VIDEOS[p.itemId] || 0;
+        const videos = packageVideos(p.itemId);
         const delivered = p.videosDelivered || 0;
         const open = openByPackage.get(String(p._id)) || 0;
         const format = packageFormat(p.itemId);
@@ -210,7 +210,8 @@ const baseVideo = (v) => ({
 export const clientVideo = (v) => ({ ...baseVideo(v), editorName: v.editorName || "", planName: v.planRef?.name || "" });
 
 // Editor: the customer's name and email only (no billing). `canUndo` = the last delivery can still be taken back.
-export const editorVideo = (v) => ({ ...baseVideo(v), clientName: v.clientName, clientEmail: v.clientEmail, canUndo: canUndoDelivery(v) });
+// scope: what an ads page plan includes (tier and limits, never prices), null for other plans.
+export const editorVideo = (v) => ({ ...baseVideo(v), clientName: v.clientName, clientEmail: v.clientEmail, canUndo: canUndoDelivery(v), scope: adsScopeFor(v.planRef?.planId) });
 
 // Admin: everything, plus the plan and the editor
 export const adminVideo = (v) => ({
@@ -221,6 +222,7 @@ export const adminVideo = (v) => ({
     editorId: v.editorId,
     editorName: v.editorName,
     planRef: v.planRef,
+    scope: adsScopeFor(v.planRef?.planId),
     counted: v.counted,
     firstDeliveredAt: v.firstDeliveredAt,
     events: (v.events || []).slice(-30),

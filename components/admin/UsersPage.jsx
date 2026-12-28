@@ -543,7 +543,7 @@ function OverviewTab({ u, now, onCopy, onTab }) {
                                 <div className="min-w-0">
                                     <p className="text-sm font-medium text-stone-900 truncate">{p.itemName}</p>
                                     <p className="text-xs text-stone-500 mt-0.5">
-                                        On Demand · {p.videosDelivered} of {p.videos} videos delivered
+                                        {p.source === "ads" ? "Video pack · Ads page" : "On Demand"} · {p.videosDelivered} of {p.videos} videos delivered
                                     </p>
                                 </div>
                                 <Chip dot={p.videosDelivered >= p.videos ? "bg-stone-400" : "bg-emerald-500"}>{p.videosDelivered >= p.videos ? "Complete" : "In progress"}</Chip>
