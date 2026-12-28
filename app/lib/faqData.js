@@ -156,31 +156,46 @@ export const UGC_FAQS = [
   },
 ];
 
-// /applynow FAQ
+// /apply-now-for-ultimate-editting FAQ ("Apply for Ultimate Editing")
 export const APPLY_FAQS = [
   {
-    question: "Is your video editing service truly unlimited?",
+    question: "What’s the catch with the $15 video?",
     answer:
-      "Absolutely! Submit as many editing requests as you need. Our dedicated team works through your queue one project at a time, with no hidden restrictions or surprise charges.",
+      "There isn’t one. It’s for new clients, one per brand, for a clip up to 60 seconds. Subscribe within 14 days and the $15 comes off your first month. If you don’t, you keep the video.",
   },
   {
-    question: "How quickly will I receive my videos?",
+    question: "Do I have to book a call?",
     answer:
-      "Our standard turnaround is 2–3 business days. Smaller edits are often delivered sooner, while priority plans include same-day delivery.",
+      "No. You can order the $15 video or start a plan without a meeting. If you’d rather talk it through first, book a free strategy call and we’ll plan your content with you.",
   },
   {
-    question: "Can you adapt to our brand's editing style?",
+    question: "Is it really unlimited?",
     answer:
-      "Of course! Whether you have an established visual identity or need a completely new style, our team can deliver everything from cinematic storytelling to engaging social media content and advanced visual effects.",
+      "Revisions are unlimited on every plan, so we keep working on an edit until it’s right. Each plan also shows roughly how many finished videos to expect a month, and you can send requests whenever you like.",
   },
   {
-    question: "Are there any file size or storage restrictions?",
+    question: "How fast will I get my videos?",
     answer:
-      "Not at all. You can share your footage and assets through your preferred cloud storage platform, including Google Drive, Dropbox, and others, without any file size restrictions from our side.",
+      "Usually within 24 to 72 hours. Premium delivers in 24 hours (48 for talking-head videos), Standard in 48 hours for shorts and 72 for long-form, and the $15 video comes back within 24 hours.",
   },
   {
-    question: "Why choose your service over freelancers or an in-house editor?",
+    question: "Who edits my videos?",
     answer:
-      "Get access to an entire dedicated editing team for less than the cost of hiring a single full-time editor. Enjoy greater productivity, consistent quality, and hassle-free collaboration without the overhead of recruitment and team management.",
+      "Our own editing team. You work with the same editor every time, who learns your brand style once, plus a backup so deadlines never depend on one person. Dedicated Editor adds a full-time editor and a project manager.",
+  },
+  {
+    question: "What if I don’t like an edit?",
+    answer:
+      "Ask for a change and we’ll revise it. Not happy with your first edits? Within 3 days you can get a full refund and keep the videos.",
+  },
+  {
+    question: "Can I pause or cancel?",
+    answer:
+      "Yes. Monthly plans have no contract, so you can cancel anytime. Dedicated Editor is billed monthly with a 3-month minimum. Need a break? Message us and we’ll sort it out.",
+  },
+  {
+    question: "How do I send footage?",
+    answer:
+      "Share a link from Google Drive, Dropbox or WeTransfer, straight from your dashboard when you request a video. Standard takes up to 30 GB of raw footage per project and Premium up to 65 GB.",
   },
 ];

@@ -28,6 +28,7 @@ export default function Navbar({ hideHiring = false, logo = null } = {}) {
     pathname === "/pricing/on-demand" ||
     pathname === "/checkout" ||
     pathname === "/applynow" ||
+    pathname === "/apply-now-for-ultimate-editting" ||
     pathname === "/our-work" ||
     pathname === "/about-us" ||
     pathname === "/real-estate" ||

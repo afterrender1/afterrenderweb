@@ -15,6 +15,8 @@ const nextConfig = {
         statusCode: 301,
       },
       // Admin page was renamed (older notification emails link to the old path)
+      // /applynow was renamed; keep old links and ads working
+      { source: '/applynow', destination: '/apply-now-for-ultimate-editting', statusCode: 301 },
       { source: '/admin/purchases', destination: '/admin/payment-requests', permanent: false },
     ];
   },

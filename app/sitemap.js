@@ -18,7 +18,7 @@ const STATIC_PAGES = [
     { path: "/ai-avatars", changeFrequency: "monthly", priority: 0.8 },
     { path: "/about-us", changeFrequency: "monthly", priority: 0.7 },
     { path: "/blogs", changeFrequency: "weekly", priority: 0.7 },
-    { path: "/applynow", changeFrequency: "monthly", priority: 0.6 },
+    { path: "/apply-now-for-ultimate-editting", changeFrequency: "monthly", priority: 0.6 },
     { path: "/apply", changeFrequency: "monthly", priority: 0.4 },
     { path: "/privacy-policy", changeFrequency: "yearly", priority: 0.3 },
     { path: "/refund-policy", changeFrequency: "yearly", priority: 0.3 },

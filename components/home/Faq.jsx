@@ -4,18 +4,22 @@ import { useId, useState } from "react";
 import { GENERAL_FAQS } from "@/app/lib/faqData";
 import { Container, Heading } from "./ui";
 
+const SECTION =
+  "bg-[linear-gradient(180deg,rgba(11,7,16,0)_0%,#2a1525_26%,#45233d_54%,#2a1525_80%,rgba(11,7,16,0)_100%)] py-24 lg:pb-[150px] lg:pt-[180px]";
+
 // Same questions and wording as the FAQPage structured data on the page (app/page.js, app/pricing/page.jsx).
 // `aside`: optional content under the heading (e.g. a "Book a call" prompt).
 // Other pages pass their own `items` (keep them in step with that page's FAQPage data) and heading id.
 // An item's `answer` may be a node (e.g. a list) instead of plain text.
-export default function Faq({ aside = null, items = GENERAL_FAQS, id = "home-faq", light = "Questions,", bold = "Answered" }) {
+// `className`: replaces the section background and spacing (e.g. a page that paints its own backdrop)
+export default function Faq({ aside = null, items = GENERAL_FAQS, id = "home-faq", light = "Questions,", bold = "Answered", className = SECTION }) {
   const [open, setOpen] = useState(0);
   const uid = useId();
 
   return (
     <section
       aria-labelledby={id}
-      className="bg-[linear-gradient(180deg,rgba(11,7,16,0)_0%,#2a1525_26%,#45233d_54%,#2a1525_80%,rgba(11,7,16,0)_100%)] py-24 lg:pb-[150px] lg:pt-[180px]"
+      className={className}
     >
       <Container className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-8 xl:grid-cols-[560px_minmax(0,1fr)] xl:gap-0">
         <div className="ar-reveal">
