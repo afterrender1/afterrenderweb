@@ -109,7 +109,6 @@ export const ADS_PACKS = ADS_TIERS.filter((t) => t.single && t.pack).flatMap((t)
 const packById = new Map(ADS_PACKS.map((p) => [p.id, p]));
 
 export const isAdsItemId = (id) => typeof id === "string" && id.startsWith(SUB_PREFIX);
-export const adsPack = (itemId) => packById.get(itemId) || null;
 // The tier behind a subscription id ("ads_premium") or a pack id ("ads_premium_5")
 export const adsTierOf = (itemId) => {
     if (!isAdsItemId(itemId)) return null;

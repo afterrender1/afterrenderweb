@@ -13,7 +13,7 @@ import { useToast } from "./Toaster";
 import { useEditsData, useVideos, KEYS } from "./swr";
 import { useHistory } from "@/components/video/useHistory";
 import { PlanAccessCard, VideoStatus, NewRequestLink, primaryCls, secondaryCls } from "./videoUi";
-import { MoreMenu } from "./TestEdit";
+import { MoreMenu, TestEditUpgradeNote, useActiveTestEdit } from "./TestEdit";
 import { refundOpen } from "@/app/lib/testEdit";
 
 // $15 test edit label, and its refund once the client asked for one
@@ -359,6 +359,7 @@ export default function VideosView() {
     const history = useHistory(edits && data && !gated ? KEYS.videoHistory : null);
     const [view, setView] = useState("board");
     const [openId, setOpenId] = useState(null);
+    const activeTest = useActiveTestEdit();
 
     if ((videosRes.isLoading && !data) || (editsRes.isLoading && !edits)) return <Skeleton />;
     if ((videosRes.error && !data) || (editsRes.error && !edits)) {
@@ -407,7 +408,11 @@ export default function VideosView() {
 
     return (
         <div className="space-y-6">
-            <PlanAccessCard access={data?.access} deliveredThisMonth={data?.deliveredThisMonth || 0} editorName={data?.editorName || ""} />
+            {activeTest && data?.access?.status === "none" ? (
+                <TestEditUpgradeNote href="/dashboard/subscriptions" />
+            ) : (
+                <PlanAccessCard access={data?.access} deliveredThisMonth={data?.deliveredThisMonth || 0} editorName={data?.editorName || ""} />
+            )}
 
             {videos.length || history.videos.length || history.loading ? (
                 <>

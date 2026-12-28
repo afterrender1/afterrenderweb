@@ -5,7 +5,8 @@ import OnboardingDot from "@/components/dashboard/OnboardingDot";
 import PlanAlerts from "@/components/dashboard/PlanAlerts";
 import { Manrope } from "@/app/lib/fonts";
 
-const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
+// Same font, weights and rendering as the main website (components/home/SiteShell.jsx, .ar-site)
+const manrope = Manrope({ subsets: ["latin"], weight: ["200", "300", "400", "500", "600", "700", "800"] });
 
 // Private area: never indexed
 export const metadata = {
@@ -17,7 +18,7 @@ export const metadata = {
 // (layouts don't re-run on client navigation), so no data is ever read without a valid session.
 export default function DashboardLayout({ children }) {
     return (
-        <div className={manrope.className}>
+        <div className={`ar-type ${manrope.variable} ${manrope.className}`}>
             <DashboardShell
                 userSlot={
                     <Suspense fallback={<SidebarUserSkeleton />}>

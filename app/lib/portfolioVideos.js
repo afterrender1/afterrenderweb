@@ -1,14 +1,5 @@
 // Portfolio videos (Our Work): Cloudinary video URLs with local or Cloudinary posters. Pure data.
 
-export const videosCategories = [
-  "Shorts form edits",
-  "Real Estate",
-  "Montage style",
-  "Talking Heads",
-  "Long form edits",
-  "SaaS Videos",
-];
-
 export const videosItems = [
   {
     id: "long-1",

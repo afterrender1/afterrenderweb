@@ -27,12 +27,6 @@ const plusJakartaSans = localFont({
   display: "swap",
 });
 
-const inter = localFont({
-  src: "../fonts/inter-normal-100-900.woff2",
-  weight: "100 900",
-  display: "swap",
-});
-
 const montserrat = localFont({
   src: "../fonts/montserrat-normal-100-900.woff2",
   weight: "100 900",
@@ -44,12 +38,6 @@ const spaceGrotesk = localFont({
   src: "../fonts/space-grotesk-normal-300-700.woff2",
   weight: "300 700",
   variable: "--font-space-grotesk",
-  display: "swap",
-});
-
-const caveat = localFont({
-  src: "../fonts/caveat-normal-400-700.woff2",
-  weight: "400 700",
   display: "swap",
 });
 
@@ -84,10 +72,8 @@ const poppins = localFont({
 export const Playfair_Display = () => playfairDisplay;
 export const Urbanist = () => urbanist;
 export const Plus_Jakarta_Sans = () => plusJakartaSans;
-export const Inter = () => inter;
 export const Montserrat = () => montserrat;
 export const Space_Grotesk = () => spaceGrotesk;
-export const Caveat = () => caveat;
 export const Michroma = () => michroma;
 export const Poppins = () => poppins;
 export const Manrope = () => manrope;

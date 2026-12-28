@@ -10,6 +10,7 @@ import { Panel } from "./ui";
 import { useToast } from "./Toaster";
 import { useVideos, KEYS } from "./swr";
 import { PlanAccessCard } from "./videoUi";
+import { ActiveTestEditCard, useActiveTestEdit } from "./TestEdit";
 
 const TITLE_MAX = 120;
 const BRIEF_MAX = 3000;
@@ -170,6 +171,7 @@ function RequestForm({ access }) {
 // "New request": the form when the plan allows it, otherwise what to do first (onboarding or a plan)
 export default function NewRequestForm() {
     const { data, error, isLoading, mutate } = useVideos();
+    const activeTest = useActiveTestEdit();
 
     if (isLoading && !data) return <div className="h-[520px] rounded-xl bg-white border border-gray-200 animate-pulse" aria-hidden="true" />;
     if (error && !data) {
@@ -184,7 +186,11 @@ export default function NewRequestForm() {
     }
 
     // No plan or pack: choosing one comes first (onboarding only matters once they can request)
-    if (!data.access.canRequest) return <PlanAccessCard access={data.access} deliveredThisMonth={data.deliveredThisMonth} />;
+    if (!data.access.canRequest) {
+        // No plan yet, but a $15 test edit in progress: show where it stands, with the way to a pack or plan
+        if (activeTest && data.access.status === "none") return <ActiveTestEditCard stage={activeTest} upgradeHref="/dashboard/subscriptions" />;
+        return <PlanAccessCard access={data.access} deliveredThisMonth={data.deliveredThisMonth} />;
+    }
 
     if (!data.onboarded) {
         return (

@@ -10,7 +10,6 @@ import { Field, TextInput, Notice } from "@/components/auth/fields";
 import { localDate, localDateTime } from "@/app/lib/videoStatus";
 import { REFUND_DETAILS_MAX, REFUND_METHODS, REFUND_REASON_MAX, TEST_EDIT, refundOpen } from "@/app/lib/testEdit";
 import { formatUsd } from "@/app/lib/checkout";
-import { ADS_PAGE, ADS_SOURCE } from "@/app/lib/adsPlans";
 import { useToast } from "./Toaster";
 import { useBilling, useTestEdit, KEYS } from "./swr";
 import { PlanGrid, hasPendingFirstOrder } from "./PlanPicker";
@@ -24,6 +23,9 @@ const greenCls =
     "inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-lg bg-[#16a34a] text-white text-[14px] font-semibold hover:bg-[#15803d] transition-colors disabled:opacity-60 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#16a34a]/30";
 const textareaCls =
     "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-[14px] text-gray-950 placeholder:text-gray-400 outline-none hover:border-gray-400 focus:border-[#1747A6] focus:ring-[3px] focus:ring-[#1747A6]/15 resize-y";
+
+// The dashboard's plans and packs (the ads page plans, see PlanGrid)
+const PLANS_URL = "/dashboard/subscriptions";
 
 // Where the client is: one of the stages below
 export function testStage(t) {
@@ -102,7 +104,7 @@ export function TestEditCard({ prices = null, offer = null }) {
                             <ArrowRight className="w-4 h-4" aria-hidden="true" />
                         </button>
                         <button type="button" onClick={() => setModal("plans")} className="cursor-pointer text-[13px] font-medium text-white/70 hover:text-white">
-                            Or see monthly plans
+                            Or see video packs and plans
                         </button>
                     </div>
                 </div>
@@ -140,6 +142,72 @@ export function TestEditCard({ prices = null, offer = null }) {
             </div>
             {startModal}
         </section>
+    );
+}
+
+// A paid $15 test edit still in progress (waiting for the clip, being edited, in review or revision): the client
+// has something active even with no plan yet. null otherwise (unpaid, approved, refunded, none).
+const ACTIVE_STAGES = new Set(["details", "setup", "editing", "revision", "review"]);
+export function useActiveTestEdit() {
+    const { data } = useTestEdit();
+    const stage = testStage(data?.testEdit);
+    return ACTIVE_STAGES.has(stage) ? stage : null;
+}
+
+// Shown where a client without a plan would otherwise see "no subscription": their $15 test edit, its stage and
+// the way to it. upgradeHref: where packs and plans are (left out when they're listed right below).
+export function ActiveTestEditCard({ stage, upgradeHref = null }) {
+    const [title, text] = CARD_TEXT[stage];
+    const review = stage === "review";
+    return (
+        <section aria-labelledby="active-test-heading" className={`rounded-xl border bg-white p-4 sm:p-5 ${review ? "border-[#1747A6]" : "border-gray-200"}`}>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3 min-w-0">
+                    <span className="grid place-items-center size-10 shrink-0 rounded-full bg-blue-50 text-[#1747A6]">
+                        <Sparkles className="w-[18px] h-[18px]" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-700">
+                            <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                            Active $15 test edit
+                        </p>
+                        <h2 id="active-test-heading" className="mt-1.5 text-[15px] font-semibold text-gray-950">
+                            {title}
+                        </h2>
+                        <p className="mt-0.5 text-[13.5px] text-gray-500">{text}</p>
+                    </div>
+                </div>
+                <Link href="/dashboard/test-edit" className={`${review ? primaryCls : secondaryCls} sm:shrink-0`}>
+                    {review ? "Review it" : stage === "details" ? "Send your clip" : "Open test edit"}
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+            </div>
+            <p className="mt-4 border-t border-gray-100 pt-3.5 text-[13px] text-gray-500">
+                {upgradeHref ? (
+                    <>
+                        Ready for more?{" "}
+                        <Link href={upgradeHref} className="font-semibold text-gray-900 underline underline-offset-2 hover:text-[#1747A6]">
+                            See video packs and monthly plans
+                        </Link>
+                    </>
+                ) : (
+                    "When you're ready for more, pick a video pack or a monthly plan below."
+                )}
+            </p>
+        </section>
+    );
+}
+
+// Pages that already show the test edit card above (My videos): only the way to packs and plans, instead of
+// "Choose a plan to start"
+export function TestEditUpgradeNote({ href }) {
+    return (
+        <p className="flex flex-col gap-1 rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-[13px] text-gray-500 sm:flex-row sm:items-center sm:justify-between">
+            <span>Your $15 test edit is active. Your plan&apos;s videos show up here too once you have one.</span>
+            <Link href={href} className="font-semibold text-gray-900 underline underline-offset-2 hover:text-[#1747A6] sm:shrink-0">
+                See video packs and monthly plans
+            </Link>
+        </p>
     );
 }
 
@@ -600,9 +668,6 @@ function RefundForm({ v, price, onBack, onDone }) {
 // Step 3: approve (and choose a plan), ask for the 1 revision, or "Not for me" → refund
 function ReviewStep({ t, onChanged }) {
     const router = useRouter();
-    // Ads page customers pick from that page's plans, not the website's
-    const { data: billing } = useBilling();
-    const plansUrl = billing?.family === ADS_SOURCE ? `${ADS_PAGE}#pricing` : "/pricing";
     const toast = useToast();
     const v = t.video;
     // My videos links here with ?refund=1 from its "Not for me" menu
@@ -681,7 +746,7 @@ function ReviewStep({ t, onChanged }) {
                     <>
                         <h3 className="text-[18px] font-bold tracking-tight text-gray-950">How did we do?</h3>
                         <div className="mt-4 space-y-2.5">
-                            <button type="button" onClick={() => act("approve", {}, () => router.push(plansUrl))} disabled={Boolean(busy)} className={`${greenCls} w-full`}>
+                            <button type="button" onClick={() => act("approve", {}, () => router.push(PLANS_URL))} disabled={Boolean(busy)} className={`${greenCls} w-full`}>
                                 {busy === "approve-plan" ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check className="w-4 h-4" aria-hidden="true" />}
                                 Love it, approve &amp; choose a plan
                             </button>
@@ -743,8 +808,6 @@ export default function TestEditView() {
     const { mutate: globalMutate } = useSWRConfig();
     const t = data?.testEdit;
     const stage = testStage(t);
-    const { data: billing } = useBilling();
-    const ads = billing?.family === ADS_SOURCE;
 
     if (isLoading && !data) return <Skeleton />;
     if (error && !data) {
@@ -769,12 +832,9 @@ export default function TestEditView() {
     const v = t.video;
     const plans = (
         <>
-            <Link href={ads ? `${ADS_PAGE}#pricing` : "/pricing"} className={`${primaryCls} !h-11 !px-5`}>
-                See monthly plans
+            <Link href={PLANS_URL} className={`${primaryCls} !h-11 !px-5`}>
+                See video packs and plans
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-            <Link href={ads ? `${ADS_PAGE}#pricing` : "/pricing/on-demand"} className={`${secondaryCls} !h-11`}>
-                {ads ? "Video packs" : "On Demand packs"}
             </Link>
         </>
     );

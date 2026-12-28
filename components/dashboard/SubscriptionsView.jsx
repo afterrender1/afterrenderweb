@@ -7,6 +7,7 @@ import { EmptyState } from "./ui";
 import { StateBadge, RenewAction, UpcomingPlanNote } from "./billingUi";
 import { useBilling } from "./swr";
 import { PlanGrid, hasLivePlan, hasPendingFirstOrder } from "./PlanPicker";
+import { ActiveTestEditCard, useActiveTestEdit } from "./TestEdit";
 
 const Fact = ({ label, children, hint }) => (
     <div className="min-w-0">
@@ -89,6 +90,7 @@ const ListSkeleton = () => <div className="h-64 rounded-xl bg-white border borde
 // `prices` / `offer`: live plan prices for the plan picker shown while no plan is running
 export default function SubscriptionsView({ prices = null, offer = null }) {
     const { data, error, isLoading, mutate } = useBilling();
+    const activeTest = useActiveTestEdit();
 
     if (isLoading && !data) return <ListSkeleton />;
     if (error && !data) {
@@ -108,11 +110,16 @@ export default function SubscriptionsView({ prices = null, offer = null }) {
     if (!subscriptions.length) {
         return (
             <>
-                <EmptyState
-                    icon={Repeat}
-                    title={pending ? "Your order is waiting for payment" : "No subscription yet"}
-                    text={pending ? "Your plan appears here as soon as the invoice is paid. Find it on Invoices." : "Choose a plan below. Once your first invoice is settled, your plan, renewal date and status appear here."}
-                />
+                {/* A $15 test edit in progress is something active: show it, not "No subscription yet" */}
+                {activeTest && !pending ? (
+                    <ActiveTestEditCard stage={activeTest} />
+                ) : (
+                    <EmptyState
+                        icon={Repeat}
+                        title={pending ? "Your order is waiting for payment" : "No subscription yet"}
+                        text={pending ? "Your plan appears here as soon as the invoice is paid. Find it on Invoices." : "Choose a plan below. Once your first invoice is settled, your plan, renewal date and status appear here."}
+                    />
+                )}
                 {!pending && <PlanGrid prices={prices} offer={offer} />}
             </>
         );

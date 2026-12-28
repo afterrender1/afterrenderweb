@@ -12,18 +12,6 @@ export const EXPIRING_SOON_DAYS = 7; // admin Renewals list window
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 
-// Calendar months in UTC, clamped to the last day (Jan 31 + 1 month = Feb 28/29).
-// Kept for compatibility; billing uses addBillingMonths below.
-export function addMonths(date, months) {
-    const d = new Date(date);
-    const day = d.getUTCDate();
-    d.setUTCDate(1);
-    d.setUTCMonth(d.getUTCMonth() + months);
-    const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-    d.setUTCDate(Math.min(day, lastDay));
-    return d;
-}
-
 export const addDays = (date, days) => new Date(new Date(date).getTime() + days * DAY_MS);
 
 /* ---------- US Eastern calendar ---------- */
@@ -192,7 +180,6 @@ export function daysLeftText(state) {
     const ago = Math.floor(Math.abs(state.msLeft ?? state.daysLeft * DAY_MS) / DAY_MS);
     return ago ? `Ended ${plural(ago, "day")} ago` : "Ended today";
 }
-export const timeLeftText = daysLeftText;
 
 // Needs attention in the admin Renewals list (and the sidebar badge)
 export const needsRenewalAttention = (state) =>

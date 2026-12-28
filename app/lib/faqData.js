@@ -2,7 +2,7 @@
 // Plain data only (no JSX / "use client"), so server components can read it for structured data.
 // Keep the wording here identical to what the page shows: Google requires FAQ markup to match.
 
-// Home (components/FAQ.jsx) and Pricing (components/PricingFAQ.jsx)
+// Home (components/FAQ.jsx)
 export const GENERAL_FAQS = [
   {
     question: "Did you help scale a social media presence to 100K+?",

@@ -362,7 +362,7 @@ export default function FloatingChatWidget() {
             {/* Header */}
             <div className={ui.header}>
               <Image
-                src="/images/logos/logoxar.png"
+                src="/logos/logoxar.png"
                 alt="AfterRender"
                 width={36}
                 height={36}

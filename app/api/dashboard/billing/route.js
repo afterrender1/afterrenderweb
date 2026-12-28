@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCustomerSession } from "@/app/lib/auth";
 import { getBilling, getRenewalCatalog } from "@/app/lib/customer";
-import { ADS_SOURCE, ADS_TIERS, adsPlanId, resolveAdsItem } from "@/app/lib/adsPlans";
+import { ADS_TIERS, adsPlanId, resolveAdsItem } from "@/app/lib/adsPlans";
 import { subscriptionState } from "@/app/lib/subscriptions";
 import { claimGuestOrders, creditFor } from "@/app/lib/testEdits";
 import { verifiedEmail } from "@/app/lib/owner";
@@ -22,10 +22,11 @@ export async function GET(req) {
         await claimGuestOrders(user).catch((err) => console.error("Billing: linking guest orders failed:", err));
         const billing = await getBilling(user.id, verifiedEmail(user));
         const catalog = billing.subscriptions.length ? await getRenewalCatalog() : [];
-        // Ads-page customers without a plan: the credit each monthly plan would get at checkout (same server rule)
+        // Customers without a plan: the credit each ads page monthly plan would get at checkout (same server rule). The
+        // dashboard offers those plans to every customer.
         let adsCredits = null;
         const live = billing.subscriptions.some((s) => ["active", "cancel_scheduled", "renewal_due"].includes(subscriptionState(s).key));
-        if (billing.family === ADS_SOURCE && !live) {
+        if (!live) {
             const amounts = await Promise.all(ADS_TIERS.map((t) => creditFor({ id: user.id, email: user.email, emailVerified: user.emailVerified }, resolveAdsItem({ plan: adsPlanId(t.id), period: "monthly" })).then((c) => c.amount || 0)));
             adsCredits = Object.fromEntries(ADS_TIERS.map((t, i) => [t.id, amounts[i]]));
         }

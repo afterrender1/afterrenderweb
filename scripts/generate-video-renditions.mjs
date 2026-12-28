@@ -26,9 +26,7 @@ const SD_UNITS_PER_SECOND = 2; // Cloudinary: SD (<= 921,600 px) H.264 = 2 trans
 const UNITS_PER_CREDIT = 1000;
 const KEEP_FREE_CREDITS = 1;
 const CODE_FILES = [
-    "components/CollectionPortfolio.jsx",
-    "components/WhatWeCreateCarosel.jsx",
-    "components/LongFormShowcase.jsx",
+    "app/lib/portfolioVideos.js",
     "components/AiAvatarsHero.jsx",
 ];
 

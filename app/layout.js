@@ -1,6 +1,5 @@
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
-import CrispChat from "@/components/CrispChat";
 import LazyFloatingChat from "@/components/LazyFloatingChat";
 import DeferredAnalytics from "@/components/DeferredAnalytics";
 import MediaGuard from "@/components/MediaGuard";

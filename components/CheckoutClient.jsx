@@ -7,7 +7,7 @@ import { ArrowRight, AtSign, Check, ChevronRight, Loader2, Lock, House, MonitorP
 import { BILLING_PERIODS } from "@/app/lib/pricingPlans";
 import { checkoutHref, formatUsd, resolveCheckoutItem, validateCustomer } from "@/app/lib/checkout";
 import { applyTestCredit } from "@/app/lib/testEdit";
-import { PLANS } from "./PricingHero";
+import { PLANS } from "@/app/lib/planDetails";
 import { trackLead, trackPurchase } from "@/app/lib/metaPixel";
 import { ADS_PAGE, ADS_SOURCE, adsTierOf } from "@/app/lib/adsPlans";
 
