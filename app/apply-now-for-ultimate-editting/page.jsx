@@ -1,4 +1,3 @@
-import FloatWhatsappButton from "@/components/FloatWhatsappButton";
 import JsonLd from "@/components/JsonLd";
 import Faq from "@/components/home/Faq";
 import SiteShell from "@/components/home/SiteShell";
@@ -50,7 +49,6 @@ export default function ApplyNowPage() {
         className="scroll-mt-6 bg-[linear-gradient(180deg,#9a5a76_0%,#5e3352_22%,#2c1627_62%,rgba(11,7,16,0)_100%)] pb-6 pt-20 lg:pt-[110px]"
       />
       <FinalCta />
-      <FloatWhatsappButton />
     </SiteShell>
   );
 }

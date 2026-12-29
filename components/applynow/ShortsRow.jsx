@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 import { SHORTS } from "./data";
 import useNear from "./useNear";
 
 // "Edits built to stop the scroll": four vertical samples with thumbnails. Nothing autoplays;
-// tapping a card plays it (with sound) and pauses the others.
+// tapping a card plays it (muted) and pauses the others. The corner button turns sound on for one reel at a time.
 export default function ShortsRow() {
   const refs = useRef([]);
   const [active, setActive] = useState(null);
+  const [sound, setSound] = useState(null);
   const row = useRef(null);
   const near = useNear(row);
 
@@ -31,6 +33,7 @@ export default function ShortsRow() {
                 <h3 className="text-[17px] font-medium tracking-[-0.01em]">{s.title}</h3>
                 <p className="mt-0.5 text-[15px] text-white/60">{s.format}</p>
               </div>
+              <div className="relative">
               <button
                 type="button"
                 onClick={() => setActive(playing ? null : i)}
@@ -44,6 +47,7 @@ export default function ShortsRow() {
                   src={s.src}
                   poster={near ? s.poster : undefined}
                   preload="none"
+                  muted={sound !== i}
                   playsInline
                   loop
                   onPause={() => setActive((a) => (a === i ? null : a))}
@@ -66,6 +70,21 @@ export default function ShortsRow() {
                   )}
                 </span>
               </button>
+              {playing && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSound((s) => (s === i ? null : i));
+                  }}
+                  aria-label={sound === i ? "Mute video" : "Unmute video"}
+                  aria-pressed={sound === i}
+                  className="absolute bottom-3 right-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-[background-color,transform] duration-200 hover:bg-black/75 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  {sound === i ? <Volume2 className="h-[18px] w-[18px]" aria-hidden="true" /> : <VolumeX className="h-[18px] w-[18px]" aria-hidden="true" />}
+                </button>
+              )}
+              </div>
             </div>
           </li>
         );

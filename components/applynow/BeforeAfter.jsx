@@ -5,6 +5,9 @@ import { BEFORE_AFTER } from "./data";
 import useNear from "./useNear";
 
 const clamp = (n) => Math.min(100, Math.max(0, n));
+const START = 36;
+// Keyboard / click-to-jump only; dragging has no transition so the divider tracks the pointer 1:1
+const EASE = "clip-path 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
 
 // Drag-to-compare: one video, with the "before" side shown through a flat, desaturated filter
 // (so both halves always stay in sync). Nothing plays until the visitor presses play.
@@ -12,28 +15,52 @@ export default function BeforeAfter() {
   const box = useRef(null);
   const video = useRef(null);
   const dragging = useRef(false);
-  const [pos, setPos] = useState(36);
+  // The live position lives in a ref and a CSS variable (--split): moving the divider never re-renders React.
+  // `pos` (state) only feeds aria-valuenow, and is set when a drag ends or a key is pressed.
+  const live = useRef(START);
+  const frame = useRef(0);
+  const [pos, setPos] = useState(START);
   const [playing, setPlaying] = useState(false);
   const near = useNear(box);
 
-  const moveTo = (clientX) => {
+  // Writes --split on the next frame (at most once per frame, whatever the pointer rate)
+  const paint = (value, eased = false) => {
+    live.current = clamp(value);
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      const el = box.current;
+      if (!el) return;
+      el.style.setProperty("--split-ease", eased ? EASE : "none");
+      el.style.setProperty("--split", `${live.current}%`);
+    });
+  };
+  const fromX = (clientX) => {
     const r = box.current?.getBoundingClientRect();
-    if (r?.width) setPos(clamp(((clientX - r.left) / r.width) * 100));
+    return r?.width ? ((clientX - r.left) / r.width) * 100 : live.current;
   };
   const onDown = (e) => {
     if (e.target.closest("[data-play]")) return;
     dragging.current = true;
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    moveTo(e.clientX);
+    box.current?.setAttribute("data-dragging", "");
+    // A tap away from the divider jumps there with the short ease; then the drag tracks 1:1
+    paint(fromX(e.clientX), true);
+  };
+  const onMove = (e) => dragging.current && paint(fromX(e.clientX));
+  const onEnd = () => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    box.current?.removeAttribute("data-dragging");
+    setPos(Math.round(live.current));
   };
   const onKey = (e) => {
     const step = e.shiftKey ? 10 : 2;
-    if (e.key === "ArrowLeft" || e.key === "ArrowDown") setPos((p) => clamp(p - step));
-    else if (e.key === "ArrowRight" || e.key === "ArrowUp") setPos((p) => clamp(p + step));
-    else if (e.key === "Home") setPos(0);
-    else if (e.key === "End") setPos(100);
-    else return;
+    const p = live.current;
+    const next = e.key === "ArrowLeft" || e.key === "ArrowDown" ? p - step : e.key === "ArrowRight" || e.key === "ArrowUp" ? p + step : e.key === "Home" ? 0 : e.key === "End" ? 100 : null;
+    if (next === null) return;
     e.preventDefault();
+    paint(next, true);
+    setPos(Math.round(clamp(next)));
   };
   const toggle = () => {
     const v = video.current;
@@ -46,10 +73,12 @@ export default function BeforeAfter() {
     <div
       ref={box}
       onPointerDown={onDown}
-      onPointerMove={(e) => dragging.current && moveTo(e.clientX)}
-      onPointerUp={() => (dragging.current = false)}
-      onPointerCancel={() => (dragging.current = false)}
-      className="relative aspect-[4/3] w-full cursor-ew-resize touch-pan-y select-none overflow-hidden rounded-[24px] bg-[#120a12] sm:aspect-video sm:rounded-[32px]"
+      onPointerMove={onMove}
+      onPointerUp={onEnd}
+      onPointerCancel={onEnd}
+      onLostPointerCapture={onEnd}
+      style={{ "--split": `${START}%` }}
+      className="group/ba relative aspect-[4/3] w-full cursor-ew-resize touch-pan-y select-none overflow-hidden [-webkit-touch-callout:none] [-webkit-user-select:none] rounded-[24px] bg-[#120a12] sm:aspect-video sm:rounded-[32px]"
     >
       <video
         ref={video}
@@ -66,8 +95,7 @@ export default function BeforeAfter() {
       {/* Before: the raw look, applied to whatever sits behind this strip */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 [backdrop-filter:grayscale(0.55)_contrast(0.78)_brightness(0.82)_saturate(0.7)]"
-        style={{ width: `${pos}%` }}
+        className="pointer-events-none absolute inset-0 [backdrop-filter:grayscale(0.55)_contrast(0.78)_brightness(0.82)_saturate(0.7)] [clip-path:inset(0_calc(100%_-_var(--split))_0_0)] [transition:var(--split-ease,none)] group-data-[dragging]/ba:will-change-[clip-path]"
       />
 
       <span className="pointer-events-none absolute bottom-4 left-4 inline-flex h-8 items-center rounded-full border border-white/70 bg-black/20 px-3.5 text-[13.5px] backdrop-blur-sm sm:bottom-6 sm:left-7 sm:h-9 sm:px-4">
@@ -95,7 +123,9 @@ export default function BeforeAfter() {
         )}
       </button>
 
-      <div className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-white/85" style={{ left: `${pos}%` }}>
+      {/* Full-width track moved by --split (a % translate of a full-width box = % of the slider), GPU-composited */}
+      <div className="pointer-events-none absolute inset-0 [transform:translate3d(var(--split),0,0)] [transition:var(--split-ease,none)] group-data-[dragging]/ba:will-change-transform">
+      <div className="absolute inset-y-0 left-0 w-px -translate-x-1/2 bg-white/85">
         <div
           role="slider"
           tabIndex={0}
@@ -111,6 +141,7 @@ export default function BeforeAfter() {
             <path d="m9 7-5 5 5 5M15 7l5 5-5 5" />
           </svg>
         </div>
+      </div>
       </div>
     </div>
   );
