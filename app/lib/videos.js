@@ -533,21 +533,33 @@ export async function listEditorVideos(editorId, now = new Date()) {
     return VideoRequest.find(currentFilter({ editorId: String(editorId) }, now, { cancelled: false })).sort({ dueAt: 1 }).limit(1000).lean();
 }
 
-// Editor steps: start, deliver (send a link for review: "+1 delivered") and undo the last delivery
-export async function editorAction(editorUser, id, action, input = {}, now = new Date()) {
+// Why a step can't run on this video right now (409), from its current status
+function blockedMessage(video, action) {
+    if (video.status === "cancelled") return "This video was cancelled. Restore it first.";
+    if (video.status === "delivered") return "This video is already delivered.";
+    if (action === "start") return "This video is already in progress.";
+    return "This video was already sent for review.";
+}
+
+// The video workflow shared by editors and the admin: start, deliver (send a link for review: "+1 delivered") and undo
+// the last delivery. `actor`: { by, name, scope, admin }. An editor only reaches videos assigned to them
+// (scope { editorId }); the admin reaches every video, assigned or not (scope {}), and its steps are logged as the team's.
+async function runWorkflow(actor, id, action, input, now) {
     await dbConnect();
-    const editorId = String(editorUser.id);
-    const video = await getOwned(id, { editorId });
+    const { by, scope, admin } = actor;
+    const who = admin ? `${actor.name || "Admin"} (admin)` : actor.name || "Editor";
+    const video = await getOwned(id, scope);
+    const ids = { videoId: video._id, clientId: video.clientId, editorId: video.editorId || (admin ? null : by) };
 
     if (action === "start") {
         const updated = await VideoRequest.findOneAndUpdate(
-            { _id: video._id, editorId, status: { $in: ["queued", "changes"] } },
-            { $set: { status: "editing", startedAt: video.startedAt || now }, $push: { events: { at: now, type: "editing", by: editorId, text: "Editing started" } } },
+            { _id: video._id, ...scope, status: { $in: ["queued", "changes"] } },
+            { $set: { status: "editing", startedAt: video.startedAt || now }, $push: { events: { at: now, type: "editing", by, text: admin ? "Editing started by the team" : "Editing started" } } },
             { new: true }
         ).lean();
-        if (!updated) throw new VideoError(409, "This video is already in progress.");
+        if (!updated) throw new VideoError(409, blockedMessage(video, action));
         if (!video.startedAt) {
-            await logActivity("editing", `${editorUser.name || "Editor"} started "${video.title}"`, { videoId: video._id, clientId: video.clientId, editorId });
+            await logActivity("editing", `${who} started "${video.title}"`, ids);
             sendLater([{ to: video.clientEmail, ...mails.editingStartedEmail({ name: video.clientName, video: updated, url: dashboardUrl() }) }]);
         }
         return updated;
@@ -556,18 +568,19 @@ export async function editorAction(editorUser, id, action, input = {}, now = new
     if (action === "deliver") {
         const link = cleanLink(input.link, { required: true, label: "Video link" });
         const note = text(input.note, NOTE_MAX);
+        const n = (video.versions?.length || 0) + 1;
         const updated = await VideoRequest.findOneAndUpdate(
-            { _id: video._id, editorId, status: { $in: ["queued", "editing", "changes"] } },
+            { _id: video._id, ...scope, status: { $in: ["queued", "editing", "changes"] } },
             {
                 $set: { status: "review", reviewAt: now, startedAt: video.startedAt || now, firstDeliveredAt: video.firstDeliveredAt || now },
-                $push: { versions: { link, note, at: now, by: editorId }, events: { at: now, type: "review", by: editorId, text: `Version ${(video.versions?.length || 0) + 1} sent for review` } },
+                $push: { versions: { link, note, at: now, by }, events: { at: now, type: "review", by, text: `Version ${n} sent for review${admin ? " by the team" : ""}` } },
             },
             { new: true }
         ).lean();
-        if (!updated) throw new VideoError(409, "This video was already sent for review.");
+        if (!updated) throw new VideoError(409, blockedMessage(video, action));
         await countDelivery(updated);
         const updatedVersion = updated.versions.length > 1;
-        await logActivity("delivered", `${editorUser.name || "Editor"} delivered "${video.title}"${updatedVersion ? ` (v${updated.versions.length})` : ""}`, { videoId: video._id, clientId: video.clientId, editorId });
+        await logActivity("delivered", `${who} delivered "${video.title}"${updatedVersion ? ` (v${updated.versions.length})` : ""}`, ids);
         sendLater([{ to: video.clientEmail, ...mails.readyForReviewEmail({ name: video.clientName, video: updated, link, note, updated: updatedVersion, url: dashboardUrl() }) }]);
         return updated;
     }
@@ -577,7 +590,7 @@ export async function editorAction(editorUser, id, action, input = {}, now = new
         const firstVersion = (video.versions?.length || 0) <= 1;
         const updated = await VideoRequest.findOneAndUpdate(
             // Only while the client hasn't acted and nothing else happened since the delivery
-            { _id: video._id, editorId, status: "review", "events.type": "review", [`versions.${video.versions.length - 1}`]: { $exists: true }, [`versions.${video.versions.length}`]: { $exists: false } },
+            { _id: video._id, ...scope, status: "review", "events.type": "review", [`versions.${video.versions.length - 1}`]: { $exists: true }, [`versions.${video.versions.length}`]: { $exists: false } },
             {
                 $set: { status: firstVersion ? "editing" : "changes", reviewAt: null, ...(firstVersion ? { firstDeliveredAt: null } : {}) },
                 $pop: { versions: 1 },
@@ -585,10 +598,56 @@ export async function editorAction(editorUser, id, action, input = {}, now = new
             { new: true }
         ).lean();
         if (!updated) throw new VideoError(409, "This delivery can't be undone anymore.");
-        await VideoRequest.updateOne({ _id: video._id }, { $push: { events: { at: now, type: "undo", by: editorId, text: "Delivery undone" } } });
+        await VideoRequest.updateOne({ _id: video._id }, { $push: { events: { at: now, type: "undo", by, text: admin ? "Delivery undone by the team" : "Delivery undone" } } });
         if (firstVersion) await uncountDelivery(updated);
-        await logActivity("undo", `${editorUser.name || "Editor"} undid the delivery of "${video.title}"`, { videoId: video._id, clientId: video.clientId, editorId });
+        await logActivity("undo", `${who} undid the delivery of "${video.title}"`, ids);
         return { ...updated, counted: firstVersion ? false : updated.counted };
+    }
+
+    throw new VideoError(400, "Unknown action.");
+}
+
+// Editor steps on a video assigned to them
+export async function editorAction(editorUser, id, action, input = {}, now = new Date()) {
+    const editorId = String(editorUser.id);
+    return runWorkflow({ by: editorId, name: editorUser.name, scope: { editorId }, admin: false }, id, action, input, now);
+}
+
+// The admin works any video like its editor (assigned or not): start, deliver, undo. Plus two team-only steps:
+// "unstart" (editing → queued, only before anything was delivered) and "complete" (mark a video in review as delivered,
+// as if the client approved). Counts, emails and the $15 refund window come from the same code as the editor's.
+export async function adminVideoAction(adminUser, id, action, input = {}, now = new Date()) {
+    const actor = { by: "admin", name: adminUser?.name || "", scope: {}, admin: true };
+    if (["start", "deliver"].includes(action)) return runWorkflow(actor, id, action, input, now);
+    await dbConnect();
+    const video = await getOwned(id, {});
+    const who = `${actor.name || "Admin"} (admin)`;
+    const ids = { videoId: video._id, clientId: video.clientId, editorId: video.editorId || null };
+
+    if (action === "undo") {
+        if (video.status === "review") return runWorkflow(actor, id, action, input, now);
+        // Started by mistake: back to the queue. Never after a delivery (that's the review undo above).
+        if (video.status !== "editing" || video.versions?.length) throw new VideoError(409, "Only a delivery in review, or a started video that was never delivered, can be undone.");
+        const updated = await VideoRequest.findOneAndUpdate(
+            { _id: video._id, status: "editing", "versions.0": { $exists: false } },
+            { $set: { status: "queued" }, $push: { events: { at: now, type: "unstarted", by: "admin", text: "Moved back to the queue by the team" } } },
+            { new: true }
+        ).lean();
+        if (!updated) throw new VideoError(409, "This video just changed. Refresh and try again.");
+        await logActivity("undo", `${who} moved "${video.title}" back to the queue`, ids);
+        return updated;
+    }
+
+    if (action === "complete") {
+        if (video.status !== "review") throw new VideoError(409, video.status === "delivered" ? "This video is already delivered." : "Only a video in review can be marked delivered. Deliver a version first.");
+        const updated = await VideoRequest.findOneAndUpdate(
+            { _id: video._id, status: "review" },
+            { $set: { status: "delivered", deliveredAt: now }, $push: { events: { at: now, type: "approved", by: "admin", text: "Marked delivered by the team" } } },
+            { new: true }
+        ).lean();
+        if (!updated) throw new VideoError(409, "This video just changed. Refresh and try again.");
+        await logActivity("approved", `${who} marked "${video.title}" as delivered`, ids);
+        return updated;
     }
 
     throw new VideoError(400, "Unknown action.");

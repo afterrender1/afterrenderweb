@@ -30,18 +30,18 @@ export const iconBtnDanger = iconBtn.replace("hover:bg-stone-100 hover:text-ston
 
 /* ---------- Small building blocks ---------- */
 export const Card = ({ className = "", children }) => (
-    <div className={`bg-white border border-stone-200 rounded-lg shadow-xs ${className}`}>{children}</div>
+    <div className={`bg-white border border-stone-200 rounded-2xl ${className}`}>{children}</div>
 );
 
 const BADGE = {
     default: "bg-stone-900 text-stone-50",
-    success: "bg-emerald-50 text-emerald-700 border border-emerald-200",
-    warning: "bg-amber-50 text-amber-700 border border-amber-200",
-    muted: "bg-stone-100 text-stone-600",
+    success: "border border-stone-200 text-stone-700",
+    warning: "border border-stone-300 text-stone-900",
+    muted: "border border-stone-200 text-stone-500",
 };
 
 export const Badge = ({ variant = "muted", className = "", children }) => (
-    <span className={`inline-flex items-center gap-1.5 h-5 px-2 rounded-md text-[11px] font-medium whitespace-nowrap ${BADGE[variant]} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 h-5 px-2 rounded-full text-[11px] font-medium whitespace-nowrap ${BADGE[variant]} ${className}`}>
         {children}
     </span>
 );
@@ -57,9 +57,9 @@ export const PageHeader = ({ title, description, actions }) => (
 );
 
 export const EmptyState = ({ icon: Icon = Inbox, title, description, action }) => (
-    <div className="flex flex-col items-center text-center px-4 py-14 sm:py-16 border border-dashed border-stone-300 rounded-lg bg-white">
-        <div className="size-11 rounded-lg bg-stone-100 text-stone-600 grid place-items-center mb-4">
-            <Icon size={20} />
+    <div className="flex flex-col items-center text-center px-4 py-14 sm:py-16 border border-stone-200 rounded-2xl bg-white">
+        <div className="size-10 rounded-xl border border-stone-200 text-stone-500 grid place-items-center mb-4">
+            <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
         </div>
         <h3 className="text-sm font-semibold text-stone-900">{title}</h3>
         {description && <p className="text-sm text-stone-500 mt-1 mb-5 max-w-sm break-words">{description}</p>}
@@ -71,14 +71,14 @@ export const Skeleton = ({ className = "" }) => <div className={`animate-pulse r
 
 /* ---------- Surfaces shared by the redesigned pages ---------- */
 export const Panel = ({ className = "", children, ...rest }) => (
-    <div {...rest} className={`bg-white border border-stone-200 rounded-2xl shadow-[0_1px_2px_rgba(28,25,23,0.04)] ${className}`}>
+    <div {...rest} className={`bg-white border border-stone-200 rounded-2xl ${className}`}>
         {children}
     </div>
 );
 
 // Bordered chip with a colored dot
 export const Chip = ({ dot, children, title, className = "" }) => (
-    <span title={title} className={`inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-stone-200 bg-white text-xs font-medium text-stone-700 whitespace-nowrap ${className}`}>
+    <span title={title} className={`inline-flex items-center gap-1.5 h-6 px-2 rounded-full border border-stone-200 text-xs font-medium text-stone-700 whitespace-nowrap ${className}`}>
         <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${dot}`} />
         {children}
     </span>
@@ -128,19 +128,19 @@ export const StatCard = ({ icon: Icon, label, value, note, active = false, onCli
     return (
         <Tag
             {...(onClick ? { type: "button", onClick, "aria-pressed": active } : {})}
-            className={`group text-left flex flex-col bg-white border rounded-2xl p-4 sm:p-5 min-w-0 transition-[border-color,box-shadow] ${
+            className={`group text-left flex flex-col bg-white border rounded-2xl p-4 sm:p-5 min-w-0 transition-[border-color,background-color] duration-200 ${
                 onClick ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20" : ""
             } ${
                 active
-                    ? "border-stone-900 shadow-[0_0_0_1px_rgba(28,25,23,1)]"
-                    : `border-stone-200 shadow-[0_1px_2px_rgba(28,25,23,0.04)] ${onClick ? "hover:border-stone-300 hover:shadow-[0_4px_16px_-6px_rgba(28,25,23,0.12)]" : ""}`
+                    ? "border-stone-500 bg-stone-50"
+                    : `border-stone-200 ${onClick ? "hover:border-stone-300 hover:bg-stone-50/60 active:scale-[0.99]" : ""}`
             }`}
         >
             <span className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-stone-500 truncate">{label}</span>
+                <span className="text-[13px] font-medium text-stone-500 truncate">{label}</span>
                 {Icon && <Icon size={16} strokeWidth={1.75} className={`shrink-0 transition-colors ${active ? "text-stone-900" : "text-stone-400 group-hover:text-stone-900"}`} />}
             </span>
-            <span className="mt-3 text-[22px] sm:text-[28px] leading-none font-semibold tracking-tight text-stone-900 tabular-nums truncate">{value}</span>
+            <span className="mt-3 text-[22px] sm:text-[26px] leading-none font-semibold tracking-[-0.02em] text-stone-900 tabular-nums truncate">{value}</span>
             {note && <span className="mt-2.5 sm:mt-3 text-xs text-stone-500 line-clamp-2 sm:truncate">{note}</span>}
         </Tag>
     );
@@ -431,7 +431,7 @@ export const ConfirmDialog = ({ title, children, confirmLabel, busyLabel, onConf
                 <ModalHeader title={title} onClose={onClose} disabled={busy} />
                 <ModalBody>
                     <div className="flex gap-3">
-                        <span className={`size-10 shrink-0 grid place-items-center rounded-full ${danger ? "bg-red-50 text-red-600" : "bg-stone-100 text-stone-700"}`}>
+                        <span className={`size-10 shrink-0 grid place-items-center rounded-xl border ${danger ? "border-red-200 text-red-600" : "border-stone-200 text-stone-600"}`}>
                             <Icon size={18} aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1 space-y-3 text-sm text-stone-600">{children}</div>

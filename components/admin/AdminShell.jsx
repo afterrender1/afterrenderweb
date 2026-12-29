@@ -61,13 +61,11 @@ const Wordmark = () => (
 // `corner` uses a cubic-eased elliptical radial gradient anchored at the top-left so there are no
 // boxy seams; it sits at z-0 behind both the sidebar (z-10) and the rounded white panel (z-20).
 const CORNER_SHADE_BG = [
-    "radial-gradient(ellipse 130px 48px at 88px 30px, rgba(72,162,255,0.09) 0%, rgba(72,162,255,0) 100%)",
-    "radial-gradient(ellipse 235px 86px at 88px 8px, #0b0f17 0%, #0b0f17 42%, rgba(11,15,23,0.94) 54%, rgba(11,15,23,0.74) 65%, rgba(11,15,23,0.42) 76%, rgba(11,15,23,0.14) 86%, rgba(11,15,23,0.03) 94%, rgba(11,15,23,0) 100%)",
+    "radial-gradient(ellipse 235px 86px at 88px 8px, #000 0%, #000 42%, rgba(0,0,0,0.94) 54%, rgba(0,0,0,0.74) 65%, rgba(0,0,0,0.42) 76%, rgba(0,0,0,0.14) 86%, rgba(0,0,0,0.03) 94%, rgba(0,0,0,0) 100%)",
 ].join(", ");
 
 const DRAWER_SHADE_BG = [
-    "radial-gradient(ellipse 140px 54px at 88px 28px, rgba(72,162,255,0.09) 0%, rgba(72,162,255,0) 100%)",
-    "linear-gradient(180deg, #0b0f17 0%, #0b0f17 44%, rgba(11,15,23,0.92) 56%, rgba(11,15,23,0.68) 69%, rgba(11,15,23,0.34) 81%, rgba(11,15,23,0.1) 91%, rgba(11,15,23,0) 100%)",
+    "linear-gradient(180deg, #000 0%, #000 44%, rgba(0,0,0,0.92) 56%, rgba(0,0,0,0.68) 69%, rgba(0,0,0,0.34) 81%, rgba(0,0,0,0.1) 91%, rgba(0,0,0,0) 100%)",
 ].join(", ");
 
 const Shade = ({ className = "", corner = false }) => (
@@ -87,7 +85,7 @@ const Brand = () => (
     </div>
 );
 
-const Divider = () => <div aria-hidden="true" className="my-3 h-px bg-stone-300/70" />;
+const Divider = () => <div aria-hidden="true" className="my-3 h-px bg-stone-200" />;
 
 // Count pill next to the label, a dot on the icon-only md rail
 const CountBadge = ({ count, tone, srText, rail }) => {
@@ -110,13 +108,13 @@ const CountBadge = ({ count, tone, srText, rail }) => {
 // Unread payment requests
 const UnreadBadge = ({ rail }) => {
     const { data } = usePaymentRequests();
-    return <CountBadge count={data?.unread || 0} tone="bg-blue-600" srText="unread" rail={rail} />;
+    return <CountBadge count={data?.unread || 0} tone="bg-stone-900" srText="unread" rail={rail} />;
 };
 
 // Subscriptions that need a renewal (ending within 7 days, in grace, or expired)
 const RenewalsBadge = ({ rail }) => {
     const { data } = useRenewals();
-    return <CountBadge count={data?.renewals?.length || 0} tone="bg-amber-500" srText="need attention" rail={rail} />;
+    return <CountBadge count={data?.renewals?.length || 0} tone="bg-stone-900" srText="need attention" rail={rail} />;
 };
 
 // Tickets with a customer message the team hasn't opened yet
@@ -126,7 +124,7 @@ const TicketsBadge = ({ rail }) => {
 };
 
 const itemBase =
-    "relative flex items-center gap-3 h-11 md:h-10 px-3 rounded-lg text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20";
+    "relative flex items-center gap-2.5 h-10 md:h-9 px-3 rounded-lg text-[14px] transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20";
 const railItem = "md:justify-center md:px-0 lg:justify-start lg:px-3";
 
 // icon-only on the md rail, labelled on lg+ and inside the mobile drawer
@@ -148,11 +146,11 @@ const NavLinks = ({ pathname, onNavigate, rail = false, groups = NAV_GROUPS, ari
                                 aria-current={active ? "page" : undefined}
                                 className={`${itemBase} ${rail ? railItem : ""} ${
                                     active
-                                        ? "bg-stone-900/[0.07] text-stone-900 font-semibold"
-                                        : "text-stone-600 font-medium hover:bg-stone-900/[0.04] hover:text-stone-900"
+                                        ? "bg-stone-900/[0.09] text-stone-900 font-medium ring-1 ring-inset ring-stone-900/[0.06]"
+                                        : "text-stone-500 hover:bg-stone-900/[0.05] hover:text-stone-900 active:bg-stone-900/[0.08]"
                                 }`}
                             >
-                                <Icon size={20} strokeWidth={1.75} className={`shrink-0 ${active ? "text-stone-800" : "text-stone-500"}`} />
+                                <Icon size={17} strokeWidth={1.75} className={`shrink-0 ${active ? "text-stone-900" : "text-stone-500"}`} aria-hidden="true" />
                                 <span className={rail ? "hidden lg:inline truncate" : "truncate"}>{label}</span>
                                 {href === REQUESTS_HREF && <UnreadBadge rail={rail} />}
                                 {href === RENEWALS_HREF && <RenewalsBadge rail={rail} />}
@@ -171,9 +169,9 @@ const LockButton = ({ onClick, rail = false }) => (
         onClick={onClick}
         title="Lock Studio"
         aria-label="Lock Studio"
-        className={`${itemBase} w-full font-medium text-stone-600 hover:bg-red-50 hover:text-red-600 cursor-pointer ${rail ? railItem : ""}`}
+        className={`${itemBase} w-full text-stone-500 hover:bg-red-50 hover:text-red-600 cursor-pointer ${rail ? railItem : ""}`}
     >
-        <Lock size={20} strokeWidth={1.75} className="shrink-0" />
+        <Lock size={17} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
         <span className={rail ? "hidden lg:inline" : ""}>Lock Studio</span>
     </button>
 );
@@ -186,12 +184,12 @@ const Breadcrumb = ({ current }) => (
             AfterRender
         </span>
         <ChevronRight size={14} className="text-stone-400" aria-hidden="true" />
-        <span className="h-7 px-2.5 inline-flex items-center rounded-md bg-stone-100 font-semibold text-stone-900">{current?.label || "Admin"}</span>
+        <span className="h-7 px-2.5 inline-flex items-center rounded-lg border border-stone-200 font-medium text-stone-900">{current?.label || "Admin"}</span>
     </div>
 );
 
 const ShellSkeleton = () => (
-    <div className={`theme-dark min-h-dvh ${SHELL_BG} text-stone-900 font-[family-name:var(--font-jakarta)] antialiased md:flex`}>
+    <div className={`theme-dark theme-admin min-h-dvh ${SHELL_BG} text-stone-900 font-[family-name:var(--font-jakarta)] antialiased md:flex`}>
         <div className="hidden md:block md:w-[72px] lg:w-64 p-3 lg:p-4 space-y-2">
             <Skeleton className="h-8 w-full" />
             <Skeleton className="h-10 w-full" />
@@ -215,7 +213,7 @@ const AdminShell = ({ children }) => {
     // remembers which path the drawer was opened on, so it closes itself on navigation
     const [drawerPath, setDrawerPath] = useState(null);
     const drawerOpen = drawerPath === pathname;
-    useDarkBody();
+    useDarkBody("theme-admin");
 
     useEffect(() => {
         fetch("/api/admin/session")
@@ -267,7 +265,7 @@ const AdminShell = ({ children }) => {
                 },
             }}
         >
-        <div className={`theme-dark relative isolate min-h-dvh ${SHELL_BG} text-stone-900 font-[family-name:var(--font-jakarta)] antialiased md:flex`}>
+        <div className={`theme-dark theme-admin relative isolate min-h-dvh ${SHELL_BG} text-stone-900 font-[family-name:var(--font-jakarta)] antialiased md:flex`}>
             {/* Top-left corner shade for lg+: sits at z-0 so it stays behind the sidebar (z-10)
                 and cleanly tucks underneath the white content panel's rounded corner (z-20) */}
             <Shade corner className="hidden lg:block w-[336px] h-[104px]" />

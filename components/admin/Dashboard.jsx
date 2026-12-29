@@ -112,7 +112,7 @@ const TrendPill = ({ value, label }) =>
 const KpiCard = ({ icon: Icon, label, value, trend, trendLabel, note, href }) => (
     <Link
         href={href}
-        className="group flex flex-col bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)] hover:border-stone-300 hover:shadow-[0_4px_16px_-6px_rgba(28,25,23,0.12)] transition-[border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 min-w-0"
+        className="group flex flex-col bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 hover:border-stone-300 transition-[border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 min-w-0"
     >
         <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-stone-500 truncate">{label}</span>

@@ -796,7 +796,7 @@ const ReviewCard = ({ review, onEdit, onDelete, onPlay }) => {
     };
 
     return (
-        <li className="group min-w-0 flex flex-col bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(28,25,23,0.04)] hover:border-stone-300 hover:shadow-[0_8px_24px_-12px_rgba(28,25,23,0.18)] transition-[border-color,box-shadow]">
+        <li className="group min-w-0 flex flex-col bg-white border border-stone-200 rounded-2xl overflow-hidden hover:border-stone-300 transition-[border-color,box-shadow]">
             <div className="relative">
                 <VideoThumb review={review} className="aspect-[9/16]" onOpen={() => onPlay(review)} />
                 {/* Status chips over the video */}

@@ -708,6 +708,57 @@ html {
   :where(.theme-plain) .text-\[\#0A2540\]\/70 { color: rgb(237 237 237 / 0.7); }
 }
 
+/* Admin panel: `.theme-admin` (with .theme-dark) is the same plain black and neutral gray palette as the customer
+   dashboard. Status tints (chips, banners, KPI accents) become quiet neutral surfaces and text, and the only color left
+   is a small muted dot: amber (waiting), sage (done), slate (in review / info). Red keeps its color for errors, overdue
+   and destructive actions. Public-site previews (event banners, rich text colors) use inline styles and are untouched. */
+.theme-admin {
+  --dk-page: #0a0a0a;
+  --dk-surface: #121212;
+  --dk-raised: #181818;
+  --dk-50: #141414;
+  --dk-100: #1b1b1b;
+  --dk-200: #262626;
+  --dk-300: #333333;
+  --dk-400: #5c5c5c;
+  --dk-500: #8a8a8a;
+  --dk-600: #a6a6a6;
+  --dk-700: #c4c4c4;
+  --dk-800: #dcdcdc;
+  --dk-900: #ededed;
+  --dk-950: #f7f7f7;
+  --color-amber-50: rgb(255 255 255 / 0.04);  --color-amber-100: rgb(255 255 255 / 0.06);  --color-amber-200: rgb(255 255 255 / 0.12);  --color-amber-300: rgb(255 255 255 / 0.18);
+  --color-amber-400: #c08a3e;  --color-amber-500: #c08a3e;  --color-amber-600: #a6a6a6;  --color-amber-700: #c4c4c4;  --color-amber-800: #d4d4d4;  --color-amber-900: #e5e5e5;
+  --color-orange-50: rgb(255 255 255 / 0.04);  --color-orange-100: rgb(255 255 255 / 0.06);  --color-orange-200: rgb(255 255 255 / 0.12);  --color-orange-300: rgb(255 255 255 / 0.18);
+  --color-orange-400: #c08a3e;  --color-orange-500: #c08a3e;  --color-orange-600: #a6a6a6;  --color-orange-700: #c4c4c4;  --color-orange-800: #d4d4d4;  --color-orange-900: #e5e5e5;
+  --color-yellow-50: rgb(255 255 255 / 0.04);  --color-yellow-100: rgb(255 255 255 / 0.06);  --color-yellow-200: rgb(255 255 255 / 0.12);  --color-yellow-300: rgb(255 255 255 / 0.18);
+  --color-yellow-400: #c08a3e;  --color-yellow-500: #c08a3e;  --color-yellow-600: #a6a6a6;  --color-yellow-700: #c4c4c4;  --color-yellow-800: #d4d4d4;  --color-yellow-900: #e5e5e5;
+  --color-emerald-50: rgb(255 255 255 / 0.04);  --color-emerald-100: rgb(255 255 255 / 0.06);  --color-emerald-200: rgb(255 255 255 / 0.12);  --color-emerald-300: rgb(255 255 255 / 0.18);
+  --color-emerald-400: #4f9d69;  --color-emerald-500: #4f9d69;  --color-emerald-600: #a6a6a6;  --color-emerald-700: #c4c4c4;  --color-emerald-800: #d4d4d4;  --color-emerald-900: #e5e5e5;
+  --color-green-50: rgb(255 255 255 / 0.04);  --color-green-100: rgb(255 255 255 / 0.06);  --color-green-200: rgb(255 255 255 / 0.12);  --color-green-300: rgb(255 255 255 / 0.18);
+  --color-green-400: #4f9d69;  --color-green-500: #4f9d69;  --color-green-600: #a6a6a6;  --color-green-700: #c4c4c4;  --color-green-800: #d4d4d4;  --color-green-900: #e5e5e5;
+  --color-teal-50: rgb(255 255 255 / 0.04);  --color-teal-100: rgb(255 255 255 / 0.06);  --color-teal-200: rgb(255 255 255 / 0.12);  --color-teal-300: rgb(255 255 255 / 0.18);
+  --color-teal-400: #4f9d69;  --color-teal-500: #4f9d69;  --color-teal-600: #a6a6a6;  --color-teal-700: #c4c4c4;  --color-teal-800: #d4d4d4;  --color-teal-900: #e5e5e5;
+  --color-lime-50: rgb(255 255 255 / 0.04);  --color-lime-100: rgb(255 255 255 / 0.06);  --color-lime-200: rgb(255 255 255 / 0.12);  --color-lime-300: rgb(255 255 255 / 0.18);
+  --color-lime-400: #4f9d69;  --color-lime-500: #4f9d69;  --color-lime-600: #a6a6a6;  --color-lime-700: #c4c4c4;  --color-lime-800: #d4d4d4;  --color-lime-900: #e5e5e5;
+  --color-blue-50: rgb(255 255 255 / 0.04);  --color-blue-100: rgb(255 255 255 / 0.06);  --color-blue-200: rgb(255 255 255 / 0.12);  --color-blue-300: rgb(255 255 255 / 0.18);
+  --color-blue-400: #8b9bd6;  --color-blue-500: #8b9bd6;  --color-blue-600: #a6a6a6;  --color-blue-700: #c4c4c4;  --color-blue-800: #d4d4d4;  --color-blue-900: #e5e5e5;
+  --color-sky-50: rgb(255 255 255 / 0.04);  --color-sky-100: rgb(255 255 255 / 0.06);  --color-sky-200: rgb(255 255 255 / 0.12);  --color-sky-300: rgb(255 255 255 / 0.18);
+  --color-sky-400: #8b9bd6;  --color-sky-500: #8b9bd6;  --color-sky-600: #a6a6a6;  --color-sky-700: #c4c4c4;  --color-sky-800: #d4d4d4;  --color-sky-900: #e5e5e5;
+  --color-indigo-50: rgb(255 255 255 / 0.04);  --color-indigo-100: rgb(255 255 255 / 0.06);  --color-indigo-200: rgb(255 255 255 / 0.12);  --color-indigo-300: rgb(255 255 255 / 0.18);
+  --color-indigo-400: #8b9bd6;  --color-indigo-500: #8b9bd6;  --color-indigo-600: #a6a6a6;  --color-indigo-700: #c4c4c4;  --color-indigo-800: #d4d4d4;  --color-indigo-900: #e5e5e5;
+  --color-violet-50: rgb(255 255 255 / 0.04);  --color-violet-100: rgb(255 255 255 / 0.06);  --color-violet-200: rgb(255 255 255 / 0.12);  --color-violet-300: rgb(255 255 255 / 0.18);
+  --color-violet-400: #8b9bd6;  --color-violet-500: #8b9bd6;  --color-violet-600: #a6a6a6;  --color-violet-700: #c4c4c4;  --color-violet-800: #d4d4d4;  --color-violet-900: #e5e5e5;
+  --color-purple-50: rgb(255 255 255 / 0.04);  --color-purple-100: rgb(255 255 255 / 0.06);  --color-purple-200: rgb(255 255 255 / 0.12);  --color-purple-300: rgb(255 255 255 / 0.18);
+  --color-purple-400: #8b9bd6;  --color-purple-500: #8b9bd6;  --color-purple-600: #a6a6a6;  --color-purple-700: #c4c4c4;  --color-purple-800: #d4d4d4;  --color-purple-900: #e5e5e5;
+  --color-cyan-50: rgb(255 255 255 / 0.04);  --color-cyan-100: rgb(255 255 255 / 0.06);  --color-cyan-200: rgb(255 255 255 / 0.12);  --color-cyan-300: rgb(255 255 255 / 0.18);
+  --color-cyan-400: #8b9bd6;  --color-cyan-500: #8b9bd6;  --color-cyan-600: #a6a6a6;  --color-cyan-700: #c4c4c4;  --color-cyan-800: #d4d4d4;  --color-cyan-900: #e5e5e5;
+  --color-pink-50: rgb(255 255 255 / 0.04);  --color-pink-100: rgb(255 255 255 / 0.06);  --color-pink-200: rgb(255 255 255 / 0.12);  --color-pink-300: rgb(255 255 255 / 0.18);
+  --color-pink-400: #8b9bd6;  --color-pink-500: #8b9bd6;  --color-pink-600: #a6a6a6;  --color-pink-700: #c4c4c4;  --color-pink-800: #d4d4d4;  --color-pink-900: #e5e5e5;
+  --color-fuchsia-50: rgb(255 255 255 / 0.04);  --color-fuchsia-100: rgb(255 255 255 / 0.06);  --color-fuchsia-200: rgb(255 255 255 / 0.12);  --color-fuchsia-300: rgb(255 255 255 / 0.18);
+  --color-fuchsia-400: #8b9bd6;  --color-fuchsia-500: #8b9bd6;  --color-fuchsia-600: #a6a6a6;  --color-fuchsia-700: #c4c4c4;  --color-fuchsia-800: #d4d4d4;  --color-fuchsia-900: #e5e5e5;
+}
+
 /* Auth pages (/login, /signup, password pages): the brand panel's row of reels drifts slowly to the left.
    The row holds two copies of the reels, so -50% lands exactly on the start of the second copy. */
 @keyframes auth-reel-drift {

@@ -17,11 +17,8 @@ export const STATUS_LABEL = Object.fromEntries(REQUEST_STATUSES.map((s) => [s.id
 // $15 test edit refunds: "Refund requested" needs the admin, "Refunded" is done
 export const RefundChip = ({ refund }) =>
     refund ? (
-        <span
-            className={`inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-semibold ring-1 ring-inset ${
-                refund.status === "requested" ? "bg-red-50 text-red-700 ring-red-600/20" : "bg-stone-100 text-stone-600 ring-stone-500/20"
-            }`}
-        >
+        <span className="inline-flex items-center gap-1.5 h-5 px-2 rounded-full border border-stone-200 text-[11px] font-medium text-stone-700 whitespace-nowrap">
+            <span aria-hidden="true" className={`size-1.5 rounded-full ${refund.status === "requested" ? "bg-red-500" : "bg-stone-400"}`} />
             {refund.status === "requested" ? "Refund requested" : "Refunded"}
         </span>
     ) : null;
@@ -29,7 +26,7 @@ export const RefundChip = ({ refund }) =>
 // Orders from the Apply for Ultimate Editing page (Standard, Premium, Dedicated)
 export const AdsChip = ({ r }) =>
     r?.source === "ads" ? (
-        <span className="inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-semibold ring-1 ring-inset bg-sky-50 text-sky-700 ring-sky-600/20">Ads</span>
+        <span className="inline-flex items-center h-5 px-2 rounded-full border border-stone-200 text-[11px] font-medium text-stone-600">Ads</span>
     ) : null;
 
 // Small colored dot + text

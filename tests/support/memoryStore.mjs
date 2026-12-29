@@ -76,7 +76,13 @@ function applyUpdate(doc, update) {
             if (op === "$set") doc.set(k, v);
             else if (op === "$unset") doc.set(k, undefined);
             else if (op === "$inc") doc.set(k, (doc.get(k) || 0) + v);
-            else if (op === "$push") doc.get(k).push(v);
+            else if (op === "$push") {
+                if (isPlainObject(v) && Array.isArray(v.$each)) doc.get(k).push(...v.$each);
+                else doc.get(k).push(v);
+            } else if (op === "$pop") {
+                if (v === 1) doc.get(k).pop();
+                else doc.get(k).shift();
+            }
             else if (op === "$setOnInsert") continue;
             else throw new Error(`memoryStore: unsupported update ${op}`);
         }
