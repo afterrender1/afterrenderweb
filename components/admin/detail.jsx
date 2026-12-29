@@ -3,6 +3,7 @@
 import React from "react";
 import { Copy } from "lucide-react";
 import { Chip, Skeleton } from "./ui";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 import { REQUEST_STATUSES } from "@/app/lib/checkout";
 
 const STATUS_DOT = {
@@ -106,7 +107,9 @@ export const Stat = ({ label, value, hint, className = "" }) => (
 );
 
 // Underlined filter tabs with counts
-export const FilterTabs = ({ filters, active, counts, onChange, label }) => (
+export const FilterTabs = ({ filters, active, counts, onChange, label }) => {
+    const group = usePillGroup();
+    return (
     <div role="tablist" aria-label={label} className="flex flex-wrap gap-x-3.5 px-3 mt-2 border-b border-stone-200">
         {filters.map((f) => {
             const isActive = active === f.id;
@@ -117,16 +120,18 @@ export const FilterTabs = ({ filters, active, counts, onChange, label }) => (
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => onChange(f.id)}
-                    className={`shrink-0 -mb-px py-2.5 text-xs border-b-2 transition-colors cursor-pointer ${
-                        isActive ? "border-stone-900 text-stone-900 font-semibold" : "border-transparent text-stone-500 hover:text-stone-800"
+                    className={`relative shrink-0 py-2.5 text-xs transition-colors duration-200 cursor-pointer ${
+                        isActive ? "text-stone-900 font-semibold" : "text-stone-500 hover:text-stone-800"
                     }`}
                 >
+                    {isActive && <ActivePill layoutId={group} className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-stone-900" />}
                     {f.label} <span className="tabular-nums text-stone-400">{counts[f.id] ?? 0}</span>
                 </button>
             );
         })}
     </div>
-);
+    );
+};
 
 export const ListSkeleton = () => (
     <ul className="divide-y divide-stone-100" aria-hidden="true">

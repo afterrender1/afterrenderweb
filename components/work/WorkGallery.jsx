@@ -6,6 +6,7 @@ import { videosItems } from "@/app/lib/portfolioVideos";
 import PlaybackVideo from "@/components/PlaybackVideo";
 import Lightbox from "@/components/home/Lightbox";
 import { Container, Heading } from "@/components/home/ui";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 // Friendly names for the portfolio categories (one stored with a typo maps to Real estate too)
 const CATEGORY = {
@@ -100,6 +101,7 @@ function MoreButton({ onClick, label }) {
 // "From Raw To Remarkable." — the portfolio with style filters. Vertical edits in a 4-up grid,
 // landscape (long-form, talking heads, SaaS) in a 3-up grid; videos load only when opened.
 export default function WorkGallery() {
+  const pillGroup = usePillGroup();
   const [filter, setFilter] = useState("All");
   const [shown, setShown] = useState(STEP);
   const [current, setCurrent] = useState(null);
@@ -133,10 +135,11 @@ export default function WorkGallery() {
                 role="radio"
                 aria-checked={filter === f}
                 onClick={() => pick(f)}
-                className={`h-10 cursor-pointer whitespace-nowrap rounded-full px-4 text-[14.5px] transition-[background-color,color] duration-300 ease-[var(--ease-ar)] sm:px-5 ${
-                  filter === f ? "bg-white font-medium text-[#0b0710]" : "text-white/85 hover:text-white"
+                className={`relative isolate h-10 cursor-pointer whitespace-nowrap rounded-full px-4 text-[14.5px] transition-[background-color,color] duration-300 ease-[var(--ease-ar)] sm:px-5 ${
+                  filter === f ? "font-medium text-[#0b0710]" : "text-white/85 hover:text-white"
                 }`}
               >
+                {filter === f && <ActivePill layoutId={pillGroup} className="absolute inset-0 -z-10 rounded-full bg-white" />}
                 {f}
               </button>
             ))}

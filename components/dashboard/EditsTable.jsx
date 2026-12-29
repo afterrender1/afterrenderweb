@@ -2,6 +2,7 @@
 import React, { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { formatDayTime } from "@/app/lib/subscriptions";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 const TABS = [
     { id: "all", label: "All edits", match: () => true },
@@ -36,6 +37,7 @@ const pageBtn = "grid place-items-center size-8 rounded-lg border border-gray-20
 // What the team shared: tabs with counts, search, date range, sort and pagination.
 // Table on larger screens, cards on phones. Times are US Eastern.
 export default function EditsTable({ items }) {
+    const pillGroup = usePillGroup();
     const [now] = useState(() => Date.now());
     const [tab, setTab] = useState("all");
     const [range, setRange] = useState("all");
@@ -79,7 +81,7 @@ export default function EditsTable({ items }) {
             </div>
 
             {/* Tabs */}
-            <div role="tablist" aria-label="Filter edits" className="flex gap-1 overflow-x-auto md:overflow-visible px-3 pt-1 border-b border-gray-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div role="tablist" aria-label="Filter edits" className="flex gap-1 overflow-x-auto md:overflow-visible px-3 pt-1 border-b border-gray-200 no-scrollbar">
                 {TABS.map((t) => {
                     const active = tab === t.id;
                     return (
@@ -89,10 +91,11 @@ export default function EditsTable({ items }) {
                             role="tab"
                             aria-selected={active}
                             onClick={() => apply(setTab)(t.id)}
-                            className={`shrink-0 -mb-px inline-flex items-center gap-2 px-3 py-2.5 text-[13.5px] border-b-2 transition-colors cursor-pointer ${
-                                active ? "border-[#48A2FF] text-gray-950 font-semibold" : "border-transparent text-gray-500 hover:text-gray-900"
+                            className={`relative shrink-0 inline-flex items-center gap-2 px-3 py-2.5 text-[13.5px] transition-colors duration-200 cursor-pointer ${
+                                active ? "text-gray-950 font-semibold" : "text-gray-500 hover:text-gray-900"
                             }`}
                         >
+                            {active && <ActivePill layoutId={pillGroup} className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[#48A2FF]" />}
                             {t.label}
                             <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] leading-5 text-center tabular-nums ${active ? "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] font-bold" : "bg-gray-100 text-gray-600"}`}>
                                 {counts[t.id]}

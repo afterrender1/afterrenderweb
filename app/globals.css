@@ -61,6 +61,99 @@ body {
 html {
   scroll-behavior: smooth;
 }
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* === Shared enter animations (transform / opacity only) ===
+   .motion-enter: tab panels and page views (fade + 6px glide up).
+   .motion-fade / .motion-pop: modal backdrop and panel (bottom sheet on phones, gentle scale on larger screens).
+   The final keyframe is transform: none, so nothing stays transformed (fixed children keep the viewport). */
+@keyframes motionEnter {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motionFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes motionSheet {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motionPop {
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motionDrop {
+  from { opacity: 0; transform: translate3d(0, -4px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.motion-enter {
+  animation: motionEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+/* Dropdown menus: a quick drop from their trigger */
+.motion-drop {
+  animation: motionDrop 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transform-origin: top right;
+}
+/* Native <details> open / close glides where the browser can animate to height: auto */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    details {
+      interpolate-size: allow-keywords;
+    }
+    details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition: block-size 240ms cubic-bezier(0.22, 1, 0.36, 1), content-visibility 240ms allow-discrete;
+    }
+    details[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+.motion-fade {
+  animation: motionFade 180ms ease-out backwards;
+}
+.motion-pop {
+  animation: motionSheet 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@media (min-width: 640px) {
+  .motion-pop {
+    animation-name: motionPop;
+    animation-duration: 220ms;
+  }
+}
+/* Skeleton shimmer: a soft light sweep over the placeholder (falls back to the pulse it replaces) */
+@keyframes motionShimmer {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(100%, 0, 0); }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+  animation: motionShimmer 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-enter,
+  .motion-fade,
+  .motion-pop,
+  .motion-drop {
+    animation: none;
+  }
+  .skeleton::after {
+    display: none;
+  }
+}
 
 /* === Custom Scrollbar === */
 ::-webkit-scrollbar {
@@ -457,6 +550,8 @@ html {
 
   /* White text on what used to be a near-black button is now light-on-light: make it dark */
   :where(.theme-dark) .text-white:is(.bg-stone-900, .bg-stone-800, .bg-stone-950, .bg-gray-900, .bg-gray-950, .bg-neutral-900, .bg-zinc-900) { color: var(--dk-page); }
+  /* Same for an option whose near-black background is a sliding pill (ActivePill) behind it */
+  :where(.theme-dark) .text-white.pill-inverse { color: var(--dk-page); }
 
   /* Fixed colors from the light design */
   :where(.theme-dark) .bg-\[\#efefed\], :where(.theme-dark) .bg-\[\#F6F7F9\] { background-color: var(--dk-page); }
@@ -487,6 +582,7 @@ html {
 .theme-dark .blog-editor hr { border-top-color: #27282e; }
 @layer utilities {
   :where(.theme-dark) .bg-stone-900 .text-white\/60 { color: rgb(10 11 13 / 0.6); }
+  :where(.theme-dark) .pill-inverse .text-white\/60 { color: rgb(10 11 13 / 0.6); }
 }
 @layer utilities {
   :where(.theme-dark) .focus\:border-\[\#1747A6\]:focus { border-color: #4f86f0; }
@@ -545,6 +641,59 @@ html {
   /* Navy notice text on tinted panels reads light */
   :where(.theme-ar) .text-\[\#0A2540\]\/75 { color: rgb(239 235 241 / 0.75); }
   :where(.theme-ar) .text-\[\#0A2540\]\/70 { color: rgb(239 235 241 / 0.7); }
+}
+
+/* Customer dashboard: \`.theme-plain\` (with .theme-dark) is a plain black and neutral gray palette. Blue accents become
+   white primary buttons and light gray, with no plum or coral tint. The plan cards keep their own fixed colors. */
+.theme-plain {
+  --dk-page: #0a0a0a;
+  --dk-surface: #121212;
+  --dk-raised: #181818;
+  --dk-50: #141414;
+  --dk-100: #1b1b1b;
+  --dk-200: #262626;
+  --dk-300: #333333;
+  --dk-400: #5c5c5c;
+  --dk-500: #8a8a8a;
+  --dk-600: #a6a6a6;
+  --dk-700: #c4c4c4;
+  --dk-800: #dcdcdc;
+  --dk-900: #ededed;
+  --dk-950: #f7f7f7;
+  /* Blue tints (info panels, active steps, status chips) become quiet white tints */
+  --color-blue-50: rgb(255 255 255 / 0.06);  --color-blue-100: rgb(255 255 255 / 0.09);  --color-blue-200: rgb(255 255 255 / 0.14);  --color-blue-300: rgb(255 255 255 / 0.2);
+  --color-blue-700: #d4d4d4;  --color-blue-800: #e5e5e5;  --color-blue-900: #f2f2f2;
+}
+@layer utilities {
+  :where(.theme-plain) .bg-white\/90 { background-color: rgb(18 18 18 / 0.9); }
+  :where(.theme-plain) .bg-white\/80 { background-color: rgb(18 18 18 / 0.8); }
+  :where(.theme-plain) .bg-white\/70 { background-color: rgb(18 18 18 / 0.7); }
+  :where(.theme-plain) .bg-white\/60 { background-color: rgb(18 18 18 / 0.6); }
+
+  /* Primary buttons: white with black text */
+  :where(.theme-plain) .bg-\[\#1747A6\], :where(.theme-plain) .bg-\[\#1747A6\].text-white { background-color: #fff; color: #0a0a0a; }
+  :where(.theme-plain) .hover\:bg-\[\#123C8F\]:hover { background-color: #e5e5e5; }
+  :where(.theme-plain) .active\:bg-\[\#0F3378\]:active { background-color: #d4d4d4; }
+
+  /* Accent text, borders, focus rings and checkboxes: white and neutral gray */
+  :where(.theme-plain) .text-\[\#1747A6\], :where(.theme-plain) .text-\[\#8ab4f8\], :where(.theme-plain) .hover\:text-\[\#1747A6\]:hover { color: #f5f5f5; }
+  :where(.theme-plain) .border-\[\#1747A6\], :where(.theme-plain) .border-\[\#48A2FF\] { border-color: rgb(255 255 255 / 0.45); }
+  :where(.theme-plain) :is(.focus\:border-\[\#1747A6\], .focus\:border-\[\#48A2FF\]):focus { border-color: rgb(255 255 255 / 0.45); }
+  :where(.theme-plain) .ring-\[\#1747A6\] { --tw-ring-color: #fff; }
+  :where(.theme-plain) :is(.focus\:ring-\[\#1747A6\]\/15, .focus\:ring-\[\#48A2FF\]\/25):focus { --tw-ring-color: rgb(255 255 255 / 0.12); }
+  :where(.theme-plain) :is(.focus-visible\:ring-\[\#1747A6\]\/25, .focus-visible\:ring-\[\#1747A6\]\/30, .focus-visible\:ring-\[\#1747A6\]\/40, .focus-visible\:ring-\[\#48A2FF\]\/40):focus-visible { --tw-ring-color: rgb(255 255 255 / 0.3); }
+  :where(.theme-plain) .has-\[\:focus-visible\]\:ring-\[\#1747A6\]\/25:has(:focus-visible) { --tw-ring-color: rgb(255 255 255 / 0.25); }
+  :where(.theme-plain) .accent-\[\#1747A6\] { accent-color: #fff; }
+  :where(.theme-plain) .bg-\[\#48A2FF\] { background-color: #fff; }
+
+  /* Light-blue gradient pills, counters and progress bars: white to light gray with black text */
+  :where(.theme-plain) .from-\[\#48A2FF\] { --tw-gradient-from: #ffffff; }
+  :where(.theme-plain) .to-\[\#C9E4FF\] { --tw-gradient-to: #cfcfcf; }
+  :where(.theme-plain) .text-\[\#0A2540\].from-\[\#48A2FF\] { color: #0a0a0a; }
+  /* Navy notice text on tinted panels reads light */
+  :where(.theme-plain) .text-\[\#0A2540\] { color: #ededed; }
+  :where(.theme-plain) .text-\[\#0A2540\]\/75 { color: rgb(237 237 237 / 0.75); }
+  :where(.theme-plain) .text-\[\#0A2540\]\/70 { color: rgb(237 237 237 / 0.7); }
 }
 
 /* Auth pages (/login, /signup, password pages): the brand panel's row of reels drifts slowly to the left.

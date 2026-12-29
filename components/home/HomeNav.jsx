@@ -160,7 +160,7 @@ export default function HomeNav() {
 
       {/* Mobile drawer */}
       <div
-        className={`fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm transition-opacity duration-300 xl:hidden ${
+        className={`fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none xl:hidden ${
           open ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
         onClick={close}
@@ -172,7 +172,7 @@ export default function HomeNav() {
         aria-modal="true"
         aria-label="Menu"
         inert={!open}
-        className={`fixed inset-y-0 right-0 z-[61] flex w-full max-w-[420px] flex-col overflow-y-auto overscroll-contain bg-[#120b13] px-6 pb-8 pt-5 text-white shadow-2xl transition-[translate,visibility] duration-500 ease-[var(--ease-ar)] xl:hidden ${
+        className={`fixed inset-y-0 right-0 z-[61] flex w-full max-w-[420px] flex-col overflow-y-auto overscroll-contain bg-[#120b13] px-6 pb-8 pt-5 text-white shadow-2xl transition-[translate,visibility] duration-300 ease-[var(--ease-ar)] motion-reduce:transition-none xl:hidden ${
           open ? "visible translate-x-0" : "invisible translate-x-full"
         }`}
       >

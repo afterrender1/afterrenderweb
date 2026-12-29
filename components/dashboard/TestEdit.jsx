@@ -14,6 +14,7 @@ import { useToast } from "./Toaster";
 import { useBilling, useTestEdit, KEYS } from "./swr";
 import { PlanGrid, hasPendingFirstOrder } from "./PlanPicker";
 import { primaryCls, secondaryCls } from "./videoUi";
+import { TestEditSkeleton } from "./skeletons";
 
 const TITLE_MAX = 120;
 const BRIEF_MAX = 3000;
@@ -82,10 +83,10 @@ export function TestEditCard({ prices = null, offer = null }) {
 
     if (stage === "offer") {
         return (
-            <section className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#21121b] bg-[radial-gradient(70%_140%_at_0%_0%,rgba(121,71,103,0.75)_0%,rgba(33,18,27,0)_75%)] p-5 sm:p-6 text-white">
+            <section className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#111111] p-5 sm:p-6 text-white">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                        <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold">
+                        <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-semibold">
                             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                             New client offer
                         </p>
@@ -98,7 +99,7 @@ export function TestEditCard({ prices = null, offer = null }) {
                         <button
                             type="button"
                             onClick={() => setModal("test")}
-                            className="inline-flex cursor-pointer items-center justify-center gap-1.5 h-11 px-5 rounded-full bg-[#ffffff] text-[#0b0710] text-[14px] font-semibold hover:bg-[#f3eef2] transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/50"
+                            className="inline-flex cursor-pointer items-center justify-center gap-1.5 h-11 px-5 rounded-full bg-[#ffffff] text-[#0a0a0a] text-[14px] font-semibold hover:bg-[#e5e5e5] transition-[background-color,transform] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/50"
                         >
                             Start my $15 test edit
                             <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -156,16 +157,19 @@ export function useActiveTestEdit() {
 
 // Shown where a client without a plan would otherwise see "no subscription": their $15 test edit, its stage and
 // the way to it. upgradeHref: where packs and plans are (left out when they're listed right below).
-export function ActiveTestEditCard({ stage, upgradeHref = null }) {
+// `plain`: no icon, and the plans are behind "View plans" above (Subscriptions page).
+export function ActiveTestEditCard({ stage, upgradeHref = null, plain = false }) {
     const [title, text] = CARD_TEXT[stage];
     const review = stage === "review";
     return (
         <section aria-labelledby="active-test-heading" className={`rounded-xl border bg-white p-4 sm:p-5 ${review ? "border-[#1747A6]" : "border-gray-200"}`}>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3 min-w-0">
-                    <span className="grid place-items-center size-10 shrink-0 rounded-full bg-blue-50 text-[#1747A6]">
-                        <Sparkles className="w-[18px] h-[18px]" aria-hidden="true" />
-                    </span>
+                    {!plain && (
+                        <span className="grid place-items-center size-10 shrink-0 rounded-full bg-blue-50 text-[#1747A6]">
+                            <Sparkles className="w-[18px] h-[18px]" aria-hidden="true" />
+                        </span>
+                    )}
                     <div className="min-w-0">
                         <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-700">
                             <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -190,6 +194,8 @@ export function ActiveTestEditCard({ stage, upgradeHref = null }) {
                             See video packs and monthly plans
                         </Link>
                     </>
+                ) : plain ? (
+                    "When you're ready for more, open View plans for video packs and monthly plans."
                 ) : (
                     "When you're ready for more, pick a video pack or a monthly plan below."
                 )}
@@ -250,10 +256,10 @@ function StartModal({ view, onView, onClose, price, eligible, credit, prices, of
     return (
         <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="start-modal-title">
             <div className="absolute inset-0 bg-gray-950/45 checkout-fade" onClick={onClose} />
-            <div ref={panelRef} className="relative w-full sm:max-w-[1040px] max-h-[94dvh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl border border-white/10 bg-[#0e0910] text-white shadow-xl">
-                <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-white/10 bg-[#0e0910]/95 px-5 py-4 backdrop-blur sm:px-7">
+            <div ref={panelRef} className="motion-pop relative w-full sm:max-w-[1040px] max-h-[94dvh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl border border-white/10 bg-[#0d0d0d] text-white shadow-xl">
+                <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-white/10 bg-[#0d0d0d]/95 px-5 py-4 backdrop-blur sm:px-7">
                     <div className="min-w-0">
-                        <p className="text-[12.5px] font-medium text-[#f28b8b]">{showTest ? "New client offer" : credit ? `${formatUsd(credit)} credit applied at checkout` : "Monthly plans"}</p>
+                        <p className="text-[12.5px] font-medium text-white/55">{showTest ? "New client offer" : credit ? `${formatUsd(credit)} credit applied at checkout` : "Monthly plans"}</p>
                         <h2 id="start-modal-title" className="mt-0.5 text-[19px] sm:text-[21px] font-semibold tracking-tight">
                             {showTest ? `Start with a ${formatUsd(price)} test edit` : "Choose your plan"}
                         </h2>
@@ -284,7 +290,7 @@ function StartModal({ view, onView, onClose, price, eligible, credit, prices, of
                             <ul className="mb-5 flex flex-wrap gap-x-6 gap-y-2">
                                 {START_POINTS(price).map((p) => (
                                     <li key={p} className="flex items-center gap-2 text-[13.5px] text-white/80">
-                                        <Check className="w-4 h-4 text-[#f28b8b]" aria-hidden="true" />
+                                        <Check className="w-4 h-4 text-white" aria-hidden="true" />
                                         {p}
                                     </li>
                                 ))}
@@ -292,7 +298,7 @@ function StartModal({ view, onView, onClose, price, eligible, credit, prices, of
                             <OrderForm price={price} onDone={ordered} />
                             <div className="mt-5 flex flex-col items-center gap-1 border-t border-white/10 pt-5 text-center">
                                 <p className="text-[13.5px] text-white/60">Already know what you need?</p>
-                                <button type="button" onClick={() => onView("plans")} className="inline-flex cursor-pointer items-center gap-1.5 text-[14px] font-semibold text-white hover:text-[#f28b8b]">
+                                <button type="button" onClick={() => onView("plans")} className="inline-flex cursor-pointer items-center gap-1.5 text-[14px] font-semibold text-white underline-offset-4 hover:underline">
                                     Skip the test edit and see our plans
                                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -333,7 +339,7 @@ function Steps({ current }) {
                     >
                         <span
                             className={`grid place-items-center size-6 rounded-full text-[11.5px] ${
-                                done ? "bg-[#16a34a] text-white" : active ? "bg-[#f28b8b] text-[#0b0710]" : "bg-gray-100 text-gray-500"
+                                done ? "bg-[#16a34a] text-white" : active ? "bg-[#ffffff] text-[#0a0a0a]" : "bg-gray-100 text-gray-500"
                             }`}
                         >
                             {done ? <Check className="w-3.5 h-3.5" strokeWidth={3} aria-hidden="true" /> : i + 1}
@@ -537,11 +543,11 @@ function VideoPanel({ v, badge }) {
     return (
         <Card className="overflow-hidden">
             {link ? (
-                <a href={link} target="_blank" rel="noopener noreferrer" className="group relative grid aspect-video place-items-center bg-[#120a12] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1747A6]/40" aria-label={`Open ${v.title}`}>
+                <a href={link} target="_blank" rel="noopener noreferrer" className="group relative grid aspect-video place-items-center bg-[#0d0d0d] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1747A6]/40" aria-label={`Open ${v.title}`}>
                     {inner}
                 </a>
             ) : (
-                <div className="relative grid aspect-video place-items-center bg-[#120a12]">{inner}</div>
+                <div className="relative grid aspect-video place-items-center bg-[#0d0d0d]">{inner}</div>
             )}
             <div className="p-4 sm:p-5">
                 <p className="text-[16px] font-semibold text-gray-950 break-words">{v?.title && v.title !== "Test edit" ? `Your test edit: ${v.title}` : "Your test edit"}</p>
@@ -797,9 +803,13 @@ function Message({ icon: Icon = Clock, tone = "blue", title, children, action })
 }
 
 const Skeleton = () => (
-    <div className="space-y-5" aria-hidden="true">
-        <div className="h-8 w-96 max-w-full rounded-full bg-gray-200/60 animate-pulse" />
-        <div className="h-[420px] rounded-xl border border-gray-200 bg-white animate-pulse" />
+    <div aria-busy="true">
+        <span className="sr-only" role="status">
+            Loading your test edit
+        </span>
+        <div aria-hidden="true">
+            <TestEditSkeleton />
+        </div>
     </div>
 );
 
@@ -908,7 +918,7 @@ export default function TestEditView() {
         );
 
     return (
-        <div className="space-y-6">
+        <div className="motion-enter space-y-6">
             {stage !== "closed" && <Steps current={STEP_OF[stage] ?? 1} />}
             {body}
         </div>

@@ -8,6 +8,7 @@ import SignOutButton from "./SignOutButton";
 import { ToastProvider } from "./Toaster";
 import { DashboardSWR, Prefetch, useVideos } from "./swr";
 import { useDarkBody } from "@/components/theme/useDarkBody";
+import { AnimatePresence, MotionProvider, backdropFade, drawerSlide, motion } from "@/components/ui/motion";
 
 const SECTIONS = [
     {
@@ -35,13 +36,8 @@ const isActive = (pathname, href, except) =>
 
 const Brand = () => <Image src="/logos/arlogo-white.png" alt="AfterRender" width={1666} height={210} priority sizes="150px" className="h-auto w-[150px]" />;
 
-// Dark backdrop with the plum glow of the public site
-const SidebarBackdrop = () => (
-    <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#120a12] pointer-events-none">
-        <div className="absolute inset-0 bg-[radial-gradient(90%_55%_at_0%_0%,rgba(88,44,76,0.85)_0%,rgba(18,10,18,0)_75%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(80%_40%_at_100%_100%,rgba(88,44,76,0.45)_0%,rgba(18,10,18,0)_75%)]" />
-    </div>
-);
+// Plain solid black behind the sidebar, the phone top bar and the drawer
+const SidebarBackdrop = () => <div aria-hidden="true" className="absolute inset-0 bg-black pointer-events-none" />;
 
 function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
     // "New request" only once the client can request videos (a plan or pack running); hidden while that's unknown
@@ -69,8 +65,8 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
                                             href={href}
                                             onClick={onNavigate}
                                             aria-current={active ? "page" : undefined}
-                                            className={`flex items-center gap-3 h-10 px-3 rounded-xl text-[14.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
-                                                active ? "bg-white/[0.12] text-white font-semibold ring-1 ring-inset ring-white/10 [&>svg]:text-[#f28b8b]" : "text-white/65 hover:bg-white/[0.06] hover:text-white"
+                                            className={`flex items-center gap-3 h-10 px-3 rounded-xl text-[14.5px] transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                                                active ? "bg-white/[0.12] text-white font-semibold ring-1 ring-inset ring-white/10 [&>svg]:text-white" : "text-white/65 hover:bg-white/[0.07] hover:text-white active:bg-white/10"
                                             }`}
                                         >
                                             <Icon size={18} className="shrink-0" aria-hidden="true" />
@@ -86,7 +82,8 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
             </nav>
 
             <div className="shrink-0 border-t border-white/10 p-3 space-y-1.5">
-                {userSlot}
+                {/* The user card links to the profile: also close the phone drawer when it's clicked on that page */}
+                <div onClick={onNavigate}>{userSlot}</div>
                 <SignOutButton />
             </div>
         </div>
@@ -101,7 +98,7 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
     // The drawer remembers the path it was opened on, so it closes itself on navigation
     const [drawerPath, setDrawerPath] = useState(null);
     const drawerOpen = drawerPath === pathname;
-    useDarkBody("theme-ar");
+    useDarkBody("theme-plain");
 
     useEffect(() => {
         if (!drawerOpen) return;
@@ -116,10 +113,11 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
     }, [drawerOpen]);
 
     return (
+        <MotionProvider>
         <DashboardSWR>
         <Prefetch />
         <ToastProvider>
-        <div className="theme-dark theme-ar min-h-dvh bg-[#F6F7F9] text-gray-950 lg:flex">
+        <div className="theme-dark theme-plain min-h-dvh bg-[#F6F7F9] text-gray-950 lg:flex">
             <aside className="hidden lg:block relative w-[17.5rem] shrink-0 h-dvh sticky top-0 text-white">
                 <SidebarBackdrop />
                 <div className="relative h-full pr-8">
@@ -144,10 +142,11 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
                 </button>
             </header>
 
+            <AnimatePresence>
             {drawerOpen && (
-                <div className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
-                    <div className="absolute inset-0 bg-gray-950/40" onClick={() => setDrawerPath(null)} />
-                    <div className="relative h-full w-72 max-w-[85vw] overflow-hidden text-white shadow-xl">
+                <div key="drawer" className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
+                    <motion.div {...backdropFade} className="absolute inset-0 bg-gray-950/50" onClick={() => setDrawerPath(null)} />
+                    <motion.div {...drawerSlide("left")} className="relative h-full w-72 max-w-[85vw] overflow-hidden text-white shadow-xl">
                         <SidebarBackdrop />
                         <button
                             type="button"
@@ -159,9 +158,10 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
                             <X size={20} />
                         </button>
                         <SidebarContent pathname={pathname} userSlot={userSlot} editsIndicator={editsIndicator} onNavigate={() => setDrawerPath(null)} />
-                    </div>
+                    </motion.div>
                 </div>
             )}
+            </AnimatePresence>
 
             <main className="relative flex-1 min-w-0 bg-[#F6F7F9] lg:-ml-8 lg:rounded-l-[32px] lg:shadow-[-12px_0_32px_-16px_rgba(0,0,0,0.6)] lg:ring-1 lg:ring-white/[0.06]">
                 <div className="mx-auto w-full max-w-5xl xl:max-w-6xl 2xl:max-w-[88rem] px-4 sm:px-6 lg:px-10 py-6 sm:py-9">
@@ -172,5 +172,6 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
         </div>
         </ToastProvider>
         </DashboardSWR>
+        </MotionProvider>
     );
 }

@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { Modal, ModalHeader, ModalBody, ModalFooter, modalPanel, primaryBtn, secondaryBtn, inputClass, labelClass, api, friendlyError } from "./ui";
 import { KEYS, isCustomerKey, useCatalog } from "./hooks";
 import SendPaymentLinkModal from "./SendPaymentLinkModal";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 import { formatUsd } from "@/app/lib/checkout";
 import { formatDay } from "@/app/lib/subscriptions";
 import { catalogFor } from "@/app/lib/adsPlans";
@@ -18,7 +19,9 @@ export function useRefreshBilling() {
     return useCallback(() => Promise.all([...[KEYS.users, KEYS.renewals, KEYS.paymentRequests].map((k) => mutate(k)), mutate(isCustomerKey)]), [mutate]);
 }
 
-const Segmented = ({ options, value, onChange, label }) => (
+const Segmented = ({ options, value, onChange, label }) => {
+    const group = usePillGroup();
+    return (
     <div role="radiogroup" aria-label={label} className="grid grid-flow-col auto-cols-fr rounded-md border border-stone-200 p-0.5 bg-stone-50">
         {options.map((o) => (
             <button
@@ -27,15 +30,17 @@ const Segmented = ({ options, value, onChange, label }) => (
                 role="radio"
                 aria-checked={value === o.id}
                 onClick={() => onChange(o.id)}
-                className={`h-8 rounded text-[13px] font-medium cursor-pointer transition-colors ${
-                    value === o.id ? "bg-white text-stone-900 shadow-xs border border-stone-200" : "text-stone-500 hover:text-stone-900 border border-transparent"
+                className={`relative isolate h-8 rounded text-[13px] font-medium cursor-pointer transition-colors duration-200 border border-transparent ${
+                    value === o.id ? "text-stone-900" : "text-stone-500 hover:text-stone-900"
                 }`}
             >
+                {value === o.id && <ActivePill layoutId={group} className="absolute -inset-px -z-10 rounded bg-white shadow-xs border border-stone-200" />}
                 {o.label}
             </button>
         ))}
     </div>
-);
+    );
+};
 
 // Plan + billing period at today's price, from the subscription's own plan set (website or ads page)
 function PlanPicker({ planId, periodId, onChange }) {

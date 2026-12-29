@@ -68,7 +68,7 @@ export function SubmitButton({ loading, children, loadingText, className = "w-fu
         <button
             type="submit"
             disabled={loading}
-            className={`inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#1747A6] text-white text-[14px] font-semibold hover:bg-[#123C8F] active:bg-[#0F3378] transition-colors disabled:opacity-70 cursor-pointer disabled:cursor-wait focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1747A6]/30 ${className}`}
+            className={`inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#1747A6] text-white text-[14px] font-semibold hover:bg-[#123C8F] active:bg-[#0F3378] transition-[color,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:opacity-70 cursor-pointer disabled:cursor-wait focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1747A6]/30 ${className}`}
         >
             {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
             {loading ? loadingText : children}

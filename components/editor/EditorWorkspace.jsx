@@ -6,6 +6,7 @@ import { ArrowUpRight, Play, Send, Undo2, Loader2, Search, X, Rows3, Columns3, R
 import { authClient } from "@/app/lib/authClient";
 import EditorShell from "./EditorShell";
 import { useHistory, recentMonths } from "@/components/video/useHistory";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 import { BOARD_COLUMNS, STATUS_META, dueText, isLate, localDate, localDateTime } from "@/app/lib/videoStatus";
 
 const KEY = "/api/editor/work";
@@ -141,8 +142,8 @@ function Dialog({ title, onClose, children, busy }) {
     }, [onClose, busy]);
     return (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => !busy && onClose()} />
-            <div className="relative flex max-h-[92dvh] w-full sm:max-w-xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-gray-200 bg-white">
+            <div className="motion-fade absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => !busy && onClose()} />
+            <div className="motion-pop relative flex max-h-[92dvh] w-full sm:max-w-xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-gray-200 bg-white">
                 <div className="flex items-center gap-3 px-5 h-14 border-b border-gray-100 shrink-0">
                     <h2 className="flex-1 min-w-0 truncate text-[16px] font-semibold text-gray-950">{title}</h2>
                     <button type="button" onClick={onClose} disabled={busy} className="grid place-items-center size-9 -mr-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 cursor-pointer" aria-label="Close">
@@ -393,6 +394,8 @@ function Board({ videos, now, busy, handlers, onOpen }) {
 
 // The editor's sheet: every video assigned to them, oldest due first, with Start, "+1 delivered" and Undo
 export default function EditorWorkspace({ name, email }) {
+    const filterGroup = usePillGroup();
+    const viewGroup = usePillGroup();
     const router = useRouter();
     const { data, error, isLoading, isValidating, mutate } = useSWR(KEY, fetcher, {
         refreshInterval: 60_000,
@@ -530,8 +533,9 @@ export default function EditorWorkspace({ name, email }) {
                                             role="tab"
                                             aria-selected={filter === f.id}
                                             onClick={() => setFilter(f.id)}
-                                            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-semibold cursor-pointer ${filter === f.id ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-600 hover:text-gray-900"}`}
+                                            className={`relative isolate inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-semibold cursor-pointer transition-colors duration-200 bg-gray-100 ${filter === f.id ? "pill-inverse text-white" : "text-gray-600 hover:text-gray-900"}`}
                                         >
+                                            {filter === f.id && <ActivePill layoutId={filterGroup} className="absolute inset-0 -z-10 rounded-lg bg-gray-900" />}
                                             {f.label}
                                             {f.id !== "delivered" && <span className={`text-[12px] tabular-nums ${filter === f.id ? "opacity-60" : "text-gray-400"}`}>{counts[f.id]}</span>}
                                         </button>
@@ -578,8 +582,9 @@ export default function EditorWorkspace({ name, email }) {
                                             type="button"
                                             aria-pressed={view === id}
                                             onClick={() => setView(id)}
-                                            className={`inline-flex flex-1 items-center justify-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-semibold cursor-pointer ${view === id ? "bg-gray-100 text-gray-950" : "text-gray-500 hover:text-gray-900"}`}
+                                            className={`relative isolate inline-flex flex-1 items-center justify-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-semibold cursor-pointer transition-colors duration-200 ${view === id ? "text-gray-950" : "text-gray-500 hover:text-gray-900"}`}
                                         >
+                                            {view === id && <ActivePill layoutId={viewGroup} className="absolute inset-0 -z-10 rounded-md bg-gray-100" />}
                                             <Icon className="w-4 h-4" aria-hidden="true" />
                                             {label}
                                         </button>

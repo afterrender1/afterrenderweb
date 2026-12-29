@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
-import { daysLeftText, formatDay, subscriptionState } from "@/app/lib/subscriptions";
+import { LIVE_PLAN_STATES, daysLeftText, formatDay, subscriptionState } from "@/app/lib/subscriptions";
+import PlanBadge from "@/components/PlanBadge";
 import { StateBadge, InvoiceStatus, InvoiceLink, RenewAction, UpcomingPlanNote } from "./billingUi";
 import { useBilling } from "./swr";
+import { PlanCardSkeleton } from "./skeletons";
 
 const Card = ({ children }) => <li className="rounded-xl bg-white border border-gray-200 p-4 sm:p-5">{children}</li>;
 
@@ -16,9 +18,9 @@ const Fact = ({ label, children }) => (
 
 // "Your plans" on the dashboard overview (hidden when there is nothing to list: the plan picker shows instead)
 const Section = ({ children }) => (
-    <section aria-labelledby="plans-heading">
-        <h2 id="plans-heading" className="mb-3 text-[13px] font-semibold text-gray-700">
-            Your plans
+    <section aria-labelledby="plans-heading" className="mb-8">
+        <h2 id="plans-heading" className="mb-3 text-[15px] font-semibold tracking-tight text-gray-950">
+            Your plan
         </h2>
         {children}
     </section>
@@ -58,8 +60,11 @@ export default function PlanList() {
                     <Card key={sub._id}>
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
-                                <p className="text-[16px] font-semibold tracking-tight">{sub.planName}</p>
-                                <p className="mt-0.5 text-[13px] text-gray-500">{sub.periodLabel} subscription</p>
+                                <p className="flex items-center gap-1.5 text-[16px] font-semibold tracking-tight">
+                                    {sub.planName}
+                                    {LIVE_PLAN_STATES.includes(state.key) && <PlanBadge planName={sub.planName} size={18} />}
+                                </p>
+                                <p className="mt-0.5 text-[13px] text-gray-500">{sub.periodLabel} billing</p>
                                 <UpcomingPlanNote sub={sub} state={state} compact />
                             </div>
                             <StateBadge state={state} />
@@ -67,7 +72,7 @@ export default function PlanList() {
                         <dl className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <Fact label="Monthly">{formatUsd(sub.unitPrice)}/mo</Fact>
                             <Fact label="Started">{formatDay(sub.startedAt)}</Fact>
-                            <Fact label={ended ? "Ended on" : "Ends on"}>{formatDay(state.key === "cancelled" ? state.endedAt : sub.currentPeriodEnd)}</Fact>
+                            <Fact label={ended ? "Ended on" : sub.cancelAtPeriodEnd ? "Ends on" : "Renewal date"}>{formatDay(state.key === "cancelled" ? state.endedAt : sub.currentPeriodEnd)}</Fact>
                             <Fact label="Time left">{daysLeftText(state) || "—"}</Fact>
                         </dl>
                         {state.key !== "cancelled" && (
@@ -85,6 +90,7 @@ export default function PlanList() {
             {packages.map((p) => {
                 const pct = p.videos ? Math.min(100, Math.round(((p.videosDelivered || 0) / p.videos) * 100)) : 0;
                 const done = p.videos > 0 && p.videosDelivered >= p.videos;
+                const left = Math.max(0, (p.videos || 0) - (p.videosDelivered || 0));
                 return (
                     <Card key={p._id}>
                         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -92,7 +98,7 @@ export default function PlanList() {
                                 <p className="text-[16px] font-semibold tracking-tight">{p.itemName}</p>
                                 <p className="mt-0.5 text-[13px] text-gray-500">On Demand package · bought {formatDay(p.paidAt)}</p>
                             </div>
-                            <span className={`text-[12px] font-semibold ${done ? "text-emerald-700" : "text-gray-600"}`}>{done ? "Completed" : "In progress"}</span>
+                            <span className={`text-[12px] font-semibold ${done ? "text-emerald-700" : "text-gray-600"}`}>{done ? "Completed" : `${left} video${left === 1 ? "" : "s"} left`}</span>
                         </div>
                         <div className="mt-4">
                             <div className="flex items-baseline justify-between text-[13px]">
@@ -137,22 +143,8 @@ export function PlanListSkeleton() {
     return (
         <ul className="space-y-3" aria-busy="true" aria-label="Loading your plans">
             {[0, 1].map((i) => (
-                <li key={i} className="rounded-xl bg-white border border-gray-200 p-4 sm:p-5">
-                    <div className="flex justify-between gap-3">
-                        <div className="space-y-2">
-                            <div className="h-4 w-36 rounded bg-gray-200/70 animate-pulse" />
-                            <div className="h-3 w-48 rounded bg-gray-200/70 animate-pulse" />
-                        </div>
-                        <div className="h-6 w-20 rounded-md bg-gray-200/70 animate-pulse" />
-                    </div>
-                    <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        {[0, 1, 2, 3].map((j) => (
-                            <div key={j} className="space-y-1.5">
-                                <div className="h-3 w-14 rounded bg-gray-200/70 animate-pulse" />
-                                <div className="h-4 w-20 rounded bg-gray-200/70 animate-pulse" />
-                            </div>
-                        ))}
-                    </div>
+                <li key={i}>
+                    <PlanCardSkeleton />
                 </li>
             ))}
         </ul>

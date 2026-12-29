@@ -6,6 +6,7 @@ import { PLANS, TEXT_ROWS, CHECK_ROWS } from "@/app/lib/planDetails";
 import { checkoutHref } from "@/app/lib/checkout";
 import { trackInitiateCheckout } from "@/app/lib/metaPixel";
 import { Container, Heading } from "@/components/home/ui";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 const FEATURED = "plus";
 
@@ -64,6 +65,7 @@ const planCell = (id, active, extra = "") =>
   } ${extra}`;
 
 export default function ComparePlans() {
+  const pillGroup = usePillGroup();
   const [active, setActive] = useState(FEATURED);
 
   return (
@@ -80,10 +82,11 @@ export default function ComparePlans() {
               role="tab"
               aria-selected={active === id}
               onClick={() => setActive(id)}
-              className={`h-10 cursor-pointer rounded-full text-[14.5px] transition-[background-color,color] duration-300 ${
-                active === id ? "bg-white font-medium text-[#0b0710]" : "text-white/85"
+              className={`relative isolate h-10 cursor-pointer rounded-full text-[14.5px] transition-[background-color,color] duration-300 ${
+                active === id ? "font-medium text-[#0b0710]" : "text-white/85"
               }`}
             >
+              {active === id && <ActivePill layoutId={pillGroup} className="absolute inset-0 -z-10 rounded-full bg-white" />}
               {name}
             </button>
           ))}

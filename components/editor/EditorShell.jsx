@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronRight, Loader2, LogOut, Menu, Table2, X } from "lucide-react";
 import { useDarkBody } from "@/components/theme/useDarkBody";
 import { lockPageScroll } from "@/components/admin/ui";
+import { AnimatePresence, MotionProvider, backdropFade, drawerSlide, motion } from "@/components/ui/motion";
 
 // Same frame as the admin panel (components/admin/AdminShell.jsx): sidebar on the shell surface,
 // rounded content panel, midnight shade behind the wordmark.
@@ -128,6 +129,7 @@ export default function EditorShell({ name, email, onSignOut, signingOut, childr
     }, [drawerOpen]);
 
     return (
+        <MotionProvider>
         <div className={`theme-dark relative isolate min-h-dvh ${SHELL_BG} text-stone-900 antialiased md:flex`}>
             <Shade corner className="hidden lg:block w-[336px] h-[104px]" />
 
@@ -173,10 +175,11 @@ export default function EditorShell({ name, email, onSignOut, signingOut, childr
             </header>
 
             {/* Mobile drawer */}
+            <AnimatePresence>
             {drawerOpen && (
-                <div className="md:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
-                    <div className="absolute inset-0 bg-stone-950/40 backdrop-blur-sm" onClick={() => setDrawerPath(null)} />
-                    <div className={`relative isolate overflow-hidden flex flex-col w-72 max-w-[85vw] h-full ${SHELL_BG} p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>
+                <div key="drawer" className="md:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
+                    <motion.div {...backdropFade} className="absolute inset-0 bg-stone-950/40 backdrop-blur-sm" onClick={() => setDrawerPath(null)} />
+                    <motion.div {...drawerSlide("left")} className={`relative isolate overflow-hidden flex flex-col w-72 max-w-[85vw] h-full ${SHELL_BG} p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>
                         <Shade className="w-full h-[94px]" />
                         <div className="flex items-center justify-between pb-8 pl-1">
                             <Wordmark />
@@ -201,9 +204,10 @@ export default function EditorShell({ name, email, onSignOut, signingOut, childr
                                 <SignOutButton onClick={onSignOut} busy={signingOut} />
                             </div>
                         </div>
-                    </div>
+                    </motion.div>
                 </div>
             )}
+            </AnimatePresence>
 
             {/* Content panel with a rounded top-left corner */}
             <main className="relative z-20 flex-1 min-w-0 bg-white md:mt-3 md:min-h-[calc(100dvh-0.75rem)] md:rounded-tl-3xl md:border-l md:border-t md:border-stone-200/80 md:shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
@@ -220,5 +224,6 @@ export default function EditorShell({ name, email, onSignOut, signingOut, childr
                 </div>
             </main>
         </div>
+        </MotionProvider>
     );
 }

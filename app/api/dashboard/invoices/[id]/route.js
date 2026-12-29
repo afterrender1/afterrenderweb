@@ -9,7 +9,13 @@ export const dynamic = "force-dynamic";
 
 const notFound = () => new Response("Invoice not found", { status: 404 });
 
-// PDF of one of the signed-in customer's own invoices
+// Opens the PDF in the browser instead of downloading it: ?view=1 (or ?inline=1)
+const wantsInline = (url) => {
+    const q = new URL(url).searchParams;
+    return q.get("view") === "1" || q.get("inline") === "1";
+};
+
+// PDF of one of the signed-in customer's own invoices (a download by default; ?view=1 opens it in a new tab)
 export async function GET(req, { params }) {
     const session = await getCustomerSession(req.headers);
     if (!session) return new Response("Please log in again.", { status: 401 });
@@ -26,7 +32,7 @@ export async function GET(req, { params }) {
         return new Response(bytes, {
             headers: {
                 "Content-Type": "application/pdf",
-                "Content-Disposition": `attachment; filename="${invoiceFileName(request)}"`,
+                "Content-Disposition": `${wantsInline(req.url) ? "inline" : "attachment"}; filename="${invoiceFileName(request)}"`,
                 "Cache-Control": "private, no-store",
             },
         });

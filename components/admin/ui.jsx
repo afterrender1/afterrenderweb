@@ -2,6 +2,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { avatarSrc } from "@/app/lib/cloudinaryUrl";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 import { X, Inbox, CheckCircle2, AlertTriangle, Info, RefreshCw, Search, ExternalLink, Loader2, MoreHorizontal } from "lucide-react";
 
 /* ---------- Design tokens: stone palette, compact controls ----------
@@ -16,7 +17,7 @@ export const selectClass = `${inputClass} appearance-none pr-8 cursor-pointer bg
 export const labelClass = "block text-[13px] font-medium text-stone-700 mb-1.5";
 
 const btnBase =
-    "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 cursor-pointer";
+    "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 cursor-pointer";
 
 export const primaryBtn = `${btnBase} bg-stone-900 text-stone-50 hover:bg-stone-800`;
 export const secondaryBtn = `${btnBase} bg-white border border-stone-200 text-stone-900 hover:bg-stone-50`;
@@ -180,7 +181,9 @@ export const SearchField = ({ value, onChange, placeholder, label }) => (
 );
 
 // Wrapping filter pills with counts
-export const FilterPills = ({ filters, active, counts, onChange, label }) => (
+export const FilterPills = ({ filters, active, counts, onChange, label }) => {
+    const group = usePillGroup();
+    return (
     <div role="tablist" aria-label={label} className="mt-3 flex flex-wrap gap-1.5">
         {filters.map((f) => {
             const isActive = active === f.id;
@@ -191,17 +194,19 @@ export const FilterPills = ({ filters, active, counts, onChange, label }) => (
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => onChange(f.id)}
-                    className={`shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
-                        isActive ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200/70 hover:text-stone-900"
+                    className={`relative isolate shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
+                        isActive ? "pill-inverse bg-stone-100 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200/70 hover:text-stone-900"
                     }`}
                 >
+                    {isActive && <ActivePill layoutId={group} className="absolute inset-0 -z-10 rounded-lg bg-stone-900" />}
                     {f.label}
                     <span className={`tabular-nums text-xs ${isActive ? "text-white/60" : "text-stone-400"}`}>{counts[f.id] ?? 0}</span>
                 </button>
             );
         })}
     </div>
-);
+    );
+};
 
 // Empty list result with an optional "Clear filters" action
 export const NoMatches = ({ hint, onClear }) => (
@@ -361,8 +366,8 @@ export const Modal = ({ onClose, children, className = "" }) => {
 
     return (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true">
-            <div className="absolute inset-0 bg-stone-950/40 backdrop-blur-sm" onClick={onClose} />
-            <div className={`relative w-full min-w-0 ${className}`}>{children}</div>
+            <div className="motion-fade absolute inset-0 bg-stone-950/40 backdrop-blur-sm" onClick={onClose} />
+            <div className={`motion-pop relative w-full min-w-0 ${className}`}>{children}</div>
         </div>
     );
 };
@@ -497,7 +502,7 @@ export const OverflowMenu = ({ items, label = "More actions", className = "" }) 
                     id={menuId}
                     role="menu"
                     aria-label={label}
-                    className="absolute right-0 top-full mt-1.5 z-40 min-w-[230px] max-w-[min(300px,calc(100vw-2rem))] rounded-xl border border-stone-200 bg-white p-1 shadow-[0_12px_32px_-8px_rgba(28,25,23,0.18),0_2px_6px_rgba(28,25,23,0.06)]"
+                    className="motion-drop absolute right-0 top-full mt-1.5 z-40 min-w-[230px] max-w-[min(300px,calc(100vw-2rem))] rounded-xl border border-stone-200 bg-white p-1 shadow-[0_12px_32px_-8px_rgba(28,25,23,0.18),0_2px_6px_rgba(28,25,23,0.06)]"
                 >
                     {list.map((it, i) => {
                         if (it === "divider") return <div key={`d${i}`} role="separator" className="my-1 h-px bg-stone-100" />;
@@ -540,6 +545,7 @@ export const OverflowMenu = ({ items, label = "More actions", className = "" }) 
 /* ---------- Tabs (underlined; arrow keys move between tabs) ----------
    tabs: { id, label, count? }. Give each panel id `${idPrefix}-panel-${id}` and aria-labelledby `${idPrefix}-tab-${id}`. */
 export const Tabs = ({ tabs, active, onChange, label, idPrefix }) => {
+    const group = usePillGroup();
     const onKey = (e) => {
         const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
         if (!step) return;
@@ -563,10 +569,11 @@ export const Tabs = ({ tabs, active, onChange, label, idPrefix }) => {
                         aria-controls={`${idPrefix}-panel-${t.id}`}
                         tabIndex={isActive ? 0 : -1}
                         onClick={() => onChange(t.id)}
-                        className={`shrink-0 -mb-px inline-flex items-center gap-1.5 h-11 border-b-2 text-sm whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:text-stone-900 ${
-                            isActive ? "border-stone-900 text-stone-900 font-semibold" : "border-transparent text-stone-500 font-medium hover:text-stone-900"
+                        className={`relative shrink-0 inline-flex items-center gap-1.5 h-11 text-sm whitespace-nowrap transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:text-stone-900 ${
+                            isActive ? "text-stone-900 font-semibold" : "text-stone-500 font-medium hover:text-stone-900"
                         }`}
                     >
+                        {isActive && <ActivePill layoutId={group} className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-stone-900" />}
                         {t.label}
                         {t.count !== undefined && <span className={`tabular-nums text-xs ${isActive ? "text-stone-500" : "text-stone-400"}`}>{t.count}</span>}
                     </button>

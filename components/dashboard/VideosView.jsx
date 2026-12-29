@@ -10,6 +10,8 @@ import OnboardingForm from "./OnboardingForm";
 import BriefCard from "./BriefCard";
 import EditsTable from "./EditsTable";
 import { useToast } from "./Toaster";
+import { VideosSkeleton } from "./skeletons";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 import { useEditsData, useVideos, KEYS } from "./swr";
 import { useHistory } from "@/components/video/useHistory";
 import { PlanAccessCard, VideoStatus, NewRequestLink, primaryCls, secondaryCls } from "./videoUi";
@@ -319,8 +321,8 @@ function VideoDialog({ v, onClose, onChanged }) {
 
     return (
         <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={v.title}>
-            <div className="absolute inset-0 bg-gray-950/45" onClick={onClose} />
-            <div className="relative w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-xl bg-[#F6F7F9] p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="motion-fade absolute inset-0 bg-gray-950/45" onClick={onClose} />
+            <div className="motion-pop relative w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-xl bg-[#F6F7F9] p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <div className="flex justify-end pb-2">
                     <button type="button" onClick={onClose} autoFocus className="p-1.5 rounded-md text-gray-400 hover:text-gray-900 hover:bg-gray-100 cursor-pointer" aria-label="Close">
                         <X className="w-4 h-4" />
@@ -340,15 +342,19 @@ const VIEWS = [
 ];
 
 const Skeleton = () => (
-    <div className="space-y-4" aria-hidden="true">
-        <div className="h-24 rounded-xl bg-gray-200/60 animate-pulse" />
-        <div className="h-28 rounded-xl bg-white border border-gray-200" />
-        <div className="h-28 rounded-xl bg-white border border-gray-200" />
+    <div aria-busy="true">
+        <span className="sr-only" role="status">
+            Loading your videos
+        </span>
+        <div aria-hidden="true">
+            <VideosSkeleton />
+        </div>
     </div>
 );
 
 // "My videos": plan card, the videos by stage, files the team shared and the onboarding brief
 export default function VideosView() {
+    const pillGroup = usePillGroup();
     const videosRes = useVideos();
     const editsRes = useEditsData();
     const { mutate } = useSWRConfig();
@@ -407,7 +413,7 @@ export default function VideosView() {
     const openVideo = openId ? videos.find((v) => v.id === openId) || history.videos.find((v) => v.id === openId) : null;
 
     return (
-        <div className="space-y-6">
+        <div className="motion-enter space-y-6">
             {activeTest && data?.access?.status === "none" ? (
                 <TestEditUpgradeNote href="/dashboard/subscriptions" />
             ) : (
@@ -424,8 +430,9 @@ export default function VideosView() {
                                     type="button"
                                     aria-pressed={view === id}
                                     onClick={() => setView(id)}
-                                    className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-semibold cursor-pointer ${view === id ? "bg-gray-100 text-gray-950" : "text-gray-500 hover:text-gray-900"}`}
+                                    className={`relative isolate inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-semibold cursor-pointer transition-colors duration-200 ${view === id ? "text-gray-950" : "text-gray-500 hover:text-gray-900"}`}
                                 >
+                                    {view === id && <ActivePill layoutId={pillGroup} className="absolute inset-0 -z-10 rounded-md bg-gray-100" />}
                                     <Icon className="w-4 h-4" aria-hidden="true" />
                                     {label}
                                 </button>

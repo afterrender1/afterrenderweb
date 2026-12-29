@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { requireSession } from "@/app/lib/session";
 import { avatarSrc } from "@/app/lib/cloudinaryUrl";
 import MyPlanBadge from "./MyPlanBadge";
@@ -12,12 +13,17 @@ const initialsOf = (name, email) =>
         .join("") || String(email || "?")[0]
     ).toUpperCase();
 
-// Signed-in customer at the bottom of the sidebar (streams in behind a Suspense boundary)
+// Signed-in customer at the bottom of the sidebar (streams in behind a Suspense boundary). Opens their profile;
+// the phone drawer closes itself on the navigation.
 export default async function SidebarUser() {
     const { user } = await requireSession();
     const photo = avatarSrc(user.image);
     return (
-        <div className="flex items-center gap-3 px-2 py-1.5">
+        <Link
+            href="/dashboard/profile"
+            aria-label={`Open your profile (${user.name || user.email})`}
+            className="flex items-center gap-3 px-2 py-1.5 rounded-xl cursor-pointer transition-colors duration-200 ease-out hover:bg-white/[0.06] active:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+        >
             {photo ? (
                 <Image src={photo} alt="" width={36} height={36} className="w-9 h-9 shrink-0 rounded-full object-cover ring-1 ring-white/15" />
             ) : (
@@ -34,7 +40,7 @@ export default async function SidebarUser() {
                     {user.email}
                 </p>
             </div>
-        </div>
+        </Link>
     );
 }
 

@@ -7,8 +7,10 @@ import { catalogFor } from "@/app/lib/adsPlans";
 import { useSWRConfig } from "swr";
 import { useToast } from "./Toaster";
 import { KEYS } from "./swr";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 function RenewalModal({ subscription, catalog: all, onClose }) {
+    const pillGroup = usePillGroup();
     const router = useRouter();
     const { mutate } = useSWRConfig();
     const toast = useToast();
@@ -64,8 +66,8 @@ function RenewalModal({ subscription, catalog: all, onClose }) {
 
     return (
         <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="renew-title">
-            <div className="absolute inset-0 bg-gray-950/45" onClick={() => !loading && onClose()} />
-            <div className="relative w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-xl shadow-xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <div className="motion-fade absolute inset-0 bg-gray-950/45" onClick={() => !loading && onClose()} />
+            <div className="motion-pop relative w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-xl shadow-xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                 <div className="flex items-start justify-between gap-3">
                     <div>
                         <h2 id="renew-title" className="text-[17px] font-semibold text-gray-950">
@@ -110,10 +112,11 @@ function RenewalModal({ subscription, catalog: all, onClose }) {
                                 role="radio"
                                 aria-checked={active}
                                 onClick={() => setPeriodId(p.id)}
-                                className={`h-9 rounded-md text-[13px] font-semibold transition-colors cursor-pointer ${
-                                    active ? "bg-white text-gray-950 border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06)]" : "text-gray-500 hover:text-gray-900 border border-transparent"
+                                className={`relative isolate h-9 rounded-md text-[13px] font-semibold transition-colors duration-200 cursor-pointer border border-transparent ${
+                                    active ? "text-gray-950" : "text-gray-500 hover:text-gray-900"
                                 }`}
                             >
+                                {active && <ActivePill layoutId={pillGroup} className="absolute -inset-px -z-10 rounded-md bg-white border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06)]" />}
                                 {p.label}
                             </button>
                         );

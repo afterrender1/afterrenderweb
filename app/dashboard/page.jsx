@@ -37,9 +37,11 @@ export default async function DashboardPage() {
             <Suspense fallback={null}>
                 <OnboardingBanner user={user} />
             </Suspense>
-            <VideoSummary />
+            {/* Nothing running: "Pick your plan" comes first. With a plan: the plan, then "My videos" */}
+            <PlanPicker variant="start" prices={prices} offer={offer} />
             <PlanList />
-            <PlanPicker prices={prices} offer={offer} />
+            <VideoSummary />
+            <PlanPicker variant="upgrade" prices={prices} offer={offer} />
         </>
     );
 }

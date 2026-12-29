@@ -9,6 +9,7 @@ import AdminLogin from "./AdminLogin";
 import { SWRConfig } from "swr";
 import { Skeleton, lockPageScroll, fetcher } from "./ui";
 import { usePaymentRequests, useRenewals } from "./hooks";
+import { AnimatePresence, MotionProvider, backdropFade, drawerSlide, motion } from "@/components/ui/motion";
 
 const REQUESTS_HREF = "/admin/payment-requests";
 const RENEWALS_HREF = "/admin/renewals";
@@ -240,6 +241,7 @@ const AdminShell = ({ children }) => {
     const current = NAV_ITEMS.find((item) => isActive(pathname, item.href));
 
     return (
+        <MotionProvider>
         <SWRConfig
             value={{
                 provider: newCache,
@@ -297,10 +299,11 @@ const AdminShell = ({ children }) => {
             </header>
 
             {/* Mobile drawer */}
+            <AnimatePresence>
             {drawerOpen && (
-                <div className="md:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
-                    <div className="absolute inset-0 bg-stone-950/40 backdrop-blur-sm" onClick={() => setDrawerPath(null)} />
-                    <div className={`relative isolate overflow-hidden flex flex-col w-72 max-w-[85vw] h-full ${SHELL_BG} p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>
+                <div key="drawer" className="md:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
+                    <motion.div {...backdropFade} className="absolute inset-0 bg-stone-950/40 backdrop-blur-sm" onClick={() => setDrawerPath(null)} />
+                    <motion.div {...drawerSlide("left")} className={`relative isolate overflow-hidden flex flex-col w-72 max-w-[85vw] h-full ${SHELL_BG} p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>
                         <Shade className="w-full h-[94px]" />
                         <div className="flex items-center justify-between pb-8 pl-1">
                             <Wordmark />
@@ -324,9 +327,10 @@ const AdminShell = ({ children }) => {
                                 <LockButton onClick={handleLogout} />
                             </div>
                         </div>
-                    </div>
+                    </motion.div>
                 </div>
             )}
+            </AnimatePresence>
 
             {/* White content panel with a rounded top-left corner, framed cleanly above the corner shade */}
             <main className="relative z-20 flex-1 min-w-0 bg-white md:mt-3 md:min-h-[calc(100dvh-0.75rem)] md:rounded-tl-3xl md:border-l md:border-t md:border-stone-200/80 md:shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
@@ -337,6 +341,7 @@ const AdminShell = ({ children }) => {
             </main>
         </div>
         </SWRConfig>
+        </MotionProvider>
     );
 };
 

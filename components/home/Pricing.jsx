@@ -8,6 +8,7 @@ import { PLANS } from "@/app/lib/planDetails";
 import { checkoutHref, formatUsd } from "@/app/lib/checkout";
 import { trackInitiateCheckout } from "@/app/lib/metaPixel";
 import { Container, Heading } from "./ui";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 const PERIOD_TABS = { monthly: "Monthly", quarterly: "Quarterly", semiAnnual: "6 months" };
 const BILLED = { monthly: "Billed monthly", quarterly: "Billed every 3 months", semiAnnual: "Billed every 6 months" };
@@ -35,6 +36,7 @@ export function rowsFor(plan, periodId) {
 }
 
 function PeriodToggle({ plan, value, onChange }) {
+  const pillGroup = usePillGroup();
   return (
     <div role="radiogroup" aria-label={`${plan.name} billing period`} className="mt-7 grid grid-cols-3 rounded-full border border-white/35 p-1">
       {BILLING_PERIODS.map((p) => {
@@ -46,10 +48,11 @@ function PeriodToggle({ plan, value, onChange }) {
             role="radio"
             aria-checked={on}
             onClick={() => onChange(p.id)}
-            className={`h-10 cursor-pointer rounded-full text-[14.5px] lg:text-[13px] xl:text-[14.5px] transition-[background-color,color] duration-300 ease-[var(--ease-ar)] ${
-              on ? "bg-white font-medium text-[#0b0710]" : "text-white/85 hover:text-white"
+            className={`relative isolate h-10 cursor-pointer rounded-full text-[14.5px] lg:text-[13px] xl:text-[14.5px] transition-[background-color,color] duration-300 ease-[var(--ease-ar)] ${
+              on ? "font-medium text-[#0b0710]" : "text-white/85 hover:text-white"
             }`}
           >
+            {on && <ActivePill layoutId={pillGroup} className="absolute inset-0 -z-10 rounded-full bg-white" />}
             {PERIOD_TABS[p.id]}
           </button>
         );

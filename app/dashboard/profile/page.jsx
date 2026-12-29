@@ -2,27 +2,33 @@ import { Suspense } from "react";
 import { requireSession } from "@/app/lib/session";
 import dbConnect from "@/app/lib/db";
 import PaymentRequest from "@/app/models/PaymentRequest";
+import CustomerProfile from "@/app/models/CustomerProfile";
+import { ownerQuery } from "@/app/lib/owner";
 import ProfileForm from "@/components/dashboard/ProfileForm";
 import PasswordForm from "@/components/dashboard/PasswordForm";
 import ProfileAvatar from "@/components/dashboard/ProfileAvatar";
 import MyPlanBadge from "@/components/dashboard/MyPlanBadge";
+import { ProfileDetailsSkeleton } from "@/components/dashboard/skeletons";
 
 export const metadata = { title: "Profile" };
 
 const memberSince = (value) =>
     value ? new Date(value).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : "—";
 
-// Phone and Instagram come from the customer's latest order (their own only)
+// Phone and Instagram: what the customer saved on this page, else their latest order's (their own only)
 async function ProfileDetails({ user }) {
     let order = null;
     try {
         await dbConnect();
-        order = await PaymentRequest.findOne({ $or: [{ userId: user.id }, { email: user.email }] })
-            .sort({ createdAt: -1 })
-            .select("phone instagram")
-            .lean();
+        const saved = await CustomerProfile.findOne({ userId: String(user.id) }).select("phone instagram").lean();
+        order =
+            saved ||
+            (await PaymentRequest.findOne(ownerQuery(user))
+                .sort({ createdAt: -1 })
+                .select("phone instagram")
+                .lean());
     } catch (err) {
-        console.error("Profile: failed to load order details:", err);
+        console.error("Profile: failed to load contact details:", err);
     }
 
     return (
@@ -36,17 +42,8 @@ async function ProfileDetails({ user }) {
     );
 }
 
-const DetailsSkeleton = () => (
-    <div className="rounded-xl bg-white border border-gray-200 overflow-hidden" aria-hidden="true">
-        <div className="h-[52px] border-b border-gray-100 bg-gray-50/40" />
-        {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center gap-6 px-5 py-4 border-b border-dashed border-gray-200 last:border-b-0">
-                <div className="h-3.5 w-24 rounded bg-gray-200/80 animate-pulse" />
-                <div className="h-3.5 w-48 rounded bg-gray-100 animate-pulse" />
-            </div>
-        ))}
-    </div>
-);
+// Same geometry as the details card
+const DetailsSkeleton = ProfileDetailsSkeleton;
 
 export default async function ProfilePage() {
     const { user } = await requireSession();
@@ -54,7 +51,7 @@ export default async function ProfilePage() {
     return (
         <div className="max-w-3xl">
             {/* Header: profile photo (or initials), name, email */}
-            <div className="mb-6 flex items-center gap-4">
+            <div className="mb-8 flex items-center gap-5">
                 <ProfileAvatar name={user.name || ""} email={user.email} image={user.image || null} />
                 <div className="min-w-0">
                     <h1 className="flex items-center gap-2 min-w-0 text-[22px] sm:text-[28px] font-bold tracking-tight text-gray-950">
@@ -65,7 +62,7 @@ export default async function ProfilePage() {
                 </div>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-6">
                 <Suspense fallback={<DetailsSkeleton />}>
                     <ProfileDetails user={user} />
                 </Suspense>

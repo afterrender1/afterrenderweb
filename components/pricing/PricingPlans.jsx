@@ -10,6 +10,7 @@ import { cloudinaryImage, cloudinarySrcSet } from "@/app/lib/cloudinaryUrl";
 import HomeNav from "@/components/home/HomeNav";
 import { rowsFor } from "@/components/home/Pricing";
 import { CALENDLY_URL, Container } from "@/components/home/ui";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 const TAB = { monthly: "Monthly", quarterly: "Quarterly", semiAnnual: "Semi-annual" };
 const BILLED = { monthly: "Billed monthly", quarterly: "Billed every 3 months", semiAnnual: "Billed every 6 months" };
@@ -28,6 +29,7 @@ function savingFor(prices, period) {
 }
 
 function PeriodSwitch({ value, onChange, prices }) {
+  const pillGroup = usePillGroup();
   return (
     <div
       role="radiogroup"
@@ -44,10 +46,11 @@ function PeriodSwitch({ value, onChange, prices }) {
             role="radio"
             aria-checked={on}
             onClick={() => onChange(id)}
-            className={`h-10 cursor-pointer whitespace-nowrap rounded-full px-4 text-[14px] transition-[background-color,color] duration-300 ease-[var(--ease-ar)] sm:h-11 sm:px-[22px] sm:text-[15px] ${
-              on ? "bg-white font-medium text-[#0b0710]" : "text-white/85 hover:text-white"
+            className={`relative isolate h-10 cursor-pointer whitespace-nowrap rounded-full px-4 text-[14px] transition-[background-color,color] duration-300 ease-[var(--ease-ar)] sm:h-11 sm:px-[22px] sm:text-[15px] ${
+              on ? "font-medium text-[#0b0710]" : "text-white/85 hover:text-white"
             }`}
           >
+            {on && <ActivePill layoutId={pillGroup} className="absolute inset-0 -z-10 rounded-full bg-white" />}
             {TAB[id]}
             {saving && <span className="hidden sm:inline"> · {saving}</span>}
           </button>

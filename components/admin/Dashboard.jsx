@@ -1,6 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 import {
     ResponsiveContainer,
     BarChart,
@@ -150,7 +151,9 @@ const ContentTile = ({ icon: Icon, label, value, trend, note, href }) => (
 );
 
 // Segmented control like the reference ("12 months | 30 days | 7 days")
-const Segmented = ({ options, value, onChange, label }) => (
+const Segmented = ({ options, value, onChange, label }) => {
+    const group = usePillGroup();
+    return (
     <div role="tablist" aria-label={label} className="inline-flex p-0.5 rounded-lg border border-stone-200 bg-stone-50 self-start sm:self-auto">
         {options.map((o) => {
             const active = o.id === value;
@@ -161,16 +164,18 @@ const Segmented = ({ options, value, onChange, label }) => (
                     role="tab"
                     aria-selected={active}
                     onClick={() => onChange(o.id)}
-                    className={`h-8 px-3 rounded-md text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
-                        active ? "bg-white text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.08)] ring-1 ring-stone-200" : "text-stone-500 hover:text-stone-800"
+                    className={`relative isolate h-8 px-3 rounded-md text-sm font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${
+                        active ? "text-stone-900" : "text-stone-500 hover:text-stone-800"
                     }`}
                 >
+                    {active && <ActivePill layoutId={group} className="absolute inset-0 -z-10 rounded-md bg-white shadow-[0_1px_2px_rgba(28,25,23,0.08)] ring-1 ring-stone-200" />}
                     {o.label}
                 </button>
             );
         })}
     </div>
-);
+    );
+};
 
 const Legend = () => (
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-stone-600">

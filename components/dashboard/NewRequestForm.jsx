@@ -11,6 +11,7 @@ import { useToast } from "./Toaster";
 import { useVideos, KEYS } from "./swr";
 import { PlanAccessCard } from "./videoUi";
 import { ActiveTestEditCard, useActiveTestEdit } from "./TestEdit";
+import { NewRequestSkeleton } from "./skeletons";
 
 const TITLE_MAX = 120;
 const BRIEF_MAX = 3000;
@@ -173,7 +174,7 @@ export default function NewRequestForm() {
     const { data, error, isLoading, mutate } = useVideos();
     const activeTest = useActiveTestEdit();
 
-    if (isLoading && !data) return <div className="h-[520px] rounded-xl bg-white border border-gray-200 animate-pulse" aria-hidden="true" />;
+    if (isLoading && !data) return <NewRequestSkeleton />;
     if (error && !data) {
         return (
             <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
@@ -210,7 +211,7 @@ export default function NewRequestForm() {
     }
 
     return (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <div className="motion-enter grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
             <Panel title="Request details" description="Footage and the finished video are shared as links. Nothing is uploaded here.">
                 <RequestForm access={data.access} />
             </Panel>

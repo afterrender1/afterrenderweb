@@ -1,7 +1,6 @@
 // /applynow ("Apply for Ultimate Editing") sections. Server-rendered; the interactive parts
 // (player, shorts, before/after, plans, start form) are their own client components.
-import Link from "next/link";
-import HomeNav from "@/components/home/HomeNav";
+import { FunnelNav } from "./funnel";
 import BoxLink from "./BoxLink";
 import { Container, Heading, Spark, btnGhost, btnPrimary } from "@/components/home/ui";
 import { TEST_EDIT } from "@/app/lib/testEdit";
@@ -65,7 +64,7 @@ export function ApplyHero() {
       <div className="relative overflow-hidden rounded-[22px] bg-[#120a12] sm:rounded-[28px]">
         <Backdrop src={HERO_IMAGE} />
         <Container className="relative !px-4 sm:!px-6 lg:!px-[68px]">
-          <HomeNav />
+          <FunnelNav />
           <div className="ar-rise flex flex-col pb-10 pt-8 sm:pb-14 lg:min-h-[760px] lg:pb-[60px] lg:pt-9">
             <div>
               <p className="text-[16px] text-white/90 sm:text-[17px]">What we edit</p>
@@ -423,9 +422,15 @@ export function Guarantee() {
           <p className="text-[22px] font-extralight leading-[1.3] tracking-[-0.03em] sm:text-[28px] lg:text-[33px]">
             <strong className="font-bold tracking-[-0.04em]">3-day money-back guarantee.</strong> Not happy with your first edits? Get a full
             refund and keep the videos.{" "}
-            <Link href="/refund-policy" className="whitespace-nowrap text-[14px] text-white/55 sm:text-[0.6em] underline decoration-white/30 underline-offset-[6px] transition-colors hover:text-white">
+            <a
+              href="/refund-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="whitespace-nowrap text-[14px] text-white/55 sm:text-[0.6em] underline decoration-white/30 underline-offset-[6px] transition-colors hover:text-white"
+            >
               See the refund policy
-            </Link>
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
           </p>
         </div>
       </Container>

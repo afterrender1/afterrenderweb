@@ -23,14 +23,14 @@ export const VideoStatus = ({ status }) => (
 );
 
 export const primaryCls =
-    "inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-[#1747A6] text-white text-[14px] font-semibold hover:bg-[#123C8F] transition-colors disabled:opacity-60 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1747A6]/30 whitespace-nowrap";
+    "inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-[#1747A6] text-white text-[14px] font-semibold hover:bg-[#123C8F] transition-[color,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1747A6]/30 whitespace-nowrap";
 export const secondaryCls =
-    "inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg border border-gray-200 bg-white text-gray-900 text-[14px] font-semibold hover:bg-gray-50 transition-colors disabled:opacity-60 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-gray-400/30 whitespace-nowrap";
+    "inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg border border-gray-200 bg-white text-gray-900 text-[14px] font-semibold hover:bg-gray-50 transition-[color,background-color,border-color,transform] duration-200 ease-out active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-gray-400/30 whitespace-nowrap";
 
-export const NewRequestLink = ({ className = "" }) => (
+export const NewRequestLink = ({ className = "", label = "New request" }) => (
     <Link href="/dashboard/edits/new" className={`${primaryCls} ${className}`}>
         <Plus className="w-4 h-4" aria-hidden="true" />
-        New request
+        {label}
     </Link>
 );
 

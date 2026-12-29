@@ -5,11 +5,14 @@ import Link from "next/link";
 import { CALENDLY_URL, btnGhost, btnPrimary } from "@/components/home/ui";
 import { trackInitiateCheckout } from "@/app/lib/metaPixel";
 import { PLANS } from "./data";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 // Plan cards: packs and monthly go to checkout (prices are set again on the server), Dedicated books a call.
 function PlanCard({ plan }) {
+  const pillGroup = usePillGroup();
   const modeIds = Object.keys(plan.modes);
-  const [mode, setMode] = useState("monthly");
+  // Starts on "1 video" where the plan sells one (Standard, Premium); Dedicated Editor is monthly only
+  const [mode, setMode] = useState(plan.modes.single ? "single" : "monthly");
   const m = plan.modes[mode];
   const featured = plan.popular;
   const btn = `${featured ? btnPrimary : btnGhost} mt-7 w-full`;
@@ -44,10 +47,11 @@ function PlanCard({ plan }) {
               role="radio"
               aria-checked={on}
               onClick={() => setMode(id)}
-              className={`flex-1 cursor-pointer rounded-full text-[14.5px] transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white ${
-                on ? "bg-white font-medium text-[#0b0710]" : "text-white/85 hover:text-white"
+              className={`relative isolate flex-1 cursor-pointer rounded-full text-[14.5px] transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white ${
+                on ? "font-medium text-[#0b0710]" : "text-white/85 hover:text-white"
               }`}
             >
+              {on && <ActivePill layoutId={pillGroup} className="absolute inset-0 -z-10 rounded-full bg-white" />}
               {plan.modes[id].label}
             </button>
           );

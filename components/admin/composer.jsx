@@ -3,6 +3,7 @@
 // header box, field errors, the Write / Preview switch and the preview pane.
 import React from "react";
 import { AlertCircle } from "lucide-react";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 export const bareInput =
     "w-full h-11 bg-transparent text-base sm:text-sm text-stone-900 placeholder:text-stone-400 outline-none disabled:opacity-60";
@@ -40,7 +41,9 @@ const TABS = [
 ];
 
 // `size="sm"` sits in the modal header (sm+), `size="lg"` is the full-width version for phones
-export const ComposeTabs = ({ tab, onChange, size = "sm", className = "" }) => (
+export const ComposeTabs = ({ tab, onChange, size = "sm", className = "" }) => {
+    const group = usePillGroup();
+    return (
     <div
         role="tablist"
         aria-label="Write or preview"
@@ -53,15 +56,17 @@ export const ComposeTabs = ({ tab, onChange, size = "sm", className = "" }) => (
                 role="tab"
                 aria-selected={tab === t.id}
                 onClick={() => onChange(t.id)}
-                className={`${size === "lg" ? "h-9" : "h-7 px-3"} rounded cursor-pointer transition-colors ${
-                    tab === t.id ? "bg-white text-stone-900 shadow-xs" : "text-stone-500 hover:text-stone-800"
+                className={`relative isolate ${size === "lg" ? "h-9" : "h-7 px-3"} rounded cursor-pointer transition-colors duration-200 ${
+                    tab === t.id ? "text-stone-900" : "text-stone-500 hover:text-stone-800"
                 }`}
             >
+                {tab === t.id && <ActivePill layoutId={group} className="absolute inset-0 -z-10 rounded bg-white shadow-xs" />}
                 {t.label}
             </button>
         ))}
     </div>
-);
+    );
+};
 
 // The exact HTML the customer receives, sandboxed, under a From / To / Subject strip
 export const EmailPreview = ({ html, to, subject }) => (

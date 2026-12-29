@@ -1136,7 +1136,7 @@ export default function UserDetailPage({ id }) {
                         <div className="mt-7">
                             <Tabs tabs={tabs} active={tab} onChange={setTab} label="Customer sections" idPrefix={idPrefix} />
                         </div>
-                        <div id={`${idPrefix}-panel-${tab}`} role="tabpanel" aria-labelledby={`${idPrefix}-tab-${tab}`} className="pt-6 focus:outline-none" tabIndex={-1}>
+                        <div key={tab} id={`${idPrefix}-panel-${tab}`} role="tabpanel" aria-labelledby={`${idPrefix}-tab-${tab}`} className="motion-enter pt-6 focus:outline-none" tabIndex={-1}>
                             {tab === "overview" && <OverviewTab u={u} now={now} onCopy={onCopy} onTab={setTab} editorSelect={editorSelect} />}
                             {tab === "subscriptions" && <SubscriptionsTab u={u} now={now} highlightSub={highlightSub} onDialog={setDialog} onToast={setToast} />}
                             {tab === "orders" && <OrdersTab key={u.id} u={u} />}

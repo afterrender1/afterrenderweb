@@ -73,7 +73,8 @@ export default function PasswordForm() {
 
     return (
         <SectionCard
-            title="Security settings"
+            title="Security"
+            description="Your password for signing in."
             action={
                 !open && (
                     <button type="button" onClick={show} className={quietBtn}>
@@ -93,7 +94,7 @@ export default function PasswordForm() {
             </dl>
 
             <Collapse open={open}>
-                <form onSubmit={onSubmit} noValidate className="px-4 sm:px-5 py-4 bg-gray-50/70 border-t border-gray-100">
+                <form onSubmit={onSubmit} noValidate className="px-4 sm:px-6 py-5 border-t border-gray-100">
                     {notice && (
                         <div className="mb-3">
                             <Notice type={notice.type}>{notice.text}</Notice>

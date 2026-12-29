@@ -1,9 +1,10 @@
 "use client";
 import React, { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Download, ExternalLink, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Download, ExternalLink, Eye, Search, X } from "lucide-react";
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { formatDayTime } from "@/app/lib/subscriptions";
 import { InvoiceStatus } from "./billingUi";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 const TABS = [
     { id: "all", label: "All invoices", match: () => true },
@@ -36,8 +37,11 @@ function SortHead({ id, sort, onSort, children }) {
     );
 }
 
+const pdfBtn =
+    "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-gray-200 bg-white text-[12.5px] font-semibold text-gray-800 hover:bg-gray-50 hover:border-gray-300 transition-[background-color,border-color,transform] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-gray-400/30 whitespace-nowrap";
+
 const Actions = ({ r }) => (
-    <div className="inline-flex items-center gap-1.5">
+    <div className="inline-flex flex-wrap items-center gap-1.5">
         {r.status === "link_sent" && r.paymentLink && (
             <a
                 href={r.paymentLink}
@@ -45,18 +49,28 @@ const Actions = ({ r }) => (
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[12.5px] font-bold text-[#0A2540] hover:brightness-105"
             >
-                View invoice
+                Pay invoice
                 <ExternalLink className="w-3 h-3" aria-hidden="true" />
             </a>
         )}
         <a
+            href={`/api/dashboard/invoices/${r._id}?view=1`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={pdfBtn}
+            aria-label={`View PDF for ${r.invoiceNumber || "invoice"} in a new tab`}
+        >
+            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+            View
+        </a>
+        <a
             href={`/api/dashboard/invoices/${r._id}`}
             download
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-gray-200 bg-white text-[12.5px] font-semibold text-gray-800 hover:bg-gray-50"
+            className={pdfBtn}
             aria-label={`Download PDF for ${r.invoiceNumber || "invoice"}`}
         >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            PDF
+            Download
         </a>
     </div>
 );
@@ -66,6 +80,7 @@ const pageBtn = "grid place-items-center size-8 rounded-lg border border-gray-20
 // Invoices list: status tabs with counts, search, sortable columns, page size and pagination.
 // Table on larger screens, cards on phones. Times are US Eastern.
 export default function InvoiceTable({ invoices }) {
+    const pillGroup = usePillGroup();
     const [tab, setTab] = useState("all");
     const [query, setQuery] = useState("");
     const [sort, setSort] = useState({ key: "date", dir: "desc" });
@@ -118,7 +133,7 @@ export default function InvoiceTable({ invoices }) {
     return (
         <div className="rounded-xl bg-white border border-gray-200 overflow-hidden">
             {/* Tabs */}
-            <div role="tablist" aria-label="Filter invoices" className="flex gap-1 overflow-x-auto md:overflow-visible px-3 pt-2 border-b border-gray-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div role="tablist" aria-label="Filter invoices" className="flex gap-1 overflow-x-auto md:overflow-visible px-3 pt-2 border-b border-gray-200 no-scrollbar">
                 {TABS.map((t) => {
                     const active = tab === t.id;
                     return (
@@ -128,10 +143,11 @@ export default function InvoiceTable({ invoices }) {
                             role="tab"
                             aria-selected={active}
                             onClick={() => changeTab(t.id)}
-                            className={`shrink-0 -mb-px inline-flex items-center gap-2 px-3 py-2.5 text-[13.5px] border-b-2 transition-colors cursor-pointer ${
-                                active ? "border-[#48A2FF] text-gray-950 font-semibold" : "border-transparent text-gray-500 hover:text-gray-900"
+                            className={`relative shrink-0 inline-flex items-center gap-2 px-3 py-2.5 text-[13.5px] transition-colors duration-200 cursor-pointer ${
+                                active ? "text-gray-950 font-semibold" : "text-gray-500 hover:text-gray-900"
                             }`}
                         >
+                            {active && <ActivePill layoutId={pillGroup} className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[#48A2FF]" />}
                             {t.label}
                             <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] leading-5 text-center tabular-nums ${active ? "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] font-bold" : "bg-gray-100 text-gray-600"}`}>
                                 {counts[t.id]}

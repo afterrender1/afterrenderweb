@@ -30,6 +30,7 @@ import {
     dangerBtn,
 } from "./ui";
 import { useActivePlans, useProduction } from "./hooks";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 import { customerHref } from "./shared";
 import PlanBadge from "@/components/PlanBadge";
 import { BOARD_COLUMNS, STATUS_META, dueText, isLate, localDate, localDateTime, toLocalInput } from "@/app/lib/videoStatus";
@@ -370,6 +371,7 @@ export default function ProductionBoard() {
     const videos = useMemo(() => data?.videos || [], [data]);
     const editors = data?.editors || [];
     const planOf = useActivePlans();
+    const modeGroup = usePillGroup();
 
     // Delivered history: month and editor filters run on the server, the search runs on the rows loaded so far
     const historyParams = new URLSearchParams();
@@ -455,8 +457,9 @@ export default function ProductionBoard() {
                                 type="button"
                                 aria-pressed={mode === id}
                                 onClick={() => setMode(id)}
-                                className={`h-8 px-3 rounded-md text-sm font-semibold cursor-pointer ${mode === id ? "bg-stone-100 text-stone-900" : "text-stone-500 hover:text-stone-900"}`}
+                                className={`relative isolate h-8 px-3 rounded-md text-sm font-semibold cursor-pointer transition-colors duration-200 ${mode === id ? "text-stone-900" : "text-stone-500 hover:text-stone-900"}`}
                             >
+                                {mode === id && <ActivePill layoutId={modeGroup} className="absolute inset-0 -z-10 rounded-md bg-stone-100" />}
                                 {label}
                             </button>
                         ))}

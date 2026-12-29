@@ -2,6 +2,7 @@ import FloatWhatsappButton from "@/components/FloatWhatsappButton";
 import JsonLd from "@/components/JsonLd";
 import Faq from "@/components/home/Faq";
 import SiteShell from "@/components/home/SiteShell";
+import { FunnelFooter } from "@/components/applynow/funnel";
 import {
   ApplyHero,
   Compare,
@@ -30,7 +31,7 @@ export const metadata = pageMetadata({
 
 export default function ApplyNowPage() {
   return (
-    <SiteShell before={<JsonLd data={jsonLdGraph(faqJsonLd(APPLY_FAQS, "/apply-now-for-ultimate-editting"))} />}>
+    <SiteShell before={<JsonLd data={jsonLdGraph(faqJsonLd(APPLY_FAQS, "/apply-now-for-ultimate-editting"))} />} footer={<FunnelFooter />}>
       <ApplyHero />
       <MadeFor />
       <Offer />

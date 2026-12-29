@@ -56,7 +56,7 @@ export default function Faq({ aside = null, items = GENERAL_FAQS, id = "home-faq
                   id={panel}
                   role="region"
                   inert={!isOpen}
-                  className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[var(--ease-ar)] motion-reduce:transition-none ${
+                  className={`grid transition-[grid-template-rows,opacity] duration-[280ms] ease-[var(--ease-ar)] motion-reduce:transition-none ${
                     isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
                   }`}
                 >

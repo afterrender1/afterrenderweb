@@ -5,10 +5,11 @@ import { ArrowRight, Check } from "lucide-react";
 import { checkoutHref, formatUsd } from "@/app/lib/checkout";
 import { hasActivePlanBadge } from "@/app/lib/subscriptions";
 import { trackInitiateCheckout } from "@/app/lib/metaPixel";
-import { ADS_PAGE, ADS_PERIODS, ADS_TIERS, QUARTERLY_DISCOUNT, adsPeriodPrice, adsPlanId } from "@/app/lib/adsPlans";
+import { ADS_PERIODS, ADS_TIERS, QUARTERLY_DISCOUNT, adsPeriodPrice, adsPlanId } from "@/app/lib/adsPlans";
 import { PLANS as ADS_PAGE_PLANS } from "@/components/applynow/data";
 import { CALENDLY_URL } from "@/components/home/ui";
 import { useBilling } from "./swr";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 // A plan the customer can still use: running, ending at period close, or in the renewal grace days (one shared rule)
 export const hasLivePlan = hasActivePlanBadge;
@@ -20,8 +21,10 @@ export const hasPendingFirstOrder = (billing) => Boolean(billing?.pendingOrders?
 // discount; Monthly can be paid quarterly. Dedicated is sold after a call. credit: what checkout takes off this tier's
 // subscription (from the server); packs never get it.
 function AdsPlanCard({ tier, plan, credit }) {
+    const pillGroup = usePillGroup();
     const modeIds = Object.keys(plan.modes);
-    const [mode, setMode] = useState("monthly");
+    // Same default as the ads page: "1 video" where the plan sells one, else Monthly (Dedicated Editor)
+    const [mode, setMode] = useState(plan.modes.single ? "single" : "monthly");
     const [quarterly, setQuarterly] = useState(false);
     const m = plan.modes[mode];
     const subscription = mode === "monthly";
@@ -57,10 +60,11 @@ function AdsPlanCard({ tier, plan, credit }) {
                                 role="radio"
                                 aria-checked={on}
                                 onClick={() => setMode(id)}
-                                className={`h-8 flex-1 cursor-pointer rounded-full text-[12.5px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white ${
-                                    on ? "bg-[#ffffff] font-semibold text-[#0b0710]" : "text-white/75 hover:text-white"
+                                className={`relative isolate h-8 flex-1 cursor-pointer rounded-full text-[12.5px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white ${
+                                    on ? "font-semibold text-[#0b0710]" : "text-white/75 hover:text-white"
                                 }`}
                             >
+                                {on && <ActivePill layoutId={pillGroup} className="absolute inset-0 -z-10 rounded-full bg-[#ffffff]" />}
                                 {plan.modes[id].label}
                             </button>
                         );
@@ -116,10 +120,10 @@ function AdsPlanCard({ tier, plan, credit }) {
 // customer already on one still renews it from its subscription card). Shown while no plan is running. Each card
 // goes to the normal checkout; the credit shown is the one checkout takes off (billing.adsCredits, from the server).
 // `compact`: inside the start modal (its header carries the title).
-export function PlanGrid({ compact = false, title = "Pick your plan", description = "Pay per video, or go monthly for unlimited requests. No contracts." }) {
+export function PlanGrid({ compact = false, className = "mt-8", title = "Pick your plan", description = "Pay per video, or go monthly for unlimited requests. No contracts." }) {
     const { data: billing } = useBilling();
     return (
-        <section aria-labelledby={compact ? undefined : "plan-picker-heading"} aria-label={compact ? "Plans" : undefined} className={compact ? "" : "mt-8"}>
+        <section aria-labelledby={compact ? undefined : "plan-picker-heading"} aria-label={compact ? "Plans" : undefined} className={compact ? "" : className}>
             <div className={`mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between ${compact ? "text-white" : ""}`}>
                 <div className={compact ? "contents" : undefined}>
                     {!compact && (
@@ -132,9 +136,6 @@ export function PlanGrid({ compact = false, title = "Pick your plan", descriptio
                     )}
                     {compact && <p className="text-[13.5px] text-white/60">{description}</p>}
                 </div>
-                <Link href={`${ADS_PAGE}#pricing`} className="text-[13px] font-medium text-gray-500 hover:text-gray-900 shrink-0">
-                    Compare every feature
-                </Link>
             </div>
             <ul className="grid gap-4 lg:grid-cols-3">
                 {ADS_TIERS.map((tier) => (
@@ -147,11 +148,14 @@ export function PlanGrid({ compact = false, title = "Pick your plan", descriptio
 
 // Shows PlanGrid only once the billing data says no plan is running and none is waiting for payment
 // (nothing while it loads). A client with an On Demand pack sees it as an upgrade.
-export default function PlanPicker() {
+// `variant`: "start" shows it only to a client with nothing running (the dashboard puts it first), "upgrade" only to
+// a client with a pack in use (below their pack); left out, both.
+export default function PlanPicker({ variant }) {
     const { data } = useBilling();
     if (!data || hasLivePlan(data.subscriptions) || hasPendingFirstOrder(data)) return null;
     const hasPack = data.packages?.some((p) => !p.videos || (p.videosDelivered || 0) < p.videos);
+    if ((variant === "start" && hasPack) || (variant === "upgrade" && !hasPack)) return null;
     return (
-        <PlanGrid {...(hasPack ? { title: "Want unlimited videos?", description: "Your pack stays as it is. A monthly plan adds unlimited requests and a dedicated team." } : {})} />
+        <PlanGrid {...(variant === "start" ? { className: "mb-8" } : {})} {...(hasPack ? { title: "Want unlimited videos?", description: "Your pack stays as it is. A monthly plan adds unlimited requests and a dedicated team." } : {})} />
     );
 }

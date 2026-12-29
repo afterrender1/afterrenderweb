@@ -10,6 +10,7 @@ import { applyTestCredit } from "@/app/lib/testEdit";
 import { PLANS } from "@/app/lib/planDetails";
 import { trackLead, trackPurchase } from "@/app/lib/metaPixel";
 import { ADS_PAGE, ADS_SOURCE, adsTierOf } from "@/app/lib/adsPlans";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 
 const NOTICE =
@@ -64,6 +65,7 @@ const savingsPercent = (plan, periodId, opts) => {
 
 // Only the periods this plan is sold with (the ads page plans: Monthly and Quarterly, Dedicated Editor: Monthly)
 function PeriodSwitch({ planId, periods, activeId, onChange, pricingOpts, disabled }) {
+  const pillGroup = usePillGroup();
   const list = BILLING_PERIODS.filter((p) => !periods || periods.includes(p.id));
   if (list.length < 2) return null;
   return (
@@ -79,10 +81,11 @@ function PeriodSwitch({ planId, periods, activeId, onChange, pricingOpts, disabl
             aria-checked={active}
             disabled={disabled}
             onClick={() => onChange(p.id)}
-            className={`flex flex-col items-center justify-center h-11 rounded-md text-[12.5px] font-semibold leading-tight transition-colors cursor-pointer disabled:cursor-not-allowed ${
-              active ? "bg-white text-gray-950 border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06)]" : "text-gray-500 hover:text-gray-900 border border-transparent"
+            className={`relative isolate flex flex-col items-center justify-center h-11 rounded-md text-[12.5px] font-semibold leading-tight transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed border border-transparent ${
+              active ? "text-gray-950" : "text-gray-500 hover:text-gray-900"
             }`}
           >
+            {active && <ActivePill layoutId={pillGroup} className="absolute -inset-px -z-10 rounded-md bg-white border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06)]" />}
             {p.label}
             {save > 0 && <span className={`text-[10.5px] font-medium ${active ? "text-emerald-600" : "text-gray-400"}`}>Save {save}%</span>}
           </button>

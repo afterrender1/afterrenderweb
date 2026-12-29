@@ -8,6 +8,7 @@ import { CALENDLY_URL, Spark, btnGhost, btnPrimary } from "@/components/home/ui"
 import { TEST_EDIT } from "@/app/lib/testEdit";
 import { trackLead } from "@/app/lib/metaPixel";
 import { BOX_ID, OPEN_BOX_EVENT } from "./BoxLink";
+import { ActivePill, usePillGroup } from "@/components/ui/motion";
 
 const field =
   "mt-2 w-full border-0 border-b border-white/35 bg-transparent px-0 pb-3 pt-1 text-[17px] text-white outline-none transition-colors placeholder:text-white/45 hover:border-white/60 focus:border-white";
@@ -51,6 +52,7 @@ function Placed({ result }) {
 // Every "Book my free strategy call" button (and the navbar's "Book a call") opens the call tab, and every
 // "Get my $15 video" button on the page opens the order tab.
 export default function StartPanel() {
+  const pillGroup = usePillGroup();
   const uid = useId();
   const [tab, setTab] = useState("start");
   const [form, setForm] = useState({ name: "", email: "", link: "", ar_check: "" });
@@ -141,10 +143,11 @@ export default function StartPanel() {
               aria-selected={on}
               aria-controls={`${uid}-panel-${t.id}`}
               onClick={() => setTab(t.id)}
-              className={`flex-1 cursor-pointer rounded-full text-[14.5px] transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white ${
-                on ? "bg-white font-medium text-[#0b0710]" : "text-white/90 hover:text-white"
+              className={`relative isolate flex-1 cursor-pointer rounded-full text-[14.5px] transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white ${
+                on ? "font-medium text-[#0b0710]" : "text-white/90 hover:text-white"
               }`}
             >
+              {on && <ActivePill layoutId={pillGroup} className="absolute inset-0 -z-10 rounded-full bg-white" />}
               {t.label}
             </button>
           );
