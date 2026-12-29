@@ -5,12 +5,17 @@
 // the options are ignored because each font already ships every weight/style the site uses.
 import localFont from "next/font/local";
 
+// preload: only the two faces every public page renders at first paint (Poppins: the body font, Manrope: the
+// redesign) are preloaded. The rest load on demand where a page uses them (display: swap), so they no longer
+// download on every route.
+
 const playfairDisplay = localFont({
   src: [
     { path: "../fonts/playfair-display-normal-400-900.woff2", style: "normal", weight: "400 900" },
     { path: "../fonts/playfair-display-italic-400-900.woff2", style: "italic", weight: "400 900" },
   ],
   display: "swap",
+  preload: false,
 });
 
 const urbanist = localFont({
@@ -18,6 +23,7 @@ const urbanist = localFont({
   weight: "100 900",
   variable: "--font-urbanist",
   display: "swap",
+  preload: false,
 });
 
 const plusJakartaSans = localFont({
@@ -25,6 +31,7 @@ const plusJakartaSans = localFont({
   weight: "200 800",
   variable: "--font-jakarta",
   display: "swap",
+  preload: false,
 });
 
 const montserrat = localFont({
@@ -32,6 +39,7 @@ const montserrat = localFont({
   weight: "100 900",
   variable: "--font-montserrat",
   display: "swap",
+  preload: false,
 });
 
 const spaceGrotesk = localFont({
@@ -39,6 +47,7 @@ const spaceGrotesk = localFont({
   weight: "300 700",
   variable: "--font-space-grotesk",
   display: "swap",
+  preload: false,
 });
 
 const michroma = localFont({
@@ -46,6 +55,7 @@ const michroma = localFont({
   weight: "400",
   variable: "--font-michroma",
   display: "swap",
+  preload: false,
 });
 
 // AfterRender redesign (homepage first): the display + text face of the new design system

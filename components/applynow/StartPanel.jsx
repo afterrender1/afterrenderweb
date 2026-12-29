@@ -62,6 +62,8 @@ export default function StartPanel() {
   const [result, setResult] = useState(null);
   // One id per order attempt: a retry (double click, lost response) is the same order. Plus when the form was shown
   const attempt = useRef({ key: "", shownAt: 0 });
+  // Set synchronously: a fast double click can't send a second request before the button re-renders disabled
+  const sending = useRef(false);
 
   useEffect(() => {
     attempt.current.shownAt = Date.now();
@@ -83,7 +85,7 @@ export default function StartPanel() {
   };
   const submit = async (e) => {
     e.preventDefault();
-    if (loading) return;
+    if (loading || sending.current) return;
     const next = {};
     if (!form.name.trim()) next.name = "Enter your name.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = "Enter a valid email address.";
@@ -93,6 +95,7 @@ export default function StartPanel() {
     if (Object.keys(next).length) return;
     if (!attempt.current.key) attempt.current.key = crypto.randomUUID();
     setLoading(true);
+    sending.current = true;
     try {
       const res = await fetch("/api/apply/test-order", {
         method: "POST",
@@ -113,6 +116,7 @@ export default function StartPanel() {
     } catch (err) {
       setError(err.message === "Failed to fetch" ? "We couldn't reach the server. Check your connection and try again." : err.message);
     } finally {
+      sending.current = false;
       setLoading(false);
     }
   };

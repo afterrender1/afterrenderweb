@@ -1,6 +1,6 @@
 export default function EditorLoading() {
     return (
-        <div className="theme-dark min-h-dvh bg-[#efefed] md:flex" aria-hidden="true">
+        <div className="theme-dark theme-admin min-h-dvh bg-[#efefed] md:flex" aria-hidden="true">
             <div className="hidden md:block md:w-[72px] lg:w-64 p-3 lg:p-4 space-y-2">
                 <div className="h-8 w-full rounded-lg bg-stone-200 animate-pulse" />
                 <div className="h-10 w-full rounded-lg bg-stone-200 animate-pulse" />

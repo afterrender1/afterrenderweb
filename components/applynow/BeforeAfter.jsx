@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { BEFORE_AFTER } from "./data";
+import useNear from "./useNear";
 
 const clamp = (n) => Math.min(100, Math.max(0, n));
 
@@ -13,6 +14,7 @@ export default function BeforeAfter() {
   const dragging = useRef(false);
   const [pos, setPos] = useState(36);
   const [playing, setPlaying] = useState(false);
+  const near = useNear(box);
 
   const moveTo = (clientX) => {
     const r = box.current?.getBoundingClientRect();
@@ -52,7 +54,7 @@ export default function BeforeAfter() {
       <video
         ref={video}
         src={BEFORE_AFTER.src}
-        poster={BEFORE_AFTER.poster}
+        poster={near ? BEFORE_AFTER.poster : undefined}
         preload="none"
         playsInline
         loop

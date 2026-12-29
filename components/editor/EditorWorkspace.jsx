@@ -8,6 +8,7 @@ import EditorShell from "./EditorShell";
 import { useHistory, recentMonths } from "@/components/video/useHistory";
 import { ActivePill, usePillGroup } from "@/components/ui/motion";
 import { BOARD_COLUMNS, STATUS_META, dueText, isLate, localDate, localDateTime } from "@/app/lib/videoStatus";
+import { VIDEO_DOT } from "@/components/dashboard/status";
 
 const KEY = "/api/editor/work";
 const NOTE_MAX = 2000;
@@ -39,43 +40,48 @@ const FILTERS = [
 const MONTHS = recentMonths(12);
 
 const btn =
-    "inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400/40";
-const primary = `${btn} bg-[#1747A6] text-white hover:bg-[#123C8F]`;
-const secondary = `${btn} border border-gray-200 bg-white text-gray-900 hover:bg-gray-50`;
+    "inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20";
+const primary = `${btn} bg-stone-900 text-stone-50 hover:bg-stone-800`;
+const secondary = `${btn} border border-stone-200 bg-white text-stone-900 hover:bg-stone-50 hover:border-stone-300`;
 const fieldCls =
-    "w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-[14px] text-gray-950 placeholder:text-gray-400 outline-none hover:border-gray-400 focus:border-[#1747A6] focus:ring-[3px] focus:ring-[#1747A6]/15";
+    "w-full rounded-lg border border-stone-200 bg-white px-3 text-base sm:text-[14px] text-stone-900 placeholder:text-stone-400 outline-none transition-colors hover:border-stone-300 focus:border-stone-400 focus:ring-[3px] focus:ring-stone-900/10";
+const linkBtn = "font-medium text-stone-900 underline underline-offset-4 decoration-stone-300 hover:decoration-stone-500 cursor-pointer";
 
+// Neutral bordered pill with a small muted dot (same as the admin panel and the client dashboard)
 const Status = ({ status }) => (
-    <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-gray-700 whitespace-nowrap">
-        <span aria-hidden="true" className={`size-1.5 rounded-full ${STATUS_META[status]?.dot}`} />
+    <span className="inline-flex items-center gap-1.5 h-6 px-2 rounded-full border border-stone-200 text-xs font-medium text-stone-700 whitespace-nowrap">
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: VIDEO_DOT[status] || VIDEO_DOT.queued }} />
         {STATUS_META[status]?.label}
     </span>
 );
 
+const Tag = ({ children }) => <span className="inline-flex items-center h-5 px-1.5 rounded-md border border-stone-200 text-[11px] font-medium text-stone-600 whitespace-nowrap">{children}</span>;
+const SectionLabel = ({ children }) => <p className="mb-1.5 text-xs font-medium text-stone-500">{children}</p>;
+
 const Due = ({ v, now }) => {
     if (v.status === "delivered") {
         return (
-            <span className="text-gray-700">
+            <span className="text-stone-700 tabular-nums">
                 {localDate(v.deliveredAt)}
-                <span className="block text-[11.5px] text-gray-500">Delivered</span>
+                <span className="block text-[11.5px] text-stone-500">Delivered</span>
             </span>
         );
     }
-    if (v.status === "review") return <span className="text-gray-500">Sent</span>;
+    if (v.status === "review") return <span className="text-stone-500">Sent</span>;
     const late = isLate(v, now);
     return (
-        <span className={late ? "font-semibold text-red-600" : "text-gray-700"} title={localDateTime(v.dueAt)}>
+        <span className={`tabular-nums ${late ? "font-medium text-red-600" : "text-stone-700"}`} title={localDateTime(v.dueAt)}>
             {localDateTime(v.dueAt)}
-            <span className={`block text-[11.5px] ${late ? "text-red-600" : "text-gray-500"}`}>{dueText(v, now)}</span>
+            <span className={`block text-[11.5px] ${late ? "text-red-600" : "text-stone-500"}`}>{dueText(v, now)}</span>
         </span>
     );
 };
 
 const ExtLink = ({ href, children }) =>
     href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-[#1747A6] hover:underline whitespace-nowrap">
+        <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-stone-900 underline underline-offset-4 decoration-stone-300 hover:decoration-stone-500 whitespace-nowrap">
             {children}
-            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" />
         </a>
     ) : null;
 
@@ -91,11 +97,14 @@ function ChangeNote({ v, onOpen, clamp = true }) {
     if (!change) return null;
     const more = v.changeRequests.length > 1;
     return (
-        <div className="mt-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-[13px]">
-            <p className="text-[11.5px] font-semibold uppercase tracking-wider text-orange-700">Client asked for changes · {localDateTime(change.at)}</p>
-            <p className={`mt-0.5 whitespace-pre-line break-words text-gray-900 ${clamp ? "line-clamp-4" : ""}`}>{change.note}</p>
+        <div className="mt-2 rounded-lg border border-stone-200 px-3 py-2 text-[13px]">
+            <p className="text-[11.5px] font-medium text-stone-500">
+                <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 rounded-full align-middle" style={{ backgroundColor: VIDEO_DOT.changes }} />
+                Client asked for changes · <span className="tabular-nums">{localDateTime(change.at)}</span>
+            </p>
+            <p className={`mt-0.5 whitespace-pre-line break-words text-stone-900 ${clamp ? "line-clamp-4" : ""}`}>{change.note}</p>
             {onOpen && (more || change.note.length > 220) && (
-                <button type="button" onClick={() => onOpen(v)} className="mt-1 text-[12.5px] font-semibold text-[#1747A6] hover:underline cursor-pointer">
+                <button type="button" onClick={() => onOpen(v)} className={`mt-1 text-[12.5px] ${linkBtn}`}>
                     {more ? `See all ${v.changeRequests.length} requests` : "Read full note"}
                 </button>
             )}
@@ -103,10 +112,10 @@ function ChangeNote({ v, onOpen, clamp = true }) {
     );
 }
 
-function Actions({ v, busy, onStart, onDeliver, onUndo }) {
+function Actions({ v, busy, onStart, onDeliver, onUndo, nowrap = false }) {
     const working = busy === v.id;
     return (
-        <div className="flex flex-wrap justify-end gap-1.5">
+        <div className={`flex flex-wrap justify-end gap-1.5 ${nowrap ? "xl:flex-nowrap" : ""}`}>
             {(v.status === "queued" || v.status === "changes") && (
                 <button type="button" onClick={() => onStart(v)} disabled={working} className={secondary}>
                     {working ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -143,10 +152,10 @@ function Dialog({ title, onClose, children, busy }) {
     return (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
             <div className="motion-fade absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => !busy && onClose()} />
-            <div className="motion-pop relative flex max-h-[92dvh] w-full sm:max-w-xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-gray-200 bg-white">
-                <div className="flex items-center gap-3 px-5 h-14 border-b border-gray-100 shrink-0">
-                    <h2 className="flex-1 min-w-0 truncate text-[16px] font-semibold text-gray-950">{title}</h2>
-                    <button type="button" onClick={onClose} disabled={busy} className="grid place-items-center size-9 -mr-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 cursor-pointer" aria-label="Close">
+            <div className="motion-pop relative flex max-h-[92dvh] w-full sm:max-w-xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] sm:pb-0">
+                <div className="flex items-center gap-3 px-5 h-14 border-b border-stone-200 shrink-0">
+                    <h2 className="flex-1 min-w-0 truncate text-[16px] font-semibold text-stone-900">{title}</h2>
+                    <button type="button" onClick={onClose} disabled={busy} className="grid place-items-center size-9 -mr-2 rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 active:scale-[0.96] cursor-pointer" aria-label="Close">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
@@ -158,54 +167,84 @@ function Dialog({ title, onClose, children, busy }) {
 
 function Details({ v }) {
     return (
-        <div className="space-y-4 text-[14px]">
-            <div className="grid grid-cols-2 gap-3">
-                <p className="text-gray-500">
-                    Client <span className="block font-medium text-gray-950 break-words">{v.clientName || "—"}</span>
-                    <span className="block text-[12.5px] break-all">{v.clientEmail}</span>
-                </p>
-                <p className="text-gray-500">
-                    Type <span className="block font-medium text-gray-950">{v.formatLabel}{v.test ? " · Test edit (1 revision)" : ""}</span>
-                    <span className="block text-[12.5px]">Due {localDateTime(v.dueAt)}</span>
-                </p>
-            </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-                <ExtLink href={v.footageLink}>Footage</ExtLink>
-                <ExtLink href={v.referenceLink}>Reference</ExtLink>
-                {v.versions.map((x, i) => (
-                    <ExtLink key={i} href={x.link}>
-                        Version {i + 1}
-                    </ExtLink>
-                ))}
-            </div>
+        <div className="divide-y divide-stone-200 text-[14px] [&>section]:py-4 [&>section:first-child]:pt-0 [&>section:last-child]:pb-0">
+            <section className="grid grid-cols-2 gap-x-4 gap-y-3">
+                <div className="min-w-0">
+                    <SectionLabel>Client</SectionLabel>
+                    <p className="font-medium text-stone-900 break-words">{v.clientName || "—"}</p>
+                    <p className="text-[12.5px] text-stone-500 break-all">{v.clientEmail}</p>
+                </div>
+                <div className="min-w-0">
+                    <SectionLabel>Status</SectionLabel>
+                    <Status status={v.status} />
+                </div>
+                <div className="min-w-0">
+                    <SectionLabel>Type</SectionLabel>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        <Tag>{v.formatLabel}</Tag>
+                        {v.test && <Tag>Test edit · 1 revision</Tag>}
+                    </div>
+                </div>
+                <div className="min-w-0">
+                    <SectionLabel>Due</SectionLabel>
+                    <p className={`tabular-nums ${isLate(v) ? "font-medium text-red-600" : "text-stone-900"}`}>{localDateTime(v.dueAt)}</p>
+                </div>
+            </section>
+            {v.brief && (
+                <section>
+                    <SectionLabel>Brief</SectionLabel>
+                    <p className="whitespace-pre-line break-words leading-relaxed text-stone-800">{v.brief}</p>
+                </section>
+            )}
             {v.scope && (
-                <div>
-                    <p className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-gray-400">Plan · {v.scope.tier}</p>
-                    <ul className="list-disc space-y-0.5 pl-4 text-gray-800">
+                <section>
+                    <SectionLabel>Plan scope · {v.scope.tier}</SectionLabel>
+                    <ul className="list-disc space-y-0.5 pl-4 text-stone-800 marker:text-stone-400">
                         {v.scope.notes.map((n) => (
                             <li key={n}>{n}</li>
                         ))}
                     </ul>
-                </div>
+                </section>
             )}
-            {v.brief && (
-                <div>
-                    <p className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-gray-400">Brief</p>
-                    <p className="whitespace-pre-line break-words text-gray-800">{v.brief}</p>
+            <section>
+                <SectionLabel>Footage &amp; reference</SectionLabel>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                    <ExtLink href={v.footageLink}>Footage</ExtLink>
+                    <ExtLink href={v.referenceLink}>Reference</ExtLink>
                 </div>
+            </section>
+            {v.versions.length > 0 && (
+                <section>
+                    <SectionLabel>Version history</SectionLabel>
+                    <ol className="divide-y divide-stone-100 rounded-lg border border-stone-200">
+                        {[...v.versions].reverse().map((x, i, all) => (
+                            <li key={all.length - i} className="flex items-start gap-3 px-3 py-2.5">
+                                <span className="mt-px inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-md border border-stone-200 px-1 text-[11px] font-medium tabular-nums text-stone-600">v{all.length - i}</span>
+                                <div className="min-w-0 flex-1">
+                                    <a href={x.link} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 font-medium text-stone-900 hover:underline underline-offset-4 decoration-stone-300">
+                                        <span className="truncate">{x.link}</span>
+                                        <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-stone-400" aria-hidden="true" />
+                                    </a>
+                                    {x.note && <p className="mt-0.5 text-[12.5px] text-stone-500 whitespace-pre-line break-words">{x.note}</p>}
+                                </div>
+                                <span className="shrink-0 text-[11.5px] text-stone-400 tabular-nums">{localDateTime(x.at)}</span>
+                            </li>
+                        ))}
+                    </ol>
+                </section>
             )}
             {v.changeRequests.length > 0 && (
-                <div>
-                    <p className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-gray-400">Change requests</p>
-                    <ul className="space-y-2">
+                <section>
+                    <SectionLabel>Change requests ({v.changeRequests.length})</SectionLabel>
+                    <ul className="space-y-2.5">
                         {[...v.changeRequests].reverse().map((c, i) => (
-                            <li key={i} className="rounded-lg bg-gray-50 px-3 py-2">
-                                <p className="text-[11.5px] text-gray-500">{localDateTime(c.at)}</p>
-                                <p className="whitespace-pre-line break-words text-gray-800">{c.note}</p>
+                            <li key={i} className="border-l-2 border-stone-200 pl-3">
+                                <p className="text-[11.5px] text-stone-400 tabular-nums">{localDateTime(c.at)}</p>
+                                <p className="whitespace-pre-line break-words text-stone-800">{c.note}</p>
                             </li>
                         ))}
                     </ul>
-                </div>
+                </section>
             )}
         </div>
     );
@@ -233,20 +272,20 @@ function DeliverForm({ v, onDone, onClose }) {
     return (
         <Dialog title={`Deliver “${v.title}”`} onClose={onClose} busy={busy}>
             <form onSubmit={submit} className="space-y-4" noValidate>
-                <p className="text-[13.5px] text-gray-600">
+                <p className="text-[13.5px] text-stone-600">
                     The client gets an email with this link and can approve it or ask for changes.
                     {v.versions.length ? ` This will be version ${v.versions.length + 1}.` : ""}
                 </p>
                 <ChangeNote v={v} clamp={false} />
                 <div>
-                    <label htmlFor="deliver-link" className="mb-1.5 block text-[13px] font-medium text-gray-700">
+                    <label htmlFor="deliver-link" className="mb-1.5 block text-[13px] font-medium text-stone-700">
                         Video link
                     </label>
-                    <input id="deliver-link" type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://drive.google.com/…" className={`${fieldCls} h-10`} autoFocus disabled={busy} />
+                    <input id="deliver-link" type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://drive.google.com/…" className={`${fieldCls} h-10`} autoFocus disabled={busy} aria-invalid={Boolean(error) || undefined} />
                 </div>
                 <div>
-                    <label htmlFor="deliver-note" className="mb-1.5 block text-[13px] font-medium text-gray-700">
-                        Note for the client (optional)
+                    <label htmlFor="deliver-note" className="mb-1.5 block text-[13px] font-medium text-stone-700">
+                        Note for the client <span className="font-normal text-stone-400">(optional)</span>
                     </label>
                     <textarea id="deliver-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} rows={3} className={`${fieldCls} py-2 resize-y`} disabled={busy} />
                 </div>
@@ -271,41 +310,41 @@ function DeliverForm({ v, onDone, onClose }) {
 
 function Sheet({ videos, now, busy, handlers, onOpen }) {
     return (
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
             {/* Table from md up */}
             <table className="hidden md:table w-full text-left text-[13.5px]">
-                <thead className="border-b border-gray-200 bg-gray-50 text-[12px] font-semibold uppercase tracking-wider text-gray-500">
+                <thead className="border-b border-stone-200 text-xs font-medium text-stone-500">
                     <tr>
-                        <th scope="col" className="px-4 py-3 w-44">Due</th>
-                        <th scope="col" className="px-4 py-3">Video</th>
-                        <th scope="col" className="px-4 py-3">Client</th>
-                        <th scope="col" className="px-4 py-3 w-32">Status</th>
-                        <th scope="col" className="px-4 py-3 w-40">Links</th>
-                        <th scope="col" className="px-4 py-3 text-right">
+                        <th scope="col" className="px-4 h-10 font-medium w-44">Due</th>
+                        <th scope="col" className="px-4 font-medium">Video</th>
+                        <th scope="col" className="px-4 font-medium">Client</th>
+                        <th scope="col" className="px-4 font-medium w-32">Status</th>
+                        <th scope="col" className="px-4 font-medium w-32">Links</th>
+                        <th scope="col" className="px-4 text-right">
                             <span className="sr-only">Actions</span>
                         </th>
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-stone-100">
                     {videos.map((v) => (
-                        <tr key={v.id} className="align-top hover:bg-gray-50/60">
+                        <tr key={v.id} className="align-top transition-colors hover:bg-stone-50/70">
                             <td className="px-4 py-3">
                                 <Due v={v} now={now} />
                             </td>
                             <td className="px-4 py-3 min-w-0">
-                                <button type="button" onClick={() => onOpen(v)} className="text-left font-semibold text-gray-950 hover:underline cursor-pointer break-words">
+                                <button type="button" onClick={() => onOpen(v)} className="text-left font-medium text-stone-900 hover:underline underline-offset-4 decoration-stone-300 cursor-pointer break-words">
                                     {v.title}
                                 </button>
-                                <p className="text-[12.5px] text-gray-500">
+                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-stone-500">
                                     {v.test && <TestTag />}
-                                    {v.formatLabel}
-                                    {v.changeRequests.length ? ` · ${v.changeRequests.length} change request${v.changeRequests.length === 1 ? "" : "s"}` : ""}
-                                </p>
+                                    <Tag>{v.formatLabel}</Tag>
+                                    {v.changeRequests.length ? <span className="tabular-nums">{v.changeRequests.length} change request{v.changeRequests.length === 1 ? "" : "s"}</span> : null}
+                                </div>
                                 <ChangeNote v={v} onOpen={onOpen} />
                             </td>
                             <td className="px-4 py-3">
-                                <p className="font-medium text-gray-900 break-words">{v.clientName || "—"}</p>
-                                <p className="text-[12.5px] text-gray-500 break-all">{v.clientEmail}</p>
+                                <p className="text-stone-900 break-words">{v.clientName || "—"}</p>
+                                <p className="text-[12.5px] text-stone-500 break-all">{v.clientEmail}</p>
                             </td>
                             <td className="px-4 py-3">
                                 <Status status={v.status} />
@@ -317,25 +356,26 @@ function Sheet({ videos, now, busy, handlers, onOpen }) {
                                 </div>
                             </td>
                             <td className="px-4 py-3">
-                                <Actions v={v} busy={busy} {...handlers} />
+                                <Actions v={v} busy={busy} {...handlers} nowrap />
                             </td>
                         </tr>
                     ))}
                 </tbody>
             </table>
             {/* Cards on phones */}
-            <ul className="md:hidden divide-y divide-gray-100">
+            <ul className="md:hidden divide-y divide-stone-100">
                 {videos.map((v) => (
                     <li key={v.id} className="p-4 space-y-2.5">
                         <div className="flex items-start justify-between gap-3">
                             <button type="button" onClick={() => onOpen(v)} className="min-w-0 text-left cursor-pointer">
-                                <p className="font-semibold text-gray-950 break-words">{v.title}</p>
-                                <p className="text-[12.5px] text-gray-500 break-words">
-                                    {v.test && <TestTag />}
-                                    {v.clientName || v.clientEmail} · {v.formatLabel}
-                                </p>
+                                <p className="font-medium text-stone-900 break-words">{v.title}</p>
+                                <p className="text-[12.5px] text-stone-500 break-words">{v.clientName || v.clientEmail}</p>
                             </button>
                             <Status status={v.status} />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {v.test && <TestTag />}
+                            <Tag>{v.formatLabel}</Tag>
                         </div>
                         <ChangeNote v={v} onOpen={onOpen} />
                         <div className="flex items-center justify-between gap-3 text-[13px]">
@@ -351,7 +391,7 @@ function Sheet({ videos, now, busy, handlers, onOpen }) {
 }
 
 // Test edit: one short video with 1 revision (editors don't see what the client paid)
-const TestTag = () => <span className="mr-1.5 inline-flex rounded bg-amber-100 px-1 py-px text-[11px] font-semibold text-amber-800 align-[1px]">Test edit</span>;
+const TestTag = () => <Tag>Test edit</Tag>;
 
 function Board({ videos, now, busy, handlers, onOpen }) {
     return (
@@ -359,23 +399,21 @@ function Board({ videos, now, busy, handlers, onOpen }) {
             {BOARD_COLUMNS.map((s) => {
                 const list = videos.filter((v) => v.status === s);
                 return (
-                    <section key={s} aria-label={STATUS_META[s].label} className="w-[80vw] max-w-[300px] sm:w-[280px] shrink-0 snap-start rounded-xl border border-gray-200 bg-gray-50">
-                        <header className="flex items-center gap-2 px-3.5 h-11 border-b border-gray-200">
-                            <span aria-hidden="true" className={`size-2 rounded-full ${STATUS_META[s].dot}`} />
-                            <h2 className="text-[13.5px] font-semibold text-gray-950">{STATUS_META[s].label}</h2>
-                            {s === "delivered" && <span className="text-[11.5px] text-gray-400">last 14 days</span>}
-                            <span className="ml-auto text-[12px] tabular-nums text-gray-500">{list.length}</span>
+                    <section key={s} aria-label={STATUS_META[s].label} className="w-[80vw] max-w-[300px] sm:w-[280px] shrink-0 snap-start rounded-2xl bg-stone-50">
+                        <header className="flex items-center gap-2 px-3.5 h-11">
+                            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: VIDEO_DOT[s] }} />
+                            <h2 className="text-[13px] font-medium text-stone-700">{STATUS_META[s].label}</h2>
+                            {s === "delivered" && <span className="text-[11px] text-stone-400">last 14 days</span>}
+                            <span className="ml-auto text-xs tabular-nums text-stone-400">{list.length}</span>
                         </header>
-                        <ul className="space-y-2 p-2.5 max-h-[calc(100dvh-20rem)] min-h-[120px] overflow-y-auto">
+                        <ul className="space-y-2 px-2 pb-2 max-h-[calc(100dvh-20rem)] min-h-[120px] overflow-y-auto">
                             {list.map((v) => (
-                                <li key={v.id} className="rounded-lg border border-gray-200 bg-white p-3 space-y-2">
+                                <li key={v.id} className="rounded-xl border border-stone-200 bg-white p-3 space-y-2 transition-colors hover:border-stone-300">
                                     <button type="button" onClick={() => onOpen(v)} className="block w-full text-left cursor-pointer">
-                                        <p className="text-[13.5px] font-semibold text-gray-950 break-words">{v.title}</p>
-                                        <p className="text-[12px] text-gray-500 truncate">
-                                            {v.test && <TestTag />}
-                                            {v.clientName || v.clientEmail}
-                                        </p>
+                                        <p className="text-[13.5px] font-medium text-stone-900 break-words">{v.title}</p>
+                                        <p className="text-[12px] text-stone-500 truncate">{v.clientName || v.clientEmail}</p>
                                     </button>
+                                    {v.test && <TestTag />}
                                     <ChangeNote v={v} onOpen={onOpen} />
                                     <div className="text-[12px]">
                                         <Due v={v} now={now} />
@@ -383,7 +421,7 @@ function Board({ videos, now, busy, handlers, onOpen }) {
                                     <Actions v={v} busy={busy} {...handlers} />
                                 </li>
                             ))}
-                            {!list.length && <li className="py-6 text-center text-[12px] text-gray-400">Nothing here</li>}
+                            {!list.length && <li className="rounded-xl border border-dashed border-stone-200 py-6 text-center text-xs text-stone-400">Nothing here</li>}
                         </ul>
                     </section>
                 );
@@ -497,13 +535,13 @@ export default function EditorWorkspace({ name, email }) {
 
                 {isLoading && !data ? (
                     <div className="space-y-4" aria-hidden="true">
-                        <div className="h-24 rounded-xl bg-gray-100 animate-pulse" />
-                        <div className="h-80 rounded-xl bg-gray-100 animate-pulse" />
+                        <div className="h-24 rounded-2xl bg-stone-100 animate-pulse" />
+                        <div className="h-80 rounded-2xl bg-stone-100 animate-pulse" />
                     </div>
                 ) : error && !data ? (
-                    <div className="rounded-xl border border-gray-200 bg-white p-6 text-[14px] text-gray-600">
+                    <div className="rounded-2xl border border-stone-200 bg-white p-6 text-[14px] text-stone-600">
                         We couldn&apos;t load your videos.{" "}
-                        <button type="button" onClick={() => mutate()} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
+                        <button type="button" onClick={() => mutate()} className={linkBtn}>
                             Try again
                         </button>
                     </div>
@@ -516,15 +554,15 @@ export default function EditorWorkspace({ name, email }) {
                                 ["Delivered this month", deliveredMonth],
                                 ["Running late", lateCount],
                             ].map(([label, value]) => (
-                                <div key={label} className={`rounded-xl border bg-white p-4 ${label === "Running late" && value ? "border-red-200" : "border-gray-200"}`}>
-                                    <p className="text-[12.5px] font-medium text-gray-500">{label}</p>
-                                    <p className={`mt-1.5 text-[24px] font-bold leading-none tabular-nums ${label === "Running late" && value ? "text-red-600" : "text-gray-950"}`}>{value}</p>
+                                <div key={label} className="rounded-2xl border border-stone-200 bg-white px-4 py-3.5">
+                                    <p className="text-[13px] text-stone-500">{label}</p>
+                                    <p className={`mt-1.5 text-[24px] font-semibold leading-none tabular-nums tracking-tight ${label === "Running late" && value ? "text-red-600" : "text-stone-900"}`}>{value}</p>
                                 </div>
                             ))}
                         </div>
 
                         <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
-                            <div className="flex shrink-0 gap-1.5" role="tablist" aria-label="Filter videos">
+                            <div className={`shrink-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl bg-stone-100 p-1 ${view === "sheet" ? "inline-flex self-start" : "hidden"}`} role="tablist" aria-label="Filter videos">
                                 {view === "sheet" &&
                                     FILTERS.map((f) => (
                                         <button
@@ -533,17 +571,17 @@ export default function EditorWorkspace({ name, email }) {
                                             role="tab"
                                             aria-selected={filter === f.id}
                                             onClick={() => setFilter(f.id)}
-                                            className={`relative isolate inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-semibold cursor-pointer transition-colors duration-200 bg-gray-100 ${filter === f.id ? "pill-inverse text-white" : "text-gray-600 hover:text-gray-900"}`}
+                                            className={`relative isolate shrink-0 inline-flex items-center gap-1.5 h-7 px-3 rounded-lg text-[13px] font-medium cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${filter === f.id ? "text-stone-900" : "text-stone-500 hover:text-stone-900"}`}
                                         >
-                                            {filter === f.id && <ActivePill layoutId={filterGroup} className="absolute inset-0 -z-10 rounded-lg bg-gray-900" />}
+                                            {filter === f.id && <ActivePill layoutId={filterGroup} className="absolute inset-0 -z-10 rounded-lg bg-stone-200 ring-1 ring-inset ring-white/[0.06]" />}
                                             {f.label}
-                                            {f.id !== "delivered" && <span className={`text-[12px] tabular-nums ${filter === f.id ? "opacity-60" : "text-gray-400"}`}>{counts[f.id]}</span>}
+                                            {f.id !== "delivered" && <span className="text-xs tabular-nums text-stone-400">{counts[f.id]}</span>}
                                         </button>
                                     ))}
                             </div>
                             <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row lg:justify-end">
                                 <div className="relative min-w-0 sm:flex-1 lg:max-w-64">
-                                    <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
+                                    <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" aria-hidden="true" />
                                     <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search video or client" aria-label="Search videos" className={`${fieldCls} h-9 pl-9`} />
                                 </div>
                                 <label htmlFor="client-filter" className="sr-only">
@@ -572,7 +610,7 @@ export default function EditorWorkspace({ name, email }) {
                                         </select>
                                     </>
                                 )}
-                                <div className="inline-flex shrink-0 rounded-lg border border-gray-200 bg-white p-0.5" role="group" aria-label="View">
+                                <div className="inline-flex shrink-0 rounded-xl bg-stone-100 p-1" role="group" aria-label="View">
                                     {[
                                         ["sheet", "Sheet", Rows3],
                                         ["board", "Board", Columns3],
@@ -582,9 +620,9 @@ export default function EditorWorkspace({ name, email }) {
                                             type="button"
                                             aria-pressed={view === id}
                                             onClick={() => setView(id)}
-                                            className={`relative isolate inline-flex flex-1 items-center justify-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-semibold cursor-pointer transition-colors duration-200 ${view === id ? "text-gray-950" : "text-gray-500 hover:text-gray-900"}`}
+                                            className={`relative isolate inline-flex flex-1 items-center justify-center gap-1.5 h-7 px-3 rounded-lg text-[13px] font-medium cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20 ${view === id ? "text-stone-900" : "text-stone-500 hover:text-stone-900"}`}
                                         >
-                                            {view === id && <ActivePill layoutId={viewGroup} className="absolute inset-0 -z-10 rounded-md bg-gray-100" />}
+                                            {view === id && <ActivePill layoutId={viewGroup} className="absolute inset-0 -z-10 rounded-lg bg-stone-200 ring-1 ring-inset ring-white/[0.06]" />}
                                             <Icon className="w-4 h-4" aria-hidden="true" />
                                             {label}
                                         </button>
@@ -598,7 +636,7 @@ export default function EditorWorkspace({ name, email }) {
                                 <p
                                     role={message.type === "error" ? "alert" : "status"}
                                     className={`mb-4 flex items-center gap-2 rounded-lg border px-3 py-2 text-[13.5px] ${
-                                        message.type === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                        message.type === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-stone-200 text-stone-800"
                                     }`}
                                 >
                                     {message.type === "error" ? <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" /> : <Check className="w-4 h-4 shrink-0" aria-hidden="true" />}
@@ -609,11 +647,11 @@ export default function EditorWorkspace({ name, email }) {
 
                         {historyOn ? (
                             history.loading ? (
-                                <div className="h-64 rounded-xl bg-gray-100 animate-pulse" aria-hidden="true" />
+                                <div className="h-64 rounded-2xl bg-stone-100 animate-pulse" aria-hidden="true" />
                             ) : history.error && !history.videos.length ? (
-                                <div className="rounded-xl border border-gray-200 bg-white p-6 text-[14px] text-gray-600">
+                                <div className="rounded-2xl border border-stone-200 bg-white p-6 text-[14px] text-stone-600">
                                     We couldn&apos;t load your delivered videos.{" "}
-                                    <button type="button" onClick={history.refresh} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
+                                    <button type="button" onClick={history.refresh} className={linkBtn}>
                                         Try again
                                     </button>
                                 </div>
@@ -633,26 +671,26 @@ export default function EditorWorkspace({ name, email }) {
                                     )}
                                 </>
                             ) : (
-                                <div className="rounded-xl border border-gray-200 bg-white px-6 py-12 text-center text-[14px] text-gray-500">
+                                <div className="rounded-2xl border border-stone-200 bg-white px-6 py-12 text-center text-[14px] text-stone-500">
                                     {history.hasMore ? "No matches on this page." : `No delivered videos${month ? ` in ${MONTHS.find((m) => m.value === month)?.label || month}` : " yet"}.`}
                                     {history.hasMore && (
-                                        <button type="button" onClick={history.loadMore} className="ml-1 font-semibold text-[#1747A6] hover:underline cursor-pointer">
+                                        <button type="button" onClick={history.loadMore} className={`ml-1 ${linkBtn}`}>
                                             Load more
                                         </button>
                                     )}
                                 </div>
                             )
                         ) : !videos.length ? (
-                            <div className="rounded-xl border border-gray-200 bg-white px-6 py-14 text-center">
-                                <p className="text-[15px] font-semibold text-gray-950">Nothing to work on right now</p>
-                                <p className="mx-auto mt-1 max-w-sm text-[13.5px] text-gray-500">When a client of yours sends a request, it shows up here and you get an email. Past work is under Delivered.</p>
+                            <div className="rounded-2xl border border-stone-200 bg-white px-6 py-14 text-center">
+                                <p className="text-[15px] font-medium text-stone-900">Nothing to work on right now</p>
+                                <p className="mx-auto mt-1 max-w-sm text-[13.5px] text-stone-500">When a client of yours sends a request, it shows up here and you get an email. Past work is under Delivered.</p>
                             </div>
                         ) : view === "board" ? (
                             <Board videos={shown} now={now} busy={busy} handlers={handlers} onOpen={(v) => setDialog({ type: "details", v })} />
                         ) : shown.length ? (
                             <Sheet videos={shown} now={now} busy={busy} handlers={handlers} onOpen={(v) => setDialog({ type: "details", v })} />
                         ) : (
-                            <div className="rounded-xl border border-gray-200 bg-white px-6 py-12 text-center text-[14px] text-gray-500">Nothing here right now.</div>
+                            <div className="rounded-2xl border border-stone-200 bg-white px-6 py-12 text-center text-[14px] text-stone-500">Nothing here right now.</div>
                         )}
                     </>
                 )}

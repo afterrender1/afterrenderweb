@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SHORTS } from "./data";
+import useNear from "./useNear";
 
 // "Edits built to stop the scroll": four vertical samples with thumbnails. Nothing autoplays;
 // tapping a card plays it (with sound) and pauses the others.
 export default function ShortsRow() {
   const refs = useRef([]);
   const [active, setActive] = useState(null);
+  const row = useRef(null);
+  const near = useNear(row);
 
   useEffect(() => {
     refs.current.forEach((v, i) => {
@@ -18,7 +21,7 @@ export default function ShortsRow() {
   }, [active]);
 
   return (
-    <ul className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
+    <ul ref={row} className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
       {SHORTS.map((s, i) => {
         const playing = active === i;
         return (
@@ -39,7 +42,7 @@ export default function ShortsRow() {
                     refs.current[i] = el;
                   }}
                   src={s.src}
-                  poster={s.poster}
+                  poster={near ? s.poster : undefined}
                   preload="none"
                   playsInline
                   loop

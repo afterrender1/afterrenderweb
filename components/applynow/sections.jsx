@@ -10,6 +10,7 @@ import BeforeAfter from "./BeforeAfter";
 import PlanCards from "./PlanCards";
 import StartPanel from "./StartPanel";
 import CallButton from "./CallButton";
+import HeroVideo from "./HeroVideo";
 import {
   COMPARE_COLUMNS,
   COMPARE_ROWS,
@@ -62,7 +63,7 @@ export function ApplyHero() {
   return (
     <section aria-labelledby="applynow-title" className="p-2 sm:p-3">
       <div className="relative overflow-hidden rounded-[22px] bg-[#120a12] sm:rounded-[28px]">
-        <Backdrop src={HERO_IMAGE} />
+        {HERO_IMAGE ? <Backdrop src={HERO_IMAGE} /> : <HeroVideo />}
         <Container className="relative !px-4 sm:!px-6 lg:!px-[68px]">
           <FunnelNav />
           <div className="ar-rise flex flex-col pb-10 pt-8 sm:pb-14 lg:min-h-[760px] lg:pb-[60px] lg:pt-9">

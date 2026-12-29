@@ -8,6 +8,10 @@ import { MessageSquare, X, CheckCircle2, AlertCircle, Loader2 } from "lucide-rea
 import { Manrope } from "@/app/lib/fonts";
 
 const AUTO_OPEN_MS = 9000;
+// Meta Ads landing page: no greeting bubble and no auto-open (they cover the hero and its CTAs).
+// The launcher button still opens the chat when clicked.
+const QUIET_PATHS = ["/apply-now-for-ultimate-editting"];
+const isQuietPath = (path) => QUIET_PATHS.includes(path);
 
 const manrope = Manrope({ subsets: ["latin"] });
 
@@ -16,8 +20,9 @@ const NEW_UI = {
   font: manrope.className,
   fontStyle: undefined,
   launcherWrap: "fixed bottom-5 right-5 z-50 flex flex-col items-end pointer-events-auto sm:bottom-6 sm:right-6",
+  // Out of flow (above the launcher): showing it never resizes the fixed wrapper, so nothing shifts (CLS)
   bubble:
-    "mb-3 flex max-w-[260px] cursor-pointer items-center gap-3 rounded-2xl border border-white/15 bg-[#1a141d]/95 py-3 pl-4 pr-3 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.8)] backdrop-blur-xl transition-colors hover:border-white/35",
+    "absolute bottom-full right-0 mb-3 flex w-max max-w-[260px] cursor-pointer items-center gap-3 rounded-2xl border border-white/15 bg-[#1a141d]/95 py-3 pl-4 pr-3 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.8)] backdrop-blur-xl transition-colors hover:border-white/35",
   bubbleTitle: "text-[14px] font-semibold tracking-[-0.01em] text-white",
   bubbleText: "text-[12.5px] text-white/60",
   bubbleClose: "rounded-full p-1 text-white/50 transition-colors hover:bg-white/10 hover:text-white",
@@ -82,7 +87,7 @@ export default function FloatingChatWidget() {
     let timer;
 
     const tryOpen = () => {
-      if (userInteracted.current) return;
+      if (userInteracted.current || isQuietPath(window.location.pathname)) return;
       // Another overlay (intro video, a dialog) has locked the page: wait until it closes
       if (getComputedStyle(document.documentElement).overflowY === "hidden") {
         timer = setTimeout(tryOpen, 1000);
@@ -246,7 +251,7 @@ export default function FloatingChatWidget() {
       <div className={ui.launcherWrap}>
         {/* Subtle Greeting Bubble */}
         <AnimatePresence>
-          {!isOpen && showTooltip && (
+          {!isOpen && showTooltip && !isQuietPath(pathname) && (
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}

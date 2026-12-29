@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PLAYER_CLIPS } from "./data";
+import useNear from "./useNear";
 
 const fmt = (s) => {
   const t = Math.max(0, Math.floor(s || 0));
@@ -15,12 +16,15 @@ const iconBtn =
 // "Made for creators" player: local clips, nothing plays until the visitor presses play
 export default function ReelPlayer() {
   const ref = useRef(null);
+  const box = useRef(null);
+  const near = useNear(box);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [resume, setResume] = useState(false);
   const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [loaded, setDuration] = useState(0);
   const clip = PLAYER_CLIPS[index];
+  const duration = loaded || clip.length || 0;
 
   // Metadata can arrive before hydration, when onLoadedMetadata is not attached yet
   useEffect(() => {
@@ -50,13 +54,13 @@ export default function ReelPlayer() {
   const pct = duration ? (time / duration) * 100 : 0;
 
   return (
-    <div className="group relative aspect-[16/9] w-full overflow-hidden rounded-[24px] border border-white/15 bg-[#120a12] sm:rounded-[32px] lg:aspect-[1.9/1]">
+    <div ref={box} className="group relative aspect-[16/9] w-full overflow-hidden rounded-[24px] border border-white/15 bg-[#120a12] sm:rounded-[32px] lg:aspect-[1.9/1]">
       <video
         key={clip.src}
         ref={ref}
-        src={clip.poster ? clip.src : `${clip.src}#t=1`}
-        poster={clip.poster}
-        preload="metadata"
+        src={clip.src}
+        poster={near ? clip.poster : undefined}
+        preload="none"
         playsInline
         autoPlay={resume}
         controlsList="nodownload"

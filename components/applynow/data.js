@@ -20,8 +20,9 @@ export const STATS = [
 
 // "Made for creators" player: local files only (no Cloudinary)
 export const PLAYER_CLIPS = [
-  { src: "/media/videos/showreel-1280.mp4", title: "Best edits" },
-  { src: "/media/videos/jonathan-podcast.mp4", poster: "/media/videos/jonathan-podcast.jpg", title: "Podcast edit" },
+  // length: seconds, shown before anything downloads (the player loads nothing until play)
+  { src: "/media/videos/showreel-1280.mp4", poster: "/media/videos/showreel-1280.webp", title: "Best edits", length: 27.3 },
+  { src: "/media/videos/jonathan-podcast.mp4", poster: "/media/videos/jonathan-podcast.jpg", title: "Podcast edit", length: 191.6 },
 ];
 
 export const OFFER_POINTS = [
