@@ -2,18 +2,12 @@
 import { ArrowRightLeft, ArrowUpRight } from "lucide-react";
 import RenewalButton from "./RenewalButton";
 import { STATE_META, formatDay, pendingChangeStartsAt, subscriptionState } from "@/app/lib/subscriptions";
+import { DOT, StatusPill } from "./status";
 
-const TONES = {
-    green: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
-    red: "bg-red-50 text-red-700 ring-red-600/15",
-    gray: "bg-gray-100 text-gray-600 ring-gray-500/15",
-    amber: "bg-amber-50 text-amber-800 ring-amber-600/20",
-    blue: "bg-blue-50 text-[#1747A6] ring-blue-600/15",
-};
+// Neutral pill; the tone only colors its dot
+const TONE_DOT = { green: DOT.green, red: DOT.red, gray: DOT.gray, amber: DOT.amber, blue: DOT.slate };
 
-export const Badge = ({ tone = "gray", children }) => (
-    <span className={`inline-flex items-center h-6 px-2 rounded-md text-[12px] font-semibold ring-1 ring-inset whitespace-nowrap ${TONES[tone]}`}>{children}</span>
-);
+export const Badge = ({ tone = "gray", children }) => <StatusPill dot={TONE_DOT[tone] || DOT.gray}>{children}</StatusPill>;
 
 export const StateBadge = ({ state }) => <Badge tone={STATE_META[state.key].tone}>{STATE_META[state.key].label}</Badge>;
 
@@ -34,7 +28,7 @@ export const InvoiceLink = ({ href, tone = "primary", label = "View invoice" }) 
         target="_blank"
         rel="noopener noreferrer"
         className={`inline-flex items-center justify-center gap-1 h-9 px-3.5 rounded-lg text-[13px] font-semibold transition-colors shrink-0 ${
-            tone === "light" ? "bg-white text-red-800 border border-red-200 hover:bg-red-50" : "bg-[#1747A6] text-white hover:bg-[#123C8F]"
+            tone === "light" ? "bg-white text-gray-900 border border-gray-200 hover:bg-gray-50" : "bg-[#1747A6] text-white hover:bg-[#123C8F]"
         }`}
     >
         {label}
@@ -68,7 +62,7 @@ export function UpcomingPlanNote({ sub, state, compact = false }) {
     const when = startsAt ? `from ${formatDay(startsAt)}` : "with your next renewal";
     if (compact) {
         return (
-            <p className="mt-1 flex items-center gap-1.5 text-[12.5px] text-[#1747A6]">
+            <p className="mt-1 flex items-center gap-1.5 text-[12.5px] text-gray-600">
                 <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 truncate">
                     Changing to {next.planName} · {next.periodLabel} {when}
@@ -77,13 +71,13 @@ export function UpcomingPlanNote({ sub, state, compact = false }) {
         );
     }
     return (
-        <div className="flex items-start gap-2.5 px-4 sm:px-5 py-2.5 border-b border-blue-100 bg-blue-50/60 text-[12.5px] text-[#0A2540]">
-            <ArrowRightLeft className="w-4 h-4 mt-px shrink-0 text-[#1747A6]" aria-hidden="true" />
+        <div className="flex items-start gap-2.5 px-4 sm:px-5 py-2.5 border-y border-gray-200/70 bg-gray-50 text-[12.5px] text-gray-800">
+            <ArrowRightLeft className="w-4 h-4 mt-px shrink-0 text-gray-500" strokeWidth={1.75} aria-hidden="true" />
             <p className="min-w-0">
                 <span className="font-semibold">
                     Changing to {next.planName} · {next.periodLabel} {when}.
                 </span>{" "}
-                <span className="text-[#0A2540]/70">Your current plan and end date stay the same until then.</span>
+                <span className="text-gray-500">Your current plan and end date stay the same until then.</span>
             </p>
         </div>
     );

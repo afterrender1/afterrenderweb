@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, Clapperboard, Repeat, Receipt, UserRound, MessageSquare, Menu, X, SquarePlus } from "lucide-react";
 import SignOutButton from "./SignOutButton";
 import { ToastProvider } from "./Toaster";
-import { DashboardSWR, Prefetch, useVideos } from "./swr";
+import { DashboardSWR, Prefetch, useTicketUnread, useVideos } from "./swr";
 import { useDarkBody } from "@/components/theme/useDarkBody";
 import { AnimatePresence, MotionProvider, backdropFade, drawerSlide, motion } from "@/components/ui/motion";
 
@@ -39,6 +39,19 @@ const Brand = () => <Image src="/logos/arlogo-white.png" alt="AfterRender" width
 // Plain solid black behind the sidebar, the phone top bar and the drawer
 const SidebarBackdrop = () => <div aria-hidden="true" className="absolute inset-0 bg-black pointer-events-none" />;
 
+// A quiet white dot on "Messages" while a team reply is unread (hidden on the Messages page itself)
+function MessagesDot() {
+    const { data } = useTicketUnread();
+    const count = data?.unreadCount || 0;
+    if (!count) return null;
+    return (
+        <span className="ml-auto flex items-center gap-1.5" title={count === 1 ? "New reply" : `${count} new replies`}>
+            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: "#fff" }} />
+            <span className="sr-only">({count === 1 ? "new reply" : `${count} new replies`})</span>
+        </span>
+    );
+}
+
 function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
     // "New request" only once the client can request videos (a plan or pack running); hidden while that's unknown
     // only when the answer is no, so clients with a plan never see it flicker
@@ -46,16 +59,16 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
     const noRequests = Boolean(videos) && !videos.access?.canRequest;
     return (
         <div className="relative flex h-full flex-col">
-            <div className="px-6 h-[72px] flex items-center shrink-0">
-                <Link href="/dashboard" onClick={onNavigate} aria-label="AfterRender dashboard">
+            <div className="px-6 h-[76px] flex items-center shrink-0">
+                <Link href="/dashboard" onClick={onNavigate} aria-label="AfterRender dashboard" className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30">
                     <Brand />
                 </Link>
             </div>
 
-            <nav aria-label="Dashboard" className="flex-1 overflow-y-auto px-3 pb-4">
+            <nav aria-label="Dashboard" className="flex-1 overflow-y-auto no-scrollbar px-3 pb-4">
                 {SECTIONS.map((section) => (
-                    <div key={section.title} className="[&:not(:first-child)]:mt-4 [&:not(:first-child)]:pt-4 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-white/10">
-                        <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.1em] text-white/45">{section.title}</p>
+                    <div key={section.title} className="[&:not(:first-child)]:mt-3.5 [&:not(:first-child)]:pt-3.5 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-white/[0.08]">
+                        <p className="px-3 pb-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-white/35">{section.title}</p>
                         <ul className="space-y-0.5">
                             {section.links.filter(({ href }) => !(noRequests && href === "/dashboard/edits/new")).map(({ label, href, icon: Icon, except }) => {
                                 const active = isActive(pathname, href, except);
@@ -65,13 +78,14 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
                                             href={href}
                                             onClick={onNavigate}
                                             aria-current={active ? "page" : undefined}
-                                            className={`flex items-center gap-3 h-10 px-3 rounded-xl text-[14.5px] transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
-                                                active ? "bg-white/[0.12] text-white font-semibold ring-1 ring-inset ring-white/10 [&>svg]:text-white" : "text-white/65 hover:bg-white/[0.07] hover:text-white active:bg-white/10"
+                                            className={`flex items-center gap-2.5 h-10 px-3 rounded-lg text-[14.5px] transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 ${
+                                                active ? "bg-white/[0.11] text-white font-medium ring-1 ring-inset ring-white/[0.08]" : "text-white/60 hover:bg-white/[0.06] hover:text-white active:bg-white/[0.09]"
                                             }`}
                                         >
-                                            <Icon size={18} className="shrink-0" aria-hidden="true" />
+                                            <Icon size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
                                             {label}
                                             {href === "/dashboard/edits" && editsIndicator}
+                                            {href === "/dashboard/messages" && !active && <MessagesDot />}
                                         </Link>
                                     </li>
                                 );
@@ -81,10 +95,12 @@ function SidebarContent({ pathname, userSlot, editsIndicator, onNavigate }) {
                 ))}
             </nav>
 
-            <div className="shrink-0 border-t border-white/10 p-3 space-y-1.5">
+            <div className="shrink-0 border-t border-white/[0.08] p-3">
                 {/* The user card links to the profile: also close the phone drawer when it's clicked on that page */}
                 <div onClick={onNavigate}>{userSlot}</div>
-                <SignOutButton />
+                <div className="mt-2 border-t border-white/[0.08] pt-2">
+                    <SignOutButton />
+                </div>
             </div>
         </div>
     );
@@ -126,7 +142,7 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
             </aside>
 
             {/* Phones / tablets */}
-            <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between text-white overflow-hidden">
+            <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between text-white overflow-hidden border-b border-white/[0.08]">
                 <SidebarBackdrop />
                 <Link href="/dashboard" aria-label="AfterRender dashboard" className="relative">
                     <Brand />
@@ -134,11 +150,11 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
                 <button
                     type="button"
                     onClick={() => setDrawerPath(pathname)}
-                    className="relative grid place-items-center w-10 h-10 -mr-2 rounded-md hover:bg-white/10 cursor-pointer"
+                    className="relative grid place-items-center w-10 h-10 -mr-2 rounded-lg text-white/80 hover:bg-white/[0.08] hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
                     aria-label="Open menu"
                     aria-expanded={drawerOpen}
                 >
-                    <Menu size={22} />
+                    <Menu size={20} strokeWidth={1.75} />
                 </button>
             </header>
 
@@ -146,16 +162,16 @@ export default function DashboardShell({ userSlot, editsIndicator, alertSlot, ch
             {drawerOpen && (
                 <div key="drawer" className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
                     <motion.div {...backdropFade} className="absolute inset-0 bg-gray-950/50" onClick={() => setDrawerPath(null)} />
-                    <motion.div {...drawerSlide("left")} className="relative h-full w-72 max-w-[85vw] overflow-hidden text-white shadow-xl">
+                    <motion.div {...drawerSlide("left")} className="relative h-full w-[17.5rem] max-w-[85vw] overflow-hidden text-white border-r border-white/[0.08] shadow-[24px_0_48px_-24px_rgba(0,0,0,0.9)]">
                         <SidebarBackdrop />
                         <button
                             type="button"
                             autoFocus
                             onClick={() => setDrawerPath(null)}
-                            className="absolute right-2 top-3.5 z-10 grid place-items-center w-10 h-10 rounded-md text-white/80 hover:bg-white/10 cursor-pointer"
+                            className="absolute right-3 top-[18px] z-10 grid place-items-center w-10 h-10 rounded-lg text-white/70 hover:bg-white/[0.08] hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
                             aria-label="Close menu"
                         >
-                            <X size={20} />
+                            <X size={18} strokeWidth={1.75} />
                         </button>
                         <SidebarContent pathname={pathname} userSlot={userSlot} editsIndicator={editsIndicator} onNavigate={() => setDrawerPath(null)} />
                     </motion.div>

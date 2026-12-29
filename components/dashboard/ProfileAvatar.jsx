@@ -13,7 +13,7 @@ export default function ProfileAvatar({ name, email, image }) {
             name={name}
             email={email}
             image={image}
-            fallbackClass="bg-gradient-to-br from-[#48A2FF] to-[#C9E4FF] text-[#0A2540]"
+            fallbackClass="bg-gray-200 text-gray-900"
             notify={(type, title, message) => toast[type](message ? `${title}. ${message}` : title)}
             onChanged={() => router.refresh()}
         />

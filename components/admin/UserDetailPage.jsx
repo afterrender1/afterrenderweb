@@ -65,6 +65,8 @@ import { formatDate, formatFull, formatRelative, formatShort, requestHref, useUr
 import { RequestChip, RefundChip, AdsChip, Rows, CopyValue, Muted } from "./detail";
 import { useRefreshBilling, ExtendDialog, ChangePlanDialog, CancelDialog, ResumeDialog, RenewalInvoiceFlow } from "./subscriptionActions";
 import { ActivePlanBadge } from "@/components/PlanBadge";
+import { TicketChip, ticketHref } from "./TicketsPage";
+import { CATEGORY_LABEL } from "@/app/lib/ticketShared";
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { YES_NO_QUESTIONS } from "@/app/lib/onboarding";
 import { EDIT_ITEM_LIMITS, validateEditItem } from "@/app/lib/editItems";
@@ -543,6 +545,38 @@ function OverviewTab({ u, now, onCopy, onTab, editorSelect }) {
                     />
                 ) : (
                     <p className="text-sm text-stone-500">Not submitted yet. Their “My videos” page stays locked until they fill it in.</p>
+                )}
+            </Block>
+
+            <Block
+                title={`Support tickets${u.tickets?.length ? ` (${u.tickets.length})` : ""}`}
+                action={
+                    <Link href="/admin/tickets?status=all" className="inline-flex items-center gap-0.5 text-xs font-semibold text-stone-600 hover:text-stone-900 rounded">
+                        All tickets <ChevronRight size={14} aria-hidden="true" />
+                    </Link>
+                }
+            >
+                {u.tickets?.length ? (
+                    <ul className="divide-y divide-stone-100 -my-1">
+                        {u.tickets.map((t) => (
+                            <li key={t.id}>
+                                <Link href={ticketHref(t.id)} className="group flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-medium text-stone-900 truncate group-hover:underline underline-offset-4 decoration-stone-300">
+                                            {t.subject}
+                                            {t.unreadByAdmin && <span aria-label="Unread" className="ml-1.5 inline-block size-1.5 rounded-full bg-stone-900 align-middle" />}
+                                        </p>
+                                        <p className="text-xs text-stone-500 mt-0.5 tabular-nums">
+                                            {t.ticketNumber} · {CATEGORY_LABEL[t.category]} · {formatRelative(t.updatedAt)}
+                                        </p>
+                                    </div>
+                                    <TicketChip status={t.status} />
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="text-sm text-stone-500">No tickets yet. Tickets opened from their dashboard’s Messages page show up here.</p>
                 )}
             </Block>
         </div>

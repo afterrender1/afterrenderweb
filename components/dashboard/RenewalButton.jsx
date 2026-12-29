@@ -163,13 +163,13 @@ export default function RenewalButton({ subscription, catalog, tone = "primary",
     const [open, setOpen] = useState(false);
     const cls =
         tone === "light"
-            ? "bg-white text-red-800 border border-red-200 hover:bg-red-50"
+            ? "bg-white text-gray-900 border border-gray-200 hover:bg-gray-50"
             : tone === "secondary"
-              ? "bg-white text-gray-900 border border-gray-300 hover:bg-gray-50"
-              : "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] font-bold hover:brightness-105";
+              ? "bg-white text-gray-900 border border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+              : "bg-[#1747A6] text-white hover:bg-[#123C8F]";
     return (
         <>
-            <button type="button" onClick={() => setOpen(true)} className={`inline-flex items-center justify-center h-9 px-3.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer shrink-0 ${cls}`}>
+            <button type="button" onClick={() => setOpen(true)} className={`inline-flex items-center justify-center h-9 px-3.5 rounded-lg text-[13px] font-semibold transition-[background-color,border-color,transform] duration-200 active:scale-[0.98] cursor-pointer shrink-0 ${cls}`}>
                 {label}
             </button>
             {open && <RenewalModal subscription={subscription} catalog={catalog} onClose={() => setOpen(false)} />}

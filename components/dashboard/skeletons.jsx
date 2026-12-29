@@ -4,7 +4,7 @@
 
 export const Bone = ({ className = "" }) => <div className={`skeleton rounded-md bg-gray-200/70 ${className}`} />;
 
-const Card = ({ className = "", children }) => <div className={`rounded-xl bg-white border border-gray-200 ${className}`}>{children}</div>;
+const Card = ({ className = "", children }) => <div className={`rounded-2xl bg-white border border-gray-200 ${className}`}>{children}</div>;
 
 const Loading = ({ label = "Loading", children, className = "" }) => (
     <div aria-busy="true" className={className}>
@@ -245,14 +245,49 @@ export const InvoicesPageSkeleton = () => (
     </Loading>
 );
 
+// The support ticket card: header, the four-step progress, two messages and the reply box
+const TicketCardSkeleton = () => (
+    <Card>
+        <div className="px-5 sm:px-6 pt-5 sm:pt-6">
+            <div className="flex items-center gap-2">
+                <Bone className="h-4 w-16" />
+                <Bone className="h-6 w-16 rounded-full" />
+                <Bone className="ml-auto h-6 w-24 rounded-full" />
+            </div>
+            <Bone className="mt-4 h-5 w-72 max-w-full" />
+            <Bone className="mt-2 h-3 w-56 max-w-full" />
+        </div>
+        <div className="grid grid-cols-4 gap-2 px-5 sm:px-6 pt-5 pb-6 border-b border-gray-200/70">
+            {[0, 1, 2, 3].map((i) => (
+                <div key={i}>
+                    <Bone className="h-1 w-full rounded-full" />
+                    <Bone className="mt-2 h-3 w-14 max-w-full" />
+                </div>
+            ))}
+        </div>
+        <div className="space-y-5 px-5 sm:px-6 py-6">
+            <Bone className="ml-auto h-16 w-3/4 rounded-2xl" />
+            <Bone className="h-20 w-3/4 rounded-2xl" />
+        </div>
+        <div className="border-t border-gray-200/70 px-5 sm:px-6 py-5">
+            <Bone className="h-20 w-full rounded-lg" />
+            <div className="mt-3 flex justify-end">
+                <Bone className="h-10 w-32 rounded-lg" />
+            </div>
+        </div>
+    </Card>
+);
+
+export const MessagesBodySkeleton = () => (
+    <Loading label="Loading messages">
+        <TicketCardSkeleton />
+    </Loading>
+);
+
 export const MessagesPageSkeleton = () => (
     <Loading label="Loading messages">
         <TitleSkeleton />
-        <Card className="flex flex-col items-center px-6 py-14">
-            <Bone className="size-12 rounded-full" />
-            <Bone className="mt-4 h-4 w-36" />
-            <Bone className="mt-2.5 h-3 w-80 max-w-full" />
-        </Card>
+        <TicketCardSkeleton />
     </Loading>
 );
 

@@ -48,19 +48,17 @@ export default async function PlanAlerts() {
                     <div
                         key={sub._id}
                         role={ended ? "alert" : "status"}
-                        className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border px-4 py-3.5 ${
-                            ended ? "border-red-200 bg-red-50" : "border-blue-200 bg-blue-50/70"
-                        }`}
+                        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-gray-200 bg-white px-5 py-4"
                     >
                         <div className="flex items-start gap-3 min-w-0">
-                            <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${ended ? "text-red-600" : "text-[#1747A6]"}`} aria-hidden="true" />
+                            <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${ended ? "text-red-600" : "text-gray-500"}`} strokeWidth={1.75} aria-hidden="true" />
                             <div className="min-w-0">
-                                <p className={`text-[14px] font-semibold ${ended ? "text-red-900" : "text-[#0A2540]"}`}>{title}</p>
-                                <p className={`mt-0.5 text-[13px] ${ended ? "text-red-900/80" : "text-[#0A2540]/75"}`}>{text}</p>
+                                <p className="text-[14px] font-semibold text-gray-950">{title}</p>
+                                <p className="mt-0.5 text-[13px] text-gray-500">{text}</p>
                             </div>
                         </div>
                         <div className="sm:pl-4">
-                            <RenewAction subscription={sub} catalog={catalog} tone={ended ? "light" : "primary"} />
+                            <RenewAction subscription={sub} catalog={catalog} />
                         </div>
                     </div>
                 );

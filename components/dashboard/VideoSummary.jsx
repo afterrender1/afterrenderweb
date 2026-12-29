@@ -4,20 +4,22 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { localDate, localDateTime } from "@/app/lib/videoStatus";
 import { useVideos } from "./swr";
-import { NewRequestLink, VideoStatus } from "./videoUi";
+import { NewRequestLink, VideoStatus, btnSm } from "./videoUi";
+import { VIDEO_DOT } from "./status";
 
 const OPEN = new Set(["queued", "editing", "review", "changes"]);
 const RECENT_MAX = 5;
 
-const Tile = ({ label, value, href, highlight }) => (
-    <Link
-        href={href}
-        className={`group rounded-xl border bg-white p-4 transition-[border-color,transform] duration-200 ease-out hover:border-gray-300 active:scale-[0.99] ${highlight ? "border-amber-200" : "border-gray-200"}`}
-    >
-        <p className="text-[12.5px] font-medium text-gray-500">{label}</p>
-        <p className="mt-1.5 flex items-center justify-between text-[24px] font-bold leading-none tracking-tight text-gray-950 tabular-nums">
+// One cell of the stat strip; `dot`: a small status dot when there's something waiting
+const Tile = ({ label, value, href, dot }) => (
+    <Link href={href} className="group flex flex-col justify-between px-3.5 py-3.5 sm:px-5 sm:py-4 transition-colors duration-150 hover:bg-gray-50/80 focus-visible:outline-none focus-visible:bg-gray-50">
+        <p className="flex items-start gap-1.5 text-[11.5px] sm:text-[12px] font-medium leading-4 text-gray-500">
+            {dot && <span aria-hidden="true" className="mt-[5px] size-1.5 shrink-0 rounded-full" style={{ backgroundColor: dot }} />}
+            {label}
+        </p>
+        <p className="mt-2.5 flex items-center justify-between text-[22px] sm:text-[26px] font-semibold leading-none tracking-[-0.02em] text-gray-950 tabular-nums">
             {value}
-            <ArrowRight className="w-4 h-4 text-gray-400 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            <ArrowRight className="hidden sm:block w-4 h-4 text-gray-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-gray-700" aria-hidden="true" />
         </p>
     </Link>
 );
@@ -49,33 +51,33 @@ export default function VideoSummary() {
                 <h2 id="videos-heading" className="text-[15px] font-semibold tracking-tight text-gray-950">
                     My videos
                 </h2>
-                {data.access?.canRequest && <NewRequestLink label="Request new video" className="!h-9 !px-3.5 !text-[13px]" />}
+                {data.access?.canRequest && <NewRequestLink label="Request new video" className={btnSm} />}
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Tile label="Ready for your review" value={review} href="/dashboard/edits" highlight={review > 0} />
+            <div className="grid grid-cols-3 overflow-hidden rounded-2xl border border-gray-200 bg-white divide-x divide-gray-200/70">
+                <Tile label="Ready for your review" value={review} href="/dashboard/edits" dot={review > 0 ? VIDEO_DOT.review : null} />
                 <Tile label="In progress" value={working} href="/dashboard/edits" />
                 <Tile label="Delivered this month" value={data.deliveredThisMonth || 0} href="/dashboard/edits" />
             </div>
 
             {recent.length > 0 && (
-                <div className="mt-3 overflow-hidden rounded-xl border border-gray-200 bg-white">
-                    <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-2.5">
+                <div className="mt-3 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+                    <div className="flex items-center justify-between gap-3 border-b border-gray-200/70 px-5 h-11">
                         <p className="text-[12.5px] font-medium text-gray-500">Latest requests</p>
-                        <Link href="/dashboard/edits" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-gray-900 hover:underline underline-offset-2">
+                        <Link href="/dashboard/edits" className="group inline-flex items-center gap-1 text-[12.5px] font-medium text-gray-600 hover:text-gray-950 transition-colors">
                             View all
                             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                         </Link>
                     </div>
-                    <ul className="divide-y divide-gray-100">
+                    <ul className="divide-y divide-gray-200/70">
                         {recent.map((v) => (
                             <li key={v.id}>
                                 <Link
                                     href="/dashboard/edits"
-                                    className="group flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-gray-50 focus-visible:outline-none focus-visible:bg-gray-50"
+                                    className="group flex items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-gray-50/80 focus-visible:outline-none focus-visible:bg-gray-50"
                                 >
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-[14px] font-medium text-gray-950">{v.title}</p>
-                                        <p className="mt-0.5 truncate text-[12.5px] text-gray-500">
+                                        <p className="mt-0.5 truncate text-[12.5px] text-gray-500 tabular-nums">
                                             {v.formatLabel ? `${v.formatLabel} · ` : ""}
                                             {whenText(v)}
                                         </p>

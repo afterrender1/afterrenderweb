@@ -16,6 +16,7 @@ import { activePlanOf, subscriptionState } from "@/app/lib/subscriptions";
 import { ADS_CREDIT_DAYS, creditFor } from "@/app/lib/testEdits";
 import { adminVideo } from "@/app/lib/videos";
 import { ADS_TIERS, adsPlanId, resolveAdsItem } from "@/app/lib/adsPlans";
+import { clientTicketSummaries } from "@/app/lib/tickets";
 
 export const MAX_CUSTOMERS = 500;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -162,10 +163,11 @@ export async function getCustomerDetail(id, now = new Date()) {
     if (!user) return null;
 
     const [record] = await customerRecords([user], { requestFields: DETAIL_REQUEST_FIELDS, now });
-    const [videoDocs, activities, editor] = await Promise.all([
+    const [videoDocs, activities, editor, tickets] = await Promise.all([
         VideoRequest.find({ clientId: record.id }).sort({ createdAt: -1 }).limit(300).lean(),
         Activity.find({ clientId: record.id }).sort({ createdAt: -1 }).limit(100).lean(),
         user.editorId && ObjectId.isValid(user.editorId) ? db.collection("user").findOne({ _id: new ObjectId(user.editorId) }, { projection: { name: 1, email: 1 } }) : null,
+        clientTicketSummaries(record.id),
     ]);
     const videos = videoDocs.map(adminVideo);
     const plan = activePlanOf(record.subscriptions, now);
@@ -183,6 +185,7 @@ export async function getCustomerDetail(id, now = new Date()) {
             videosOpen: videoDocs.filter((v) => OPEN_VIDEO_STATUSES.includes(v.status)).length,
         },
         videos,
+        tickets,
         activities: activities.map((a) => ({ _id: String(a._id), type: a.type, text: a.text, videoId: a.videoId || null, createdAt: a.createdAt })),
         testEdit: testEditSummary(record.invoices, videos),
         credit: await creditStatus(owner, record.invoices, videos, now),

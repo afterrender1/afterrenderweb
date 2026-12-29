@@ -13,6 +13,7 @@ import EditItem from "@/app/models/EditItem";
 import VideoRequest from "@/app/models/VideoRequest";
 import Activity from "@/app/models/Activity";
 import Counter from "@/app/models/Counter";
+import SupportTicket from "@/app/models/SupportTicket";
 import { memoryModel, matches } from "./support/memoryStore.mjs";
 import { GET as getCustomer } from "@/app/api/admin/users/[id]/route";
 import { GET as listCustomers } from "@/app/api/admin/users/route";
@@ -20,7 +21,7 @@ import { LIVE_PLAN_STATES, activePlanOf, hasActivePlanBadge, planBadgeLabel } fr
 import { lifetimePaid } from "@/app/lib/adminCustomers";
 import { nextInvoiceNumber } from "@/app/lib/billing";
 
-const stores = [PaymentRequest, Subscription, Onboarding, EditItem, VideoRequest, Activity, Counter].map(memoryModel);
+const stores = [PaymentRequest, Subscription, Onboarding, EditItem, VideoRequest, Activity, Counter, SupportTicket].map(memoryModel);
 
 // Better Auth's "user" and "session" collections, read directly by the route
 const users = [];

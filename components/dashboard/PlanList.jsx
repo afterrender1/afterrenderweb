@@ -7,7 +7,7 @@ import { StateBadge, InvoiceStatus, InvoiceLink, RenewAction, UpcomingPlanNote }
 import { useBilling } from "./swr";
 import { PlanCardSkeleton } from "./skeletons";
 
-const Card = ({ children }) => <li className="rounded-xl bg-white border border-gray-200 p-4 sm:p-5">{children}</li>;
+const Card = ({ children }) => <li className="rounded-2xl bg-white border border-gray-200 p-4 sm:p-5">{children}</li>;
 
 const Fact = ({ label, children }) => (
     <div className="min-w-0">
@@ -35,7 +35,7 @@ export default function PlanList() {
     if (error && !data) {
         return (
             <Section>
-            <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
+            <div className="rounded-2xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
                 We couldn&apos;t load your plans right now.{" "}
                 <button type="button" onClick={() => mutate()} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
                     Try again
@@ -107,8 +107,8 @@ export default function PlanList() {
                                     {p.videosDelivered || 0} of {p.videos}
                                 </span>
                             </div>
-                            <div className="mt-2 h-2 rounded-full bg-gray-100 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={p.videos} aria-valuenow={p.videosDelivered || 0}>
-                                <div className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF]"}`} style={{ width: `${pct}%` }} />
+                            <div className="mt-2 h-1 rounded-full bg-gray-100 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={p.videos} aria-valuenow={p.videosDelivered || 0}>
+                                <div className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-gray-700"}`} style={{ width: `${pct}%` }} />
                             </div>
                         </div>
                     </Card>

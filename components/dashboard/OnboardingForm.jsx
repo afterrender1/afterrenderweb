@@ -22,7 +22,7 @@ function YesNo({ question, value, onChange, error, disabled }) {
                     role="radiogroup"
                     aria-labelledby={labelId}
                     aria-describedby={error ? errorId : undefined}
-                    className={`grid grid-cols-2 w-full sm:w-44 shrink-0 rounded-lg border p-0.5 bg-gray-50 ${error ? "border-red-400" : "border-gray-300"}`}
+                    className={`grid grid-cols-2 w-full sm:w-44 shrink-0 rounded-xl border p-1 bg-gray-100 ${error ? "border-red-400" : "border-transparent"}`}
                 >
                     {[
                         { v: "yes", label: "Yes" },
@@ -32,8 +32,8 @@ function YesNo({ question, value, onChange, error, disabled }) {
                         return (
                             <label
                                 key={v}
-                                className={`flex items-center justify-center h-9 rounded-md text-[13.5px] font-semibold cursor-pointer transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-[#1747A6]/25 ${
-                                    checked ? "bg-white text-gray-950 border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.06)]" : "text-gray-500 hover:text-gray-900 border border-transparent"
+                                className={`flex items-center justify-center h-8 rounded-lg text-[13.5px] font-medium cursor-pointer transition-colors duration-200 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-[#1747A6]/25 ${
+                                    checked ? "bg-gray-200 text-gray-950 border border-white/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.4)]" : "text-gray-500 hover:text-gray-900 border border-transparent"
                                 } ${disabled ? "pointer-events-none opacity-60" : ""}`}
                             >
                                 <input type="radio" name={question.id} value={v} checked={checked} onChange={() => onChange(v)} disabled={disabled} className="sr-only" />

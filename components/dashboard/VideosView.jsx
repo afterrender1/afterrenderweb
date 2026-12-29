@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useSWRConfig } from "swr";
 import { useRouter } from "next/navigation";
-import { Clapperboard, Lock, ArrowUpRight, Check, MessageSquareText, Loader2, X, Rows3, Columns3 } from "lucide-react";
+import { Clapperboard, Lock, ArrowUpRight, Check, ChevronDown, MessageSquareText, Loader2, X, Rows3, Columns3 } from "lucide-react";
 import { formatDay } from "@/app/lib/subscriptions";
 import { BOARD_COLUMNS, STATUS_META, localDateTime, localDate } from "@/app/lib/videoStatus";
 import { Panel, EmptyState } from "./ui";
@@ -11,20 +11,24 @@ import BriefCard from "./BriefCard";
 import EditsTable from "./EditsTable";
 import { useToast } from "./Toaster";
 import { VideosSkeleton } from "./skeletons";
-import { ActivePill, usePillGroup } from "@/components/ui/motion";
+import Segmented from "./Segmented";
+import { Tag, VIDEO_DOT } from "./status";
 import { useEditsData, useVideos, KEYS } from "./swr";
 import { useHistory } from "@/components/video/useHistory";
-import { PlanAccessCard, VideoStatus, NewRequestLink, primaryCls, secondaryCls } from "./videoUi";
+import { PlanAccessCard, VideoStatus, NewRequestLink, primaryCls as primaryBase, secondaryCls as secondaryBase, btnSm, inputCls, linkCls } from "./videoUi";
 import { MoreMenu, TestEditUpgradeNote, useActiveTestEdit } from "./TestEdit";
 import { refundOpen } from "@/app/lib/testEdit";
 
 // $15 test edit label, and its refund once the client asked for one
-const TestTag = ({ v }) =>
-    v.test ? (
-        <span className="inline-flex items-center h-6 px-2 rounded-md bg-amber-50 text-[12px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20 whitespace-nowrap">
-            {v.refund === "refunded" ? "$15 test · Refunded" : v.refund === "requested" ? "$15 test · Refund requested" : "$15 test"}
-        </span>
-    ) : null;
+const TestTag = ({ v }) => (v.test ? <Tag>{v.refund === "refunded" ? "$15 test · Refunded" : v.refund === "requested" ? "$15 test · Refund requested" : "$15 test"}</Tag> : null);
+
+// Row-sized buttons (h-9) inside the video list
+const primaryCls = `${primaryBase} ${btnSm}`;
+const secondaryCls = `${secondaryBase} ${btnSm}`;
+
+// The list's frame: one hairline card, rows divided inside it (no card in a card)
+const listCls = "overflow-hidden rounded-2xl border border-gray-200 bg-white divide-y divide-gray-200/70";
+const groupTitle = "mb-2.5 flex items-baseline gap-2 text-[13px] font-medium text-gray-500";
 
 const NOTE_MAX = 2000;
 
@@ -63,24 +67,25 @@ function VideoCard({ v, onChanged, stacked = false }) {
     const noteId = `changes-${v.id}`;
 
     return (
-        <li className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
-            <div className={`flex flex-col gap-3 ${stacked ? "" : "sm:flex-row sm:items-start sm:justify-between"}`}>
+        <li className={stacked ? "p-5" : "px-4 py-4 sm:px-5 transition-colors duration-150 hover:bg-gray-50/80"}>
+            <div className={`flex flex-col gap-3 ${stacked ? "" : "sm:flex-row sm:items-center sm:justify-between sm:gap-6"}`}>
                 <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-[15px] font-semibold text-gray-950 break-words">{v.title}</h3>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                        <h3 className="text-[14.5px] font-semibold tracking-tight text-gray-950 break-words">{v.title}</h3>
                         <VideoStatus status={v.status} />
                         <TestTag v={v} />
                     </div>
-                    <p className="mt-1 text-[13px] text-gray-500">
+                    <p className="mt-1 text-[12.5px] text-gray-500 tabular-nums">
                         {v.formatLabel}
                         {v.status === "delivered" ? ` · Delivered ${localDate(v.deliveredAt)}` : v.status === "cancelled" ? ` · Cancelled ${localDate(v.cancelledAt)}` : ` · Due ${localDateTime(v.dueAt)}`}
                         {v.editorName && v.status !== "cancelled" ? ` · ${v.editorName}` : ""}
                         {v.versions.length > 1 ? ` · Version ${v.versions.length}` : ""}
                     </p>
                 </div>
-                <div className={`flex flex-wrap gap-2 ${stacked ? "" : "sm:shrink-0"}`}>
+                {/* Phones: the actions share the row evenly */}
+                <div className={`flex flex-wrap gap-2 max-sm:[&>*]:flex-1 ${stacked ? "" : "sm:shrink-0"}`}>
                     {v.deliveryLink && (
-                        <a href={v.deliveryLink} target="_blank" rel="noopener noreferrer" className={v.status === "review" ? secondaryCls : primaryCls}>
+                        <a href={v.deliveryLink} target="_blank" rel="noopener noreferrer" className={secondaryCls}>
                             Open video
                             <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                         </a>
@@ -110,11 +115,11 @@ function VideoCard({ v, onChanged, stacked = false }) {
             </div>
 
             {v.status === "review" && v.autoDeliverAt && !mode && (
-                <p className="mt-3 text-[12.5px] text-gray-500">Approve it or ask for changes. If we don&apos;t hear back, it&apos;s marked delivered on {localDate(v.autoDeliverAt)}.</p>
+                <p className="mt-2.5 text-[12.5px] text-gray-500 tabular-nums">Approve it or ask for changes. If we don&apos;t hear back, it&apos;s marked delivered on {localDate(v.autoDeliverAt)}.</p>
             )}
             {v.status === "changes" && lastChange && (
-                <p className="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-[13px] text-gray-700 whitespace-pre-line break-words">
-                    <span className="font-semibold">Your note:</span> {lastChange.note}
+                <p className="mt-3 border-l-2 border-gray-200 pl-3 text-[13px] text-gray-600 whitespace-pre-line break-words">
+                    <span className="font-medium text-gray-900">Your note:</span> {lastChange.note}
                 </p>
             )}
 
@@ -137,7 +142,7 @@ function VideoCard({ v, onChanged, stacked = false }) {
                         rows={4}
                         autoFocus
                         placeholder="e.g. Trim the intro to 3 seconds, use the second hook, brighter captions"
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-[14px] text-gray-950 placeholder:text-gray-400 outline-none hover:border-gray-400 focus:border-[#1747A6] focus:ring-[3px] focus:ring-[#1747A6]/15 resize-y"
+                        className={`${inputCls} resize-y`}
                     />
                     <div className="flex flex-wrap justify-end gap-2">
                         <button type="button" onClick={() => setMode(null)} disabled={Boolean(busy)} className={secondaryCls}>
@@ -152,7 +157,7 @@ function VideoCard({ v, onChanged, stacked = false }) {
             )}
 
             {mode === "cancel" && (
-                <div className="mt-4 flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-4 flex flex-col gap-3 rounded-xl bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-[13.5px] text-gray-700">Cancel this video? Your editor hasn&apos;t started it yet.</p>
                     <div className="flex gap-2">
                         <button type="button" onClick={() => setMode(null)} disabled={Boolean(busy)} className={secondaryCls}>
@@ -181,16 +186,16 @@ function Group({ title, videos, onChanged, limit }) {
     const shown = limit && !all ? videos.slice(0, limit) : videos;
     return (
         <section aria-label={title}>
-            <h2 className="mb-2.5 text-[13px] font-semibold text-gray-700">
-                {title} <span className="font-normal text-gray-400">({videos.length})</span>
+            <h2 className={groupTitle}>
+                {title} <span className="text-gray-400 tabular-nums">{videos.length}</span>
             </h2>
-            <ul className="space-y-2.5">
+            <ul className={listCls}>
                 {shown.map((v) => (
                     <VideoCard key={v.id} v={v} onChanged={onChanged} />
                 ))}
             </ul>
             {shown.length < videos.length && (
-                <button type="button" onClick={() => setAll(true)} className="mt-2.5 text-[13px] font-semibold text-[#1747A6] hover:underline cursor-pointer">
+                <button type="button" onClick={() => setAll(true)} className={`mt-3 text-[13px] ${linkCls}`}>
                     Show all {videos.length}
                 </button>
             )}
@@ -200,12 +205,12 @@ function Group({ title, videos, onChanged, limit }) {
 
 // Delivered videos come from the history list, 10 at a time
 function DeliveredGroup({ history, onChanged }) {
-    if (history.loading) return <div className="h-28 rounded-xl border border-gray-200 bg-white animate-pulse" aria-hidden="true" />;
+    if (history.loading) return <div className="skeleton h-28 rounded-2xl border border-gray-200 bg-white" aria-hidden="true" />;
     if (history.error && !history.videos.length) {
         return (
             <p className="text-[13.5px] text-gray-600">
                 We couldn&apos;t load your delivered videos.{" "}
-                <button type="button" onClick={history.refresh} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
+                <button type="button" onClick={history.refresh} className={linkCls}>
                     Try again
                 </button>
             </p>
@@ -214,8 +219,8 @@ function DeliveredGroup({ history, onChanged }) {
     if (!history.videos.length) return null;
     return (
         <section aria-label="Delivered">
-            <h2 className="mb-2.5 text-[13px] font-semibold text-gray-700">Delivered</h2>
-            <ul className="space-y-2.5">
+            <h2 className={groupTitle}>Delivered</h2>
+            <ul className={listCls}>
                 {history.videos.map((v) => (
                     <VideoCard key={v.id} v={v} onChanged={onChanged} />
                 ))}
@@ -225,7 +230,7 @@ function DeliveredGroup({ history, onChanged }) {
                     type="button"
                     onClick={history.loadMore}
                     disabled={history.loadingMore}
-                    className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1747A6] hover:underline disabled:opacity-60 cursor-pointer"
+                    className={`mt-3 inline-flex items-center gap-1.5 text-[13px] disabled:opacity-60 ${linkCls}`}
                 >
                     {history.loadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                     {history.loadingMore ? "Loading…" : "Load older videos"}
@@ -248,18 +253,16 @@ function BoardCard({ v, onOpen }) {
         <button
             type="button"
             onClick={() => onOpen(v.id)}
-            className={`w-full text-left rounded-lg border bg-white p-3 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1747A6]/30 cursor-pointer ${
-                review ? "border-amber-300" : "border-gray-200 hover:border-gray-300"
-            }`}
+            className="w-full text-left rounded-xl border border-gray-200 bg-white p-3 transition-[border-color,background-color,transform] duration-150 hover:border-gray-300 hover:bg-gray-50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 cursor-pointer"
         >
-            <p className="text-[13.5px] font-semibold text-gray-950 line-clamp-2 break-words">{v.title}</p>
+            <p className="text-[13.5px] font-semibold tracking-tight text-gray-950 line-clamp-2 break-words">{v.title}</p>
             <p className="mt-0.5 text-[12px] text-gray-500 truncate">
                 {v.test ? "$15 test · " : ""}
                 {v.formatLabel}
                 {v.versions.length > 1 ? ` · Version ${v.versions.length}` : ""}
                 {v.refund ? ` · ${v.refund === "refunded" ? "Refunded" : "Refund requested"}` : ""}
             </p>
-            <p className={`mt-2 text-[12px] font-medium ${review ? "text-amber-700" : "text-gray-600"}`}>
+            <p className={`mt-2.5 text-[12px] tabular-nums ${review ? "font-medium text-gray-900" : "text-gray-500"}`}>
                 {review ? (v.test && !v.revisionsLeft ? "Open to approve" : "Open to approve or ask for changes") : v.status === "delivered" ? `Delivered ${localDate(v.deliveredAt)}` : `Due ${localDateTime(v.dueAt)}`}
             </p>
         </button>
@@ -269,30 +272,30 @@ function BoardCard({ v, onOpen }) {
 // The client's videos by stage. Delivered shows the history loaded so far, with "Load older" at the bottom.
 function Board({ videos, history, onOpen }) {
     return (
-        <div className="flex items-start gap-3 overflow-x-auto pb-3 snap-x [scrollbar-width:thin] xl:grid xl:grid-cols-5 xl:overflow-visible xl:pb-0">
+        <div className="flex items-start gap-3 overflow-x-auto pb-1 snap-x no-scrollbar xl:grid xl:grid-cols-5 xl:overflow-visible xl:pb-0">
             {BOARD_COLUMNS.map((s) => {
                 const list = s === "delivered" ? history.videos : videos.filter((v) => v.status === s).sort((a, b) => new Date(a.dueAt) - new Date(b.dueAt));
                 return (
-                    <section key={s} aria-label={STATUS_META[s].client} className="flex w-[78vw] max-w-[290px] sm:w-[250px] xl:w-auto xl:max-w-none min-w-0 shrink-0 snap-start flex-col rounded-xl border border-gray-200 bg-gray-50">
-                        <header className="flex items-center gap-2 px-3.5 h-11 border-b border-gray-200">
-                            <span aria-hidden="true" className={`size-2 rounded-full ${STATUS_META[s].dot}`} />
-                            <h2 className="text-[13.5px] font-semibold text-gray-950 truncate">{STATUS_META[s].client}</h2>
-                            {s !== "delivered" && <span className="ml-auto text-[12px] tabular-nums text-gray-500">{list.length}</span>}
+                    <section key={s} aria-label={STATUS_META[s].client} className="flex w-[78vw] max-w-[290px] sm:w-[250px] xl:w-auto xl:max-w-none min-w-0 shrink-0 snap-start flex-col rounded-2xl bg-gray-50">
+                        <header className="flex items-center gap-2 px-3.5 h-11">
+                            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: VIDEO_DOT[s] }} />
+                            <h2 className="text-[13px] font-medium text-gray-700 truncate">{STATUS_META[s].client}</h2>
+                            {s !== "delivered" && <span className="ml-auto text-[12px] tabular-nums text-gray-400">{list.length}</span>}
                         </header>
-                        <div className="space-y-2 p-2.5 max-h-[calc(100dvh-16rem)] min-h-[96px] overflow-y-auto">
+                        <div className="space-y-2 px-2 pb-2 max-h-[calc(100dvh-16rem)] min-h-[96px] overflow-y-auto no-scrollbar">
                             {s === "delivered" && history.loading ? (
-                                <div className="h-20 rounded-lg bg-gray-100 animate-pulse" aria-hidden="true" />
+                                <div className="skeleton h-20 rounded-xl bg-gray-100" aria-hidden="true" />
                             ) : list.length ? (
                                 list.map((v) => <BoardCard key={v.id} v={v} onOpen={onOpen} />)
                             ) : (
-                                <p className="px-1 py-6 text-center text-[12px] text-gray-400">Nothing here</p>
+                                <p className="rounded-xl border border-dashed border-gray-200 px-1 py-6 text-center text-[12px] text-gray-400">Nothing here</p>
                             )}
                             {s === "delivered" && history.hasMore && (
                                 <button
                                     type="button"
                                     onClick={history.loadMore}
                                     disabled={history.loadingMore}
-                                    className="w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-lg text-[13px] font-semibold text-[#1747A6] hover:bg-white disabled:opacity-60 cursor-pointer"
+                                    className="w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-lg text-[13px] font-medium text-gray-600 hover:bg-white hover:text-gray-950 transition-colors disabled:opacity-60 cursor-pointer"
                                 >
                                     {history.loadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                                     {history.loadingMore ? "Loading…" : "Load older"}
@@ -321,10 +324,11 @@ function VideoDialog({ v, onClose, onChanged }) {
 
     return (
         <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={v.title}>
-            <div className="motion-fade absolute inset-0 bg-gray-950/45" onClick={onClose} />
-            <div className="motion-pop relative w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-xl bg-[#F6F7F9] p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                <div className="flex justify-end pb-2">
-                    <button type="button" onClick={onClose} autoFocus className="p-1.5 rounded-md text-gray-400 hover:text-gray-900 hover:bg-gray-100 cursor-pointer" aria-label="Close">
+            <div className="motion-fade absolute inset-0 bg-black/60" onClick={onClose} />
+            <div className="motion-pop relative w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-gray-200 bg-white shadow-[0_24px_64px_-24px_rgba(0,0,0,0.8)] pb-[env(safe-area-inset-bottom)]">
+                <div className="flex items-center justify-between gap-3 border-b border-gray-200/70 px-5 h-12">
+                    <p className="text-[13px] font-medium text-gray-500">Video</p>
+                    <button type="button" onClick={onClose} autoFocus className="grid place-items-center size-8 -mr-1.5 rounded-lg text-gray-500 hover:text-gray-950 hover:bg-gray-100 transition-colors cursor-pointer" aria-label="Close">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
@@ -354,7 +358,6 @@ const Skeleton = () => (
 
 // "My videos": plan card, the videos by stage, files the team shared and the onboarding brief
 export default function VideosView() {
-    const pillGroup = usePillGroup();
     const videosRes = useVideos();
     const editsRes = useEditsData();
     const { mutate } = useSWRConfig();
@@ -370,7 +373,7 @@ export default function VideosView() {
     if ((videosRes.isLoading && !data) || (editsRes.isLoading && !edits)) return <Skeleton />;
     if ((videosRes.error && !data) || (editsRes.error && !edits)) {
         return (
-            <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
+            <div className="rounded-2xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
                 We couldn&apos;t load your videos.{" "}
                 <button
                     type="button"
@@ -378,7 +381,7 @@ export default function VideosView() {
                         videosRes.mutate();
                         editsRes.mutate();
                     }}
-                    className="font-semibold text-[#1747A6] hover:underline cursor-pointer"
+                    className={linkCls}
                 >
                     Try again
                 </button>
@@ -391,11 +394,11 @@ export default function VideosView() {
     if (gated) {
         return (
             <div className="space-y-4">
-                <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5">
-                    <Lock className="w-4 h-4 mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
+                <div className="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4">
+                    <Lock className="w-4 h-4 mt-0.5 shrink-0 text-gray-500" strokeWidth={1.75} aria-hidden="true" />
                     <div>
-                        <p className="text-[14px] font-semibold text-amber-900">Your videos unlock after onboarding</p>
-                        <p className="mt-0.5 text-[13px] text-amber-900/80">Answer a few questions so your editor knows your style. It takes about two minutes, and you only do it once.</p>
+                        <p className="text-[14px] font-semibold text-gray-950">Your videos unlock after onboarding</p>
+                        <p className="mt-0.5 text-[13px] text-gray-500">Answer a few questions so your editor knows your style. It takes about two minutes, and you only do it once.</p>
                     </div>
                 </div>
                 <Panel title="Onboarding" description="Tell us what you need and where your footage is.">
@@ -422,22 +425,9 @@ export default function VideosView() {
 
             {videos.length || history.videos.length || history.loading ? (
                 <>
-                    <div className="flex justify-end">
-                        <div className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5" role="group" aria-label="View">
-                            {VIEWS.map(([id, label, Icon]) => (
-                                <button
-                                    key={id}
-                                    type="button"
-                                    aria-pressed={view === id}
-                                    onClick={() => setView(id)}
-                                    className={`relative isolate inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-semibold cursor-pointer transition-colors duration-200 ${view === id ? "text-gray-950" : "text-gray-500 hover:text-gray-900"}`}
-                                >
-                                    {view === id && <ActivePill layoutId={pillGroup} className="absolute inset-0 -z-10 rounded-md bg-gray-100" />}
-                                    <Icon className="w-4 h-4" aria-hidden="true" />
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
+                    <div className="flex items-center justify-between gap-3">
+                        <h2 className="text-[15px] font-semibold tracking-tight text-gray-950">Videos</h2>
+                        <Segmented role="group" label="View" value={view} onChange={setView} options={VIEWS.map(([id, label, icon]) => ({ id, label, icon }))} />
                     </div>
                     {view === "board" ? (
                         <Board videos={videos} history={history} onOpen={setOpenId} />
@@ -450,8 +440,11 @@ export default function VideosView() {
                     )}
                     {cancelled.length > 0 && (
                         <details className="group">
-                            <summary className="cursor-pointer text-[13px] font-semibold text-gray-500 hover:text-gray-800">Cancelled ({cancelled.length})</summary>
-                            <ul className="mt-2.5 space-y-2.5">
+                            <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium text-gray-500 hover:text-gray-900 transition-colors [&::-webkit-details-marker]:hidden">
+                                <ChevronDown className="w-3.5 h-3.5 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+                                Cancelled <span className="tabular-nums text-gray-400">{cancelled.length}</span>
+                            </summary>
+                            <ul className={`mt-2.5 ${listCls}`}>
                                 {cancelled.map((v) => (
                                     <VideoCard key={v.id} v={v} onChanged={refresh} />
                                 ))}

@@ -3,16 +3,17 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText, Users, CalendarClock, ChevronRight, UserRound, Clapperboard, UserCog } from "lucide-react";
+import { LayoutDashboard, FileText, Video, PartyPopper, Globe, Lock, Menu, X, ReceiptText, Users, CalendarClock, ChevronRight, UserRound, Clapperboard, UserCog, LifeBuoy } from "lucide-react";
 import { useDarkBody } from "@/components/theme/useDarkBody";
 import AdminLogin from "./AdminLogin";
 import { SWRConfig } from "swr";
 import { Skeleton, lockPageScroll, fetcher } from "./ui";
-import { usePaymentRequests, useRenewals } from "./hooks";
+import { usePaymentRequests, useRenewals, useTickets } from "./hooks";
 import { AnimatePresence, MotionProvider, backdropFade, drawerSlide, motion } from "@/components/ui/motion";
 
 const REQUESTS_HREF = "/admin/payment-requests";
 const RENEWALS_HREF = "/admin/renewals";
+const TICKETS_HREF = "/admin/tickets";
 
 // Two groups, separated by a divider in the sidebar
 const NAV_GROUPS = [
@@ -23,6 +24,7 @@ const NAV_GROUPS = [
         { label: "Clients", href: "/admin/users", icon: Users },
         { label: "Editors", href: "/admin/editors", icon: UserCog },
         { label: "Renewals", href: RENEWALS_HREF, icon: CalendarClock },
+        { label: "Tickets", href: TICKETS_HREF, icon: LifeBuoy },
     ],
     [
         { label: "Blogs", href: "/admin", icon: FileText },
@@ -117,6 +119,12 @@ const RenewalsBadge = ({ rail }) => {
     return <CountBadge count={data?.renewals?.length || 0} tone="bg-amber-500" srText="need attention" rail={rail} />;
 };
 
+// Tickets with a customer message the team hasn't opened yet
+const TicketsBadge = ({ rail }) => {
+    const { data } = useTickets();
+    return <CountBadge count={data?.unreadCount || 0} tone="bg-stone-900" srText="unread" rail={rail} />;
+};
+
 const itemBase =
     "relative flex items-center gap-3 h-11 md:h-10 px-3 rounded-lg text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20";
 const railItem = "md:justify-center md:px-0 lg:justify-start lg:px-3";
@@ -148,6 +156,7 @@ const NavLinks = ({ pathname, onNavigate, rail = false, groups = NAV_GROUPS, ari
                                 <span className={rail ? "hidden lg:inline truncate" : "truncate"}>{label}</span>
                                 {href === REQUESTS_HREF && <UnreadBadge rail={rail} />}
                                 {href === RENEWALS_HREF && <RenewalsBadge rail={rail} />}
+                                {href === TICKETS_HREF && <TicketsBadge rail={rail} />}
                             </Link>
                         );
                     })}

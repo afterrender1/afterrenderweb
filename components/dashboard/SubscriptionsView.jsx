@@ -31,7 +31,7 @@ const progressOf = (sub, state, now) => {
 
 const timeOf = (value) => formatDayTime(value).split(", ").slice(-1)[0];
 
-const cardCls = "rounded-xl bg-white border border-gray-200";
+const cardCls = "rounded-2xl bg-white border border-gray-200";
 
 function SubscriptionCard({ sub, catalog, now }) {
     const state = subscriptionState(sub, now);
@@ -136,7 +136,7 @@ export default function SubscriptionsView({ prices = null, offer = null }) {
     if (isLoading && !data) return <SubscriptionsSkeleton />;
     if (error && !data) {
         return (
-            <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
+            <div className="rounded-2xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
                 We couldn&apos;t load your subscriptions.{" "}
                 <button type="button" onClick={() => mutate()} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
                     Try again

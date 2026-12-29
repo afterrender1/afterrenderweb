@@ -1,6 +1,7 @@
 import { requireSession } from "@/app/lib/session";
 import { PageTitle } from "@/components/dashboard/ui";
 import VideosView from "@/components/dashboard/VideosView";
+import { RequestVideoCta } from "@/components/dashboard/videoUi";
 import { TestEditCard } from "@/components/dashboard/TestEdit";
 import { getActiveEvent } from "@/app/lib/heroEvents";
 
@@ -12,7 +13,9 @@ export default async function EditsPage() {
     const [, event] = await Promise.all([requireSession(), getActiveEvent()]);
     return (
         <>
-            <PageTitle title="My videos" description="Every video you've requested, its status and the finished links. Times are in your local time zone." />
+            <PageTitle title="My videos" description="Your requests, where each one stands, and the finished links. Local time.">
+                <RequestVideoCta />
+            </PageTitle>
             <TestEditCard prices={event?.prices || null} offer={event?.offer || null} />
             <VideosView />
         </>

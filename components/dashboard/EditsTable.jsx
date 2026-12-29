@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { formatDayTime } from "@/app/lib/subscriptions";
-import { ActivePill, usePillGroup } from "@/components/ui/motion";
+import Segmented from "./Segmented";
 
 const TABS = [
     { id: "all", label: "All edits", match: () => true },
@@ -23,7 +23,7 @@ const OpenLink = ({ href }) =>
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[12.5px] font-bold text-[#0A2540] hover:brightness-105 whitespace-nowrap"
+            className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-gray-200 bg-white text-[12.5px] font-medium text-gray-900 hover:bg-gray-50 hover:border-gray-300 transition-[background-color,border-color,transform] duration-200 active:scale-[0.98] whitespace-nowrap"
         >
             Open
             <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -32,12 +32,11 @@ const OpenLink = ({ href }) =>
         <span className="text-gray-400">—</span>
     );
 
-const pageBtn = "grid place-items-center size-8 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:pointer-events-none cursor-pointer";
+const pageBtn = "grid place-items-center size-8 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-950 transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer";
 
 // What the team shared: tabs with counts, search, date range, sort and pagination.
 // Table on larger screens, cards on phones. Times are US Eastern.
 export default function EditsTable({ items }) {
-    const pillGroup = usePillGroup();
     const [now] = useState(() => Date.now());
     const [tab, setTab] = useState("all");
     const [range, setRange] = useState("all");
@@ -72,37 +71,17 @@ export default function EditsTable({ items }) {
     const SortIcon = newestFirst ? ArrowDown : ArrowUp;
 
     return (
-        <div className="rounded-xl bg-white border border-gray-200 overflow-hidden">
-            <div className="flex items-center justify-between gap-3 px-4 sm:px-5 h-[52px] border-b border-gray-100 bg-gray-50/40">
-                <h2 className="text-[15px] font-semibold text-gray-950">Shared files</h2>
-                <span className="text-[12.5px] text-gray-500">
+        <div className="rounded-2xl bg-white border border-gray-200 overflow-hidden">
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-5 h-[52px] border-b border-gray-200/70">
+                <h2 className="text-[15px] font-semibold tracking-tight text-gray-950">Shared files</h2>
+                <span className="text-[12.5px] text-gray-500 tabular-nums">
                     {rows.length} of {items.length}
                 </span>
             </div>
 
             {/* Tabs */}
-            <div role="tablist" aria-label="Filter edits" className="flex gap-1 overflow-x-auto md:overflow-visible px-3 pt-1 border-b border-gray-200 no-scrollbar">
-                {TABS.map((t) => {
-                    const active = tab === t.id;
-                    return (
-                        <button
-                            key={t.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => apply(setTab)(t.id)}
-                            className={`relative shrink-0 inline-flex items-center gap-2 px-3 py-2.5 text-[13.5px] transition-colors duration-200 cursor-pointer ${
-                                active ? "text-gray-950 font-semibold" : "text-gray-500 hover:text-gray-900"
-                            }`}
-                        >
-                            {active && <ActivePill layoutId={pillGroup} className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[#48A2FF]" />}
-                            {t.label}
-                            <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] leading-5 text-center tabular-nums ${active ? "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] font-bold" : "bg-gray-100 text-gray-600"}`}>
-                                {counts[t.id]}
-                            </span>
-                        </button>
-                    );
-                })}
+            <div className="px-3 pt-3 sm:px-4 sm:pt-4">
+                <Segmented label="Filter edits" value={tab} onChange={apply(setTab)} options={TABS.map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }))} />
             </div>
 
             {/* Search, date range, sort */}
@@ -115,7 +94,7 @@ export default function EditsTable({ items }) {
                         onChange={(e) => apply(setQuery)(e.target.value)}
                         placeholder="Search title or notes"
                         aria-label="Search edits"
-                        className="w-full h-10 rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-9 text-base sm:text-[14px] outline-none transition-colors placeholder:text-gray-400 hover:border-gray-300 focus:border-[#48A2FF] focus:bg-white focus:ring-[3px] focus:ring-[#48A2FF]/25"
+                        className="w-full h-10 rounded-lg border border-gray-200 bg-white pl-9 pr-9 text-base sm:text-[14px] text-gray-950 outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-gray-400 hover:border-gray-300 focus:border-gray-400 focus:ring-[3px] focus:ring-white/[0.06]"
                     />
                     {query && (
                         <button type="button" onClick={() => apply(setQuery)("")} className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded text-gray-400 hover:text-gray-700 cursor-pointer" aria-label="Clear search">
@@ -131,7 +110,7 @@ export default function EditsTable({ items }) {
                         id="edits-range"
                         value={range}
                         onChange={(e) => apply(setRange)(e.target.value)}
-                        className="h-10 flex-1 sm:flex-none rounded-lg border border-gray-200 bg-white px-3 text-[13.5px] text-gray-900 outline-none focus:border-[#48A2FF] cursor-pointer"
+                        className="h-10 flex-1 sm:flex-none rounded-lg border border-gray-200 bg-white px-3 text-[13.5px] text-gray-900 outline-none hover:border-gray-300 focus:border-gray-400 cursor-pointer"
                     >
                         {RANGES.map((r) => (
                             <option key={r.id} value={r.id}>
@@ -142,7 +121,7 @@ export default function EditsTable({ items }) {
                     <button
                         type="button"
                         onClick={() => apply(setNewestFirst)(!newestFirst)}
-                        className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border border-gray-200 bg-white text-[13.5px] font-medium text-gray-800 hover:bg-gray-50 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border border-gray-200 bg-white text-[13.5px] font-medium text-gray-800 hover:bg-gray-50 hover:border-gray-300 transition-[background-color,border-color,transform] duration-200 active:scale-[0.98] cursor-pointer"
                     >
                         <SortIcon className="w-3.5 h-3.5" aria-hidden="true" />
                         {newestFirst ? "Newest" : "Oldest"}
@@ -151,11 +130,11 @@ export default function EditsTable({ items }) {
             </div>
 
             {visible.length === 0 ? (
-                <p className="px-4 py-14 text-center text-[14px] text-gray-500 border-t border-gray-100">No edits match this filter.</p>
+                <p className="px-4 py-14 text-center text-[14px] text-gray-500 border-t border-gray-200/70">No edits match this filter.</p>
             ) : (
                 <>
                     <table className="hidden md:table w-full text-[13.5px]">
-                        <thead className="text-left text-[12.5px] text-gray-500 border-y border-gray-200 bg-gray-50/60">
+                        <thead className="text-left text-[12px] text-gray-500 border-y border-gray-200/70">
                             <tr>
                                 <th className="px-5 py-3 font-medium w-56">Shared on</th>
                                 <th className="px-4 py-3 font-medium">Title</th>
@@ -163,11 +142,11 @@ export default function EditsTable({ items }) {
                                 <th className="px-5 py-3 font-medium text-right w-28">Link</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100">
+                        <tbody className="divide-y divide-gray-200/70">
                             {visible.map((item) => (
-                                <tr key={item._id} className="align-top hover:bg-gray-50/60 transition-colors">
-                                    <td className="px-5 py-3.5 text-gray-600 whitespace-nowrap">{formatDayTime(item.createdAt)}</td>
-                                    <td className="px-4 py-3.5 font-semibold text-gray-950 break-words">{item.title}</td>
+                                <tr key={item._id} className="align-top hover:bg-gray-50/80 transition-colors">
+                                    <td className="px-5 py-3.5 text-gray-500 whitespace-nowrap tabular-nums">{formatDayTime(item.createdAt)}</td>
+                                    <td className="px-4 py-3.5 font-medium text-gray-950 break-words">{item.title}</td>
                                     <td className="px-4 py-3.5 text-gray-700 whitespace-pre-line break-words">{item.note || <span className="text-gray-400">—</span>}</td>
                                     <td className="px-5 py-3.5 text-right">
                                         <OpenLink href={item.link} />
@@ -177,7 +156,7 @@ export default function EditsTable({ items }) {
                         </tbody>
                     </table>
 
-                    <ul className="md:hidden divide-y divide-gray-100 border-t border-gray-200">
+                    <ul className="md:hidden divide-y divide-gray-200/70 border-t border-gray-200/70">
                         {visible.map((item) => (
                             <li key={item._id} className="p-4">
                                 <div className="flex items-start justify-between gap-3">
@@ -193,7 +172,7 @@ export default function EditsTable({ items }) {
             )}
 
             {pages > 1 && (
-                <nav aria-label="Pagination" className="flex items-center justify-between gap-3 px-4 py-3 border-t border-gray-200 text-[13px] text-gray-500">
+                <nav aria-label="Pagination" className="flex items-center justify-between gap-3 px-4 py-3 border-t border-gray-200/70 text-[13px] text-gray-500 tabular-nums">
                     <span>
                         Page {current} of {pages}
                     </span>

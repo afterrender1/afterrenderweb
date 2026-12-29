@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Download
 import { formatUsd, requestBillingText } from "@/app/lib/checkout";
 import { formatDayTime } from "@/app/lib/subscriptions";
 import { InvoiceStatus } from "./billingUi";
-import { ActivePill, usePillGroup } from "@/components/ui/motion";
+import Segmented from "./Segmented";
 
 const TABS = [
     { id: "all", label: "All invoices", match: () => true },
@@ -47,7 +47,7 @@ const Actions = ({ r }) => (
                 href={r.paymentLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[12.5px] font-bold text-[#0A2540] hover:brightness-105"
+                className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-[#1747A6] text-white text-[12.5px] font-semibold hover:bg-[#123C8F] transition-[background-color,transform] duration-200 active:scale-[0.98] whitespace-nowrap"
             >
                 Pay invoice
                 <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -75,12 +75,11 @@ const Actions = ({ r }) => (
     </div>
 );
 
-const pageBtn = "grid place-items-center size-8 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:pointer-events-none cursor-pointer";
+const pageBtn = "grid place-items-center size-8 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-950 transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer";
 
 // Invoices list: status tabs with counts, search, sortable columns, page size and pagination.
 // Table on larger screens, cards on phones. Times are US Eastern.
 export default function InvoiceTable({ invoices }) {
-    const pillGroup = usePillGroup();
     const [tab, setTab] = useState("all");
     const [query, setQuery] = useState("");
     const [sort, setSort] = useState({ key: "date", dir: "desc" });
@@ -131,34 +130,11 @@ export default function InvoiceTable({ invoices }) {
     }, [pages, current]);
 
     return (
-        <div className="rounded-xl bg-white border border-gray-200 overflow-hidden">
-            {/* Tabs */}
-            <div role="tablist" aria-label="Filter invoices" className="flex gap-1 overflow-x-auto md:overflow-visible px-3 pt-2 border-b border-gray-200 no-scrollbar">
-                {TABS.map((t) => {
-                    const active = tab === t.id;
-                    return (
-                        <button
-                            key={t.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => changeTab(t.id)}
-                            className={`relative shrink-0 inline-flex items-center gap-2 px-3 py-2.5 text-[13.5px] transition-colors duration-200 cursor-pointer ${
-                                active ? "text-gray-950 font-semibold" : "text-gray-500 hover:text-gray-900"
-                            }`}
-                        >
-                            {active && <ActivePill layoutId={pillGroup} className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[#48A2FF]" />}
-                            {t.label}
-                            <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] leading-5 text-center tabular-nums ${active ? "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] font-bold" : "bg-gray-100 text-gray-600"}`}>
-                                {counts[t.id]}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-
-            {/* Search + page size */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4">
+        <div className="rounded-2xl bg-white border border-gray-200 overflow-hidden">
+            {/* Tabs, search, page size */}
+            <div className="flex flex-col gap-3 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+                <Segmented label="Filter invoices" value={tab} onChange={changeTab} options={TABS.map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }))} className="self-start" />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:justify-end">
                 <div className="relative sm:w-72">
                     <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
                     <input
@@ -167,7 +143,7 @@ export default function InvoiceTable({ invoices }) {
                         onChange={(e) => changeQuery(e.target.value)}
                         placeholder="Search invoice"
                         aria-label="Search invoices"
-                        className="w-full h-10 rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-9 text-base sm:text-[14px] outline-none transition-colors placeholder:text-gray-400 hover:border-gray-300 focus:border-[#48A2FF] focus:bg-white focus:ring-[3px] focus:ring-[#48A2FF]/25"
+                        className="w-full h-10 rounded-lg border border-gray-200 bg-white pl-9 pr-9 text-base sm:text-[14px] text-gray-950 outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-gray-400 hover:border-gray-300 focus:border-gray-400 focus:ring-[3px] focus:ring-white/[0.06]"
                     />
                     {query && (
                         <button type="button" onClick={() => changeQuery("")} className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded text-gray-400 hover:text-gray-700 cursor-pointer" aria-label="Clear search">
@@ -181,7 +157,7 @@ export default function InvoiceTable({ invoices }) {
                         id="inv-size"
                         value={pageSize}
                         onChange={(e) => changeSize(Number(e.target.value))}
-                        className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-[13px] text-gray-900 outline-none focus:border-[#48A2FF] cursor-pointer"
+                        className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-[13px] text-gray-900 tabular-nums outline-none focus:border-gray-400 cursor-pointer"
                     >
                         {PAGE_SIZES.map((n) => (
                             <option key={n} value={n}>
@@ -189,19 +165,20 @@ export default function InvoiceTable({ invoices }) {
                             </option>
                         ))}
                     </select>
-                    <span>
+                    <span className="tabular-nums">
                         of {rows.length} result{rows.length === 1 ? "" : "s"}
                     </span>
                 </div>
             </div>
+            </div>
 
             {visible.length === 0 ? (
-                <p className="px-4 py-14 text-center text-[14px] text-gray-500 border-t border-gray-100">No invoices match this filter.</p>
+                <p className="px-4 py-14 text-center text-[14px] text-gray-500 border-t border-gray-200/70">No invoices match this filter.</p>
             ) : (
                 <>
                     {/* Desktop table */}
                     <table className="hidden md:table w-full text-[13.5px]">
-                        <thead className="text-left text-[12.5px] text-gray-500 border-y border-gray-200 bg-gray-50/60">
+                        <thead className="text-left text-[12px] text-gray-500 border-y border-gray-200/70">
                             <tr>
                                 <SortHead id="invoice" sort={sort} onSort={onSort}>
                                     Invoice
@@ -220,17 +197,17 @@ export default function InvoiceTable({ invoices }) {
                                 <th className="px-4 py-3 font-medium text-right">Action</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100">
+                        <tbody className="divide-y divide-gray-200/70">
                             {visible.map((r) => (
-                                <tr key={r._id} className="hover:bg-gray-50/60 transition-colors">
-                                    <td className="px-4 py-3.5 font-semibold text-gray-950 whitespace-nowrap">{r.invoiceNumber || "—"}</td>
+                                <tr key={r._id} className="hover:bg-gray-50/80 transition-colors">
+                                    <td className="px-4 py-3.5 font-medium text-gray-950 whitespace-nowrap tabular-nums">{r.invoiceNumber || "—"}</td>
                                     <td className="px-4 py-3.5">
                                         <p className="text-gray-900">{describe(r)}</p>
                                         <p className="text-[12.5px] text-gray-500">{requestBillingText(r)}</p>
                                     </td>
                                     <td className="px-4 py-3.5 font-semibold text-gray-950 tabular-nums whitespace-nowrap">{formatUsd(r.total)}</td>
-                                    <td className="px-4 py-3.5 text-gray-600 whitespace-nowrap">{formatDayTime(r.createdAt)}</td>
-                                    <td className="px-4 py-3.5 text-gray-600 whitespace-nowrap">{r.paidAt ? formatDayTime(r.paidAt) : "—"}</td>
+                                    <td className="px-4 py-3.5 text-gray-500 whitespace-nowrap tabular-nums">{formatDayTime(r.createdAt)}</td>
+                                    <td className="px-4 py-3.5 text-gray-500 whitespace-nowrap tabular-nums">{r.paidAt ? formatDayTime(r.paidAt) : "—"}</td>
                                     <td className="px-4 py-3.5">
                                         <InvoiceStatus status={r.status} />
                                     </td>
@@ -243,13 +220,13 @@ export default function InvoiceTable({ invoices }) {
                     </table>
 
                     {/* Phones */}
-                    <ul className="md:hidden divide-y divide-gray-100 border-t border-gray-200">
+                    <ul className="md:hidden divide-y divide-gray-200/70 border-t border-gray-200/70">
                         {visible.map((r) => (
                             <li key={r._id} className="p-4">
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
-                                        <p className="font-semibold text-gray-950">{r.invoiceNumber || "—"}</p>
-                                        <p className="text-[12.5px] text-gray-500">{formatDayTime(r.createdAt)}</p>
+                                        <p className="font-medium text-gray-950 tabular-nums">{r.invoiceNumber || "—"}</p>
+                                        <p className="text-[12.5px] text-gray-500 tabular-nums">{formatDayTime(r.createdAt)}</p>
                                     </div>
                                     <InvoiceStatus status={r.status} />
                                 </div>
@@ -259,7 +236,7 @@ export default function InvoiceTable({ invoices }) {
                                     {r.paidAt && ` · paid ${formatDayTime(r.paidAt)}`}
                                 </p>
                                 <div className="mt-3 flex items-center justify-between gap-3">
-                                    <span className="text-[16px] font-bold text-gray-950 tabular-nums">{formatUsd(r.total)}</span>
+                                    <span className="text-[16px] font-semibold text-gray-950 tabular-nums">{formatUsd(r.total)}</span>
                                     <Actions r={r} />
                                 </div>
                             </li>
@@ -270,7 +247,7 @@ export default function InvoiceTable({ invoices }) {
 
             {/* Pagination */}
             {pages > 1 && (
-                <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-200 text-[13px] text-gray-500">
+                <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-200/70 text-[13px] text-gray-500 tabular-nums">
                     <span>
                         {from}–{Math.min(current * pageSize, rows.length)} of {rows.length}
                     </span>
@@ -289,7 +266,7 @@ export default function InvoiceTable({ invoices }) {
                                     type="button"
                                     onClick={() => setPage(n)}
                                     aria-current={n === current ? "page" : undefined}
-                                    className={`min-w-8 h-8 px-2 rounded-lg text-[13px] font-medium cursor-pointer ${n === current ? "bg-gradient-to-r from-[#48A2FF] to-[#C9E4FF] text-[#0A2540] font-bold" : "text-gray-700 hover:bg-gray-100"}`}
+                                    className={`min-w-8 h-8 px-2 rounded-lg text-[13px] font-medium cursor-pointer ${n === current ? "bg-gray-200 text-gray-950" : "text-gray-600 hover:bg-gray-100"}`}
                                 >
                                     {n}
                                 </button>

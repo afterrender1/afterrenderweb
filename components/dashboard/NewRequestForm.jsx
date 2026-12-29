@@ -89,7 +89,7 @@ function RequestForm({ access }) {
                         return (
                             <label
                                 key={f.id}
-                                className={`relative flex items-start gap-3 rounded-lg border p-3 transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-[#1747A6]/25 ${
+                                className={`relative flex items-start gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-[#1747A6]/25 ${
                                     ok ? "cursor-pointer" : "cursor-not-allowed opacity-55"
                                 } ${checked ? "border-[#1747A6] bg-blue-50" : "border-gray-200 bg-white hover:border-gray-300"}`}
                             >
@@ -119,7 +119,7 @@ function RequestForm({ access }) {
                     How many videos?
                 </p>
                 <div className="flex items-center gap-3">
-                    <div role="group" aria-labelledby="count-label" className="inline-flex items-center rounded-lg border border-gray-300 bg-white">
+                    <div role="group" aria-labelledby="count-label" className="inline-flex items-center rounded-lg border border-gray-200 bg-white">
                         <button type="button" onClick={() => setCount(form.count - 1)} disabled={loading || form.count <= 1} className="grid place-items-center size-10 text-gray-700 disabled:opacity-40 cursor-pointer" aria-label="One less">
                             <Minus className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -151,14 +151,14 @@ function RequestForm({ access }) {
                     rows={5}
                     disabled={loading}
                     placeholder="Hook, captions, music, length, call to action…"
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-[14px] text-gray-950 placeholder:text-gray-400 outline-none hover:border-gray-400 focus:border-[#1747A6] focus:ring-[3px] focus:ring-[#1747A6]/15 resize-y"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base sm:text-[14px] text-gray-950 placeholder:text-gray-400 outline-none transition-[border-color,box-shadow] duration-150 hover:border-gray-300 focus:border-gray-400 focus:ring-[3px] focus:ring-white/[0.06] resize-y"
                 />
             </Field>
 
             {error && <Notice>{error}</Notice>}
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <Link href="/dashboard/edits" className="inline-flex items-center justify-center h-10 px-4 rounded-lg border border-gray-200 bg-white text-[14px] font-semibold text-gray-900 hover:bg-gray-50">
+                <Link href="/dashboard/edits" className="inline-flex items-center justify-center h-10 px-4 rounded-lg border border-gray-200 bg-white text-[14px] font-medium text-gray-900 hover:bg-gray-50 hover:border-gray-300 transition-[background-color,border-color,transform] duration-200 active:scale-[0.98]">
                     Cancel
                 </Link>
                 <SubmitButton loading={loading} loadingText="Sending…" className="sm:w-auto w-full">
@@ -177,7 +177,7 @@ export default function NewRequestForm() {
     if (isLoading && !data) return <NewRequestSkeleton />;
     if (error && !data) {
         return (
-            <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
+            <div className="rounded-2xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
                 We couldn&apos;t load your plan.{" "}
                 <button type="button" onClick={() => mutate()} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
                     Try again
@@ -195,12 +195,12 @@ export default function NewRequestForm() {
 
     if (!data.onboarded) {
         return (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-gray-200 bg-white px-5 py-4">
                 <div className="flex items-start gap-3">
-                    <Lock className="w-4 h-4 mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
+                    <Lock className="w-4 h-4 mt-0.5 shrink-0 text-gray-500" strokeWidth={1.75} aria-hidden="true" />
                     <div>
-                        <p className="text-[14px] font-semibold text-amber-900">Finish onboarding first</p>
-                        <p className="mt-0.5 text-[13px] text-amber-900/80">A few quick questions so your editor knows your style. You only do it once.</p>
+                        <p className="text-[14px] font-semibold text-gray-950">Finish onboarding first</p>
+                        <p className="mt-0.5 text-[13px] text-gray-500">A few quick questions so your editor knows your style. You only do it once.</p>
                     </div>
                 </div>
                 <Link href="/dashboard/edits" className="inline-flex items-center justify-center h-9 px-3.5 rounded-lg bg-[#1747A6] text-white text-[13px] font-semibold hover:bg-[#123C8F] shrink-0">
@@ -217,7 +217,7 @@ export default function NewRequestForm() {
             </Panel>
             <aside className="space-y-3 lg:sticky lg:top-6">
                 <PlanAccessCard access={data.access} deliveredThisMonth={data.deliveredThisMonth} editorName={data.editorName} hideAction />
-                <div className="rounded-xl border border-gray-200 bg-white p-4 text-[13px] leading-relaxed text-gray-600">
+                <div className="rounded-2xl border border-gray-200 bg-white p-5 text-[13px] leading-relaxed text-gray-600">
                     <p className="font-semibold text-gray-900">How it works</p>
                     <ol className="mt-2 list-decimal space-y-1 pl-4">
                         <li>Your editor gets the request right away.</li>

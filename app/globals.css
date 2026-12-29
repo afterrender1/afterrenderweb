@@ -663,6 +663,18 @@ html {
   /* Blue tints (info panels, active steps, status chips) become quiet white tints */
   --color-blue-50: rgb(255 255 255 / 0.06);  --color-blue-100: rgb(255 255 255 / 0.09);  --color-blue-200: rgb(255 255 255 / 0.14);  --color-blue-300: rgb(255 255 255 / 0.2);
   --color-blue-700: #d4d4d4;  --color-blue-800: #e5e5e5;  --color-blue-900: #f2f2f2;
+  /* Status tints stay monochrome: amber, orange, yellow, green and emerald chips become quiet neutral surfaces and
+     text, and their solid dots a muted amber or sage. Red (errors, overdue) keeps its color. */
+  --color-amber-50: rgb(255 255 255 / 0.04);  --color-amber-100: rgb(255 255 255 / 0.06);  --color-amber-200: rgb(255 255 255 / 0.12);  --color-amber-300: rgb(255 255 255 / 0.18);
+  --color-amber-400: #c08a3e;  --color-amber-500: #c08a3e;  --color-amber-600: #a3a3a3;  --color-amber-700: #c4c4c4;  --color-amber-800: #d4d4d4;  --color-amber-900: #e5e5e5;
+  --color-orange-50: rgb(255 255 255 / 0.04);  --color-orange-100: rgb(255 255 255 / 0.06);  --color-orange-200: rgb(255 255 255 / 0.12);  --color-orange-300: rgb(255 255 255 / 0.18);
+  --color-orange-400: #c08a3e;  --color-orange-500: #c08a3e;  --color-orange-600: #a3a3a3;  --color-orange-700: #c4c4c4;  --color-orange-800: #d4d4d4;  --color-orange-900: #e5e5e5;
+  --color-yellow-50: rgb(255 255 255 / 0.04);  --color-yellow-100: rgb(255 255 255 / 0.06);  --color-yellow-200: rgb(255 255 255 / 0.12);  --color-yellow-300: rgb(255 255 255 / 0.18);
+  --color-yellow-400: #c08a3e;  --color-yellow-500: #c08a3e;  --color-yellow-600: #a3a3a3;  --color-yellow-700: #c4c4c4;  --color-yellow-800: #d4d4d4;  --color-yellow-900: #e5e5e5;
+  --color-emerald-50: rgb(255 255 255 / 0.04);  --color-emerald-100: rgb(255 255 255 / 0.06);  --color-emerald-200: rgb(255 255 255 / 0.12);  --color-emerald-300: rgb(255 255 255 / 0.18);
+  --color-emerald-400: #4f9d69;  --color-emerald-500: #4f9d69;  --color-emerald-600: #a3a3a3;  --color-emerald-700: #c4c4c4;  --color-emerald-800: #d4d4d4;  --color-emerald-900: #e5e5e5;
+  --color-green-50: rgb(255 255 255 / 0.04);  --color-green-100: rgb(255 255 255 / 0.06);  --color-green-200: rgb(255 255 255 / 0.12);  --color-green-300: rgb(255 255 255 / 0.18);
+  --color-green-400: #4f9d69;  --color-green-500: #4f9d69;  --color-green-600: #a3a3a3;  --color-green-700: #c4c4c4;  --color-green-800: #d4d4d4;  --color-green-900: #e5e5e5;
 }
 @layer utilities {
   :where(.theme-plain) .bg-white\/90 { background-color: rgb(18 18 18 / 0.9); }

@@ -22,21 +22,21 @@ export default async function SidebarUser() {
         <Link
             href="/dashboard/profile"
             aria-label={`Open your profile (${user.name || user.email})`}
-            className="flex items-center gap-3 px-2 py-1.5 rounded-xl cursor-pointer transition-colors duration-200 ease-out hover:bg-white/[0.06] active:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            className="group flex items-center gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer transition-colors duration-200 ease-out hover:bg-white/[0.06] active:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
         >
             {photo ? (
-                <Image src={photo} alt="" width={36} height={36} className="w-9 h-9 shrink-0 rounded-full object-cover ring-1 ring-white/15" />
+                <Image src={photo} alt="" width={36} height={36} className="size-9 shrink-0 rounded-full object-cover ring-1 ring-white/[0.12]" />
             ) : (
-                <span className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-white/15 text-[13px] font-semibold text-white ring-1 ring-inset ring-white/10">
+                <span className="grid place-items-center size-9 shrink-0 rounded-full bg-white/[0.1] text-[12.5px] font-semibold tracking-wide text-white ring-1 ring-inset ring-white/[0.08]">
                     {initialsOf(user.name, user.email)}
                 </span>
             )}
-            <div className="min-w-0">
-                <p className="flex items-center gap-1.5 min-w-0 text-[13.5px] font-semibold text-white">
+            <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1.5 min-w-0 text-[13.5px] font-medium leading-5 text-white">
                     <span className="truncate">{user.name || "Your account"}</span>
-                    <MyPlanBadge size={14} />
+                    <MyPlanBadge size={14} className="shrink-0" />
                 </p>
-                <p className="truncate text-[12px] text-white/55" title={user.email}>
+                <p className="truncate text-[12px] leading-4 text-white/45" title={user.email}>
                     {user.email}
                 </p>
             </div>
@@ -46,8 +46,8 @@ export default async function SidebarUser() {
 
 export function SidebarUserSkeleton() {
     return (
-        <div className="flex items-center gap-3 px-2 py-1.5" aria-hidden="true">
-            <span className="w-9 h-9 rounded-full bg-white/15 animate-pulse" />
+        <div className="flex items-center gap-2.5 px-2.5 py-2" aria-hidden="true">
+            <span className="size-9 rounded-full bg-white/15 animate-pulse" />
             <div className="flex-1 space-y-1.5">
                 <span className="block h-3 w-24 rounded bg-white/15 animate-pulse" />
                 <span className="block h-2.5 w-32 rounded bg-white/10 animate-pulse" />

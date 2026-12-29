@@ -83,4 +83,10 @@ export const useEditors = () => useSWR("/api/admin/editors");
 // Every video on the production board, plus the editors to filter by
 export const useProduction = () => useSWR("/api/admin/production", { refreshInterval: 60_000 });
 // Dashboard numbers for the production side (MRR, due today, activity)
+// Support tickets: every ticket (the page filters locally) plus counts; polled so the sidebar badge stays current
+export const TICKETS_KEY = "/api/admin/tickets?status=all";
+export const useTickets = () => useSWR(TICKETS_KEY, { refreshInterval: 60_000 });
+export const ticketKey = (id) => `/api/admin/tickets/${encodeURIComponent(String(id))}`;
+export const useTicket = (id) => useSWR(id ? ticketKey(id) : null);
+
 export const useProductionOverview = () => useSWR("/api/admin/production/overview", { refreshInterval: 60_000 });

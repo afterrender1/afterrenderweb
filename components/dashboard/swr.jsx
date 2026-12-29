@@ -11,6 +11,8 @@ export const KEYS = {
     videos: "/api/dashboard/videos",
     videoHistory: "/api/dashboard/videos/history",
     testEdit: "/api/dashboard/test-edit",
+    tickets: "/api/dashboard/tickets",
+    ticketUnread: "/api/dashboard/tickets?summary=1",
 };
 
 const fetcher = async (url) => {
@@ -57,6 +59,11 @@ export const useEditsData = () => useSWR(KEYS.edits);
 export const useVideos = () => useSWR(KEYS.videos, { refreshInterval: 60_000 });
 // The $15 test edit: offer, order, its video and the plan credit
 export const useTestEdit = () => useSWR(KEYS.testEdit, { refreshInterval: 60_000 });
+
+// Support tickets. Loading the full list marks team replies as read, so it only runs on the Messages page (never
+// prefetched); the sidebar dot polls the read-only unread count instead.
+export const useTickets = () => useSWR(KEYS.tickets);
+export const useTicketUnread = () => useSWR(KEYS.ticketUnread, { refreshInterval: 60_000 });
 
 // Loads everything once the dashboard opens, so every page is already cached when you get to it
 export function Prefetch() {

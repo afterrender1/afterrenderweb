@@ -12,7 +12,7 @@ export default function InvoicesView() {
     if (isLoading && !data) return <TableSkeleton />;
     if (error && !data) {
         return (
-            <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
+            <div className="rounded-2xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
                 We couldn&apos;t load your invoices.{" "}
                 <button type="button" onClick={() => mutate()} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
                     Try again

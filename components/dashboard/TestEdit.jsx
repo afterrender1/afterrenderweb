@@ -21,9 +21,9 @@ const BRIEF_MAX = 3000;
 const NOTE_MAX = 2000;
 const isLink = (value) => /^https?:\/\/\S+\.\S+/i.test(value.trim());
 const greenCls =
-    "inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-lg bg-[#16a34a] text-white text-[14px] font-semibold hover:bg-[#15803d] transition-colors disabled:opacity-60 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#16a34a]/30";
+    "inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-[#1747A6] text-white text-[14px] font-semibold hover:bg-[#123C8F] transition-[background-color,transform] duration-200 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#1747A6]/30";
 const textareaCls =
-    "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-[14px] text-gray-950 placeholder:text-gray-400 outline-none hover:border-gray-400 focus:border-[#1747A6] focus:ring-[3px] focus:ring-[#1747A6]/15 resize-y";
+    "w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base sm:text-[14px] text-gray-950 placeholder:text-gray-400 outline-none transition-[border-color,box-shadow] duration-150 hover:border-gray-300 focus:border-gray-400 focus:ring-[3px] focus:ring-white/[0.06] resize-y";
 
 // The dashboard's plans and packs (the ads page plans, see PlanGrid)
 const PLANS_URL = "/dashboard/subscriptions";
@@ -118,7 +118,7 @@ export function TestEditCard({ prices = null, offer = null }) {
         stage === "approved" ? [`${formatUsd(t.credit)} off your first plan`, "You approved your test edit. The credit is applied at checkout."] : CARD_TEXT[stage];
     const highlight = stage === "review" || stage === "approved";
     return (
-        <section className={`mb-6 rounded-xl border bg-white p-4 sm:p-5 ${highlight ? "border-[#1747A6]" : "border-gray-200"}`}>
+        <section className={`mb-6 rounded-2xl border bg-white p-5 ${highlight ? "border-[#1747A6]" : "border-gray-200"}`}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3 min-w-0">
                     <span className="grid place-items-center size-10 shrink-0 rounded-full bg-blue-50 text-[#1747A6]">
@@ -162,7 +162,7 @@ export function ActiveTestEditCard({ stage, upgradeHref = null, plain = false })
     const [title, text] = CARD_TEXT[stage];
     const review = stage === "review";
     return (
-        <section aria-labelledby="active-test-heading" className={`rounded-xl border bg-white p-4 sm:p-5 ${review ? "border-[#1747A6]" : "border-gray-200"}`}>
+        <section aria-labelledby="active-test-heading" className={`rounded-2xl border bg-white p-5 ${review ? "border-[#1747A6]" : "border-gray-200"}`}>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3 min-w-0">
                     {!plain && (
@@ -208,7 +208,7 @@ export function ActiveTestEditCard({ stage, upgradeHref = null, plain = false })
 // "Choose a plan to start"
 export function TestEditUpgradeNote({ href }) {
     return (
-        <p className="flex flex-col gap-1 rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-[13px] text-gray-500 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex flex-col gap-1 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-[13px] text-gray-500 sm:flex-row sm:items-center sm:justify-between">
             <span>Your $15 test edit is active. Your plan&apos;s videos show up here too once you have one.</span>
             <Link href={href} className="font-semibold text-gray-900 underline underline-offset-2 hover:text-[#1747A6] sm:shrink-0">
                 See video packs and monthly plans
@@ -339,7 +339,7 @@ function Steps({ current }) {
                     >
                         <span
                             className={`grid place-items-center size-6 rounded-full text-[11.5px] ${
-                                done ? "bg-[#16a34a] text-white" : active ? "bg-[#ffffff] text-[#0a0a0a]" : "bg-gray-100 text-gray-500"
+                                done ? "bg-gray-200 text-gray-800" : active ? "bg-[#ffffff] text-[#0a0a0a]" : "bg-gray-100 text-gray-500"
                             }`}
                         >
                             {done ? <Check className="w-3.5 h-3.5" strokeWidth={3} aria-hidden="true" /> : i + 1}
@@ -353,7 +353,7 @@ function Steps({ current }) {
     );
 }
 
-const Card = ({ children, className = "" }) => <section className={`rounded-xl border border-gray-200 bg-white ${className}`}>{children}</section>;
+const Card = ({ children, className = "" }) => <section className={`rounded-2xl border border-gray-200 bg-white ${className}`}>{children}</section>;
 
 // Step 2: the brief and the order summary. With `details` (an order placed from the ads page box without them):
 // only the clip and brief for that order; no phone, nothing new is ordered.
@@ -584,11 +584,11 @@ export function MoreMenu({ onRefund, compact = false }) {
     }, [open]);
     return (
         <div ref={ref} className="relative">
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="More options" className={`${secondaryCls} ${compact ? "!px-2.5" : "!h-11 !px-3"}`}>
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="More options" className={`${secondaryCls} ${compact ? "!h-9 !px-2" : "!h-11 !px-3"}`}>
                 <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
             </button>
             {open && (
-                <div role="menu" className="absolute right-0 z-20 mt-1.5 w-60 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                <div role="menu" className="motion-drop absolute right-0 z-20 mt-1.5 w-60 rounded-xl border border-gray-200 bg-white p-1 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8)]">
                     <button
                         type="button"
                         role="menuitem"
@@ -597,7 +597,7 @@ export function MoreMenu({ onRefund, compact = false }) {
                             setOpen(false);
                             onRefund();
                         }}
-                        className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-[13.5px] font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[13.5px] font-medium text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
                     >
                         <Undo2 className="w-4 h-4" aria-hidden="true" />
                         Not for me, apply for refund
@@ -822,7 +822,7 @@ export default function TestEditView() {
     if (isLoading && !data) return <Skeleton />;
     if (error && !data) {
         return (
-            <div className="rounded-xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
+            <div className="rounded-2xl bg-white border border-gray-200 p-6 text-[14px] text-gray-600">
                 We couldn&apos;t load your test edit.{" "}
                 <button type="button" onClick={() => mutate()} className="font-semibold text-[#1747A6] hover:underline cursor-pointer">
                     Try again
