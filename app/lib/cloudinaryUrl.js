@@ -69,5 +69,7 @@ export const cloudinaryPlaybackUrl = (url) => {
 // A profile photo URL we uploaded (/api/profile/avatar), or null. user.image can also be set through
 // Better Auth's own update-user endpoint, so anything else is ignored: no outside URLs load in the
 // dashboard or the admin panel, and next/image never gets a host it doesn't allow.
-const AVATAR_URL = /^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/(?:v\d+\/)?avatars\/[\w-]+\.(?:jpe?g|png|webp)$/i;
+// Production stores avatars/<id>; development adds one namespace folder first (afterrender-dev/avatars/<id>,
+// see cloudinaryNamespace.js), so one optional folder segment is allowed before "avatars".
+const AVATAR_URL = /^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/(?:v\d+\/)?(?:[\w-]+\/)?avatars\/[\w-]+\.(?:jpe?g|png|webp)$/i;
 export const avatarSrc = (url) => (typeof url === "string" && AVATAR_URL.test(url) ? url : null);
